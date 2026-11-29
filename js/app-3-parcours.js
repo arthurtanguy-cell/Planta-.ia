@@ -690,9 +690,30 @@ function proposeLayout(){const D=propDomain();if(!D){toast('Dessinez d’abord l
   if(!S.ponds.length&&Afree>=25){const T_=Math.min(20,Math.max(4,Afree*0.04)),b=cells(Math.sqrt(T_/1.6)),a=cells(Math.sqrt(T_/1.6)*1.6);const trees=S.obs.filter(o=>o.type==='caduc'||o.type==='pers');
     const r=best([[a,b],[b,a]],(i,j,A,B)=>{const q=ctr(i,j,A,B);if(trees.some(o=>llDist(q,[o.lat,o.lng])<o.w/2+3+Math.max(A,B)*cs/2))return null;const s=meanSun(i,j,A,B);if(s<3)return null;return -Math.abs(s-6)*5+(hc&&dH(i,j,A,B)<25?6:0)});
     if(r){mark(r.i,r.j,r.a,r.b,1.5);out.push({k:'pond',w:'mare',lab:'Mare',pts:ellLL(r.i,r.j,r.a,r.b,16),why:`${nf(meanSun(r.i,r.j,r.a,r.b),1)} h de soleil (idéal : 5 à 6 h), loin des arbres qui perdent leurs feuilles`})}}
-  // massif : le long d’une limite ou d’un mur, visible
-  if(!S.bed){const Lm=Math.min(12,Math.max(4,Afree*0.1/2.5)),a=cells(Lm),b=cells(2.5);const r=best([[a,b],[b,a]],(i,j,A,B)=>{const e=nearEdge(i,j,A,B);return (e<=1.3?20:-e*2)+meanSun(i,j,A,B)*2-(hc?dH(i,j,A,B)/4:0)});
-    if(r){mark(r.i,r.j,r.a,r.b,1);out.push({k:'bed',w:'massif',lab:'Massif',pts:rectLL(r.i,r.j,r.a,r.b),why:`${nf(r.a*r.b*cs*cs)} m² le long d’une limite, ${nf(meanSun(r.i,r.j,r.a,r.b),1)} h de soleil : l’ambiance s’adapte à l’exposition`})}}
+  // massif : adossé à une surface droite (façade, mur, palissade, clôture, haie, limite), taille selon la place libre
+  if(!S.bed){const rB=bedAlong();if(rB)out.push(rB);else{const Lm=Math.min(12,Math.max(4,Afree*0.1/2.5)),a=cells(Lm),b=cells(2.5);const r=best([[a,b],[b,a]],(i,j,A,B)=>{const e=nearEdge(i,j,A,B);return (e<=1.3?20:-e*2)+meanSun(i,j,A,B)*2-(hc?dH(i,j,A,B)/4:0)});
+    if(r){mark(r.i,r.j,r.a,r.b,1);out.push({k:'bed',w:'massif',lab:'Massif',pts:rectLL(r.i,r.j,r.a,r.b),why:`${nf(r.a*r.b*cs*cs)} m² le long d’une limite, ${nf(meanSun(r.i,r.j,r.a,r.b),1)} h de soleil : l’ambiance s’adapte à l’exposition`})}}}
+  function bedAlong(){const XYl=XY,LLl=([x,y])=>toLL([x,y]),dep=Afree<50?1.2:Afree<150?1.8:Afree<400?2.5:3,Lt=Math.max(3,Math.min(15,Math.sqrt(Afree)*0.9)),sup=[];
+    const add=(pts,closed,kind,lab,gap,w,both)=>{const P=pts.map(XYl),n=closed?P.length:P.length-1;for(let k=0;k<n;k++){const a=P[k],b=P[(k+1)%P.length],L_=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L_>=3)sup.push({a,b,L:L_,kind,lab,gap,w,closed,poly:closed?pts:null,src:pts,both})}};
+    S.shapes.filter(s=>s.kind==='obsPoly'&&(!s.nat||s.nat==='bat')).forEach(s=>add(s.pts,true,'bat',/maison/i.test(s.name||'')||s.pts===house?'la façade de la maison':'le mur du bâtiment',0.4,30));
+    if(house&&!S.shapes.some(s=>s.pts===house))add(house,true,'bat','la façade de la maison',0.4,30);
+    S.shapes.filter(s=>s.kind==='obsLine').forEach(s=>{const m={mur:['le mur',0.3,28],palissade:['la palissade',0.3,26],cloture:['la clôture',0.3,22],haie:['la haie',(s.w||1)/2+0.8,18],caduc:['la haie',(s.w||1)/2+0.8,18]}[s.nat]||['le mur',0.3,24];add(s.pts,false,s.nat||'mur',m[0],m[1],m[2],true)});
+    (S.fences||[]).forEach(f=>add(f.pts,false,'cloture','la clôture',0.3,22,true));S.hedges.forEach(h=>add(h.pts,false,'haie','la haie',1.4,16,true));add(D,true,'lim','la limite du terrain',0.5,14);
+    const T2=T,O2=OBS,same=(w,s)=>s&&w[0]&&s.src[0]&&w[0][0]===s.src[0][0]&&w[0][1]===s.src[0][1],okAt=(p,s)=>{const sp=s&&s.poly;if(!inPolyLL(p,D)||distEdge(p,D)<0.3)return false;if(bld.some(B=>inPolyLL(p,B)||(B!==sp&&distPtPoly(p,B)<0.3)))return false;if(proj.some(P=>P.length>2&&distPtPoly(p,P)<0.5))return false;
+      if(out.some(o=>o.pts.length>2&&(inPolyLL(p,o.pts)||distPtPoly(p,o.pts)<0.8)))return false;if(walls.some(w=>!same(w,s)&&w.some((q,k)=>k<w.length-1&&distPtPoly(p,[q,w[k+1],q])<Math.min(w.bw,0.6))))return false;return true};
+    const cand=[];sup.forEach(s=>{const ux=(s.b[0]-s.a[0])/s.L,uy=(s.b[1]-s.a[1])/s.L,mid=[(s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2];
+      const sides=[];[[-uy,ux],[uy,-ux]].forEach(nv=>{const t=LLl([mid[0]+nv[0]*1.5,mid[1]+nv[1]*1.5]);if(s.kind==='lim'){if(inPolyLL(t,D))sides.push(nv)}else if(s.closed){if(!inPolyLL(t,s.poly)&&inPolyLL(t,D))sides.push(nv)}else if(inPolyLL(t,D))sides.push(nv)});
+      const L_=Math.min(Lt,s.L-0.6);if(L_<3)return;const span=s.L-L_,steps=Math.max(1,Math.floor(span/1));
+      sides.forEach(nv=>{for(let k=0;k<=steps;k++){const off=0.3+(span-0.6>0?(span-0.6)*k/steps:0),p0=[s.a[0]+ux*off+nv[0]*s.gap,s.a[1]+uy*off+nv[1]*s.gap],q=[[0,0],[L_,0],[L_,dep],[0,dep]].map(([l,d])=>[p0[0]+ux*l+nv[0]*d,p0[1]+uy*l+nv[1]*d]);
+        const P=q.map(LLl);let bad=0,tot=0;for(let l=0.25;l<L_;l+=0.5)for(let d=0.25;d<dep;d+=0.5){tot++;if(!okAt(LLl([p0[0]+ux*l+nv[0]*d,p0[1]+uy*l+nv[1]*d]),s))bad++}
+        const tr=S.obs.filter(o=>o.type!=='bat').some(o=>inPolyLL([o.lat,o.lng],P));if(bad||tr)continue;
+        const front=[3,6].map(f=>LLl([p0[0]+ux*L_/2+nv[0]*(dep+f),p0[1]+uy*L_/2+nv[1]*(dep+f)])).filter(p=>inPolyLL(p,D)).length;
+        cand.push({s,P,L:L_,dep,pre:s.w+front*3+(L_/Lt)*6-(hc?llDist(cen(P),hc)/5:0)})}})});
+    if(!cand.length)return null;cand.sort((a,b)=>b.pre-a.pre);const top=cand.slice(0,30);top.forEach(c=>{c.sun=sunHoursAt(cen(c.P),T2,O2);c.sc=c.pre+c.sun*2});
+    if(wantOn('terrasse')&&!(S.amen||[]).some(a=>a.kind==='terrasse')){const bs=top.filter(c=>c.s.kind==='bat');if(bs.length){const sunny=bs.reduce((a,b)=>b.sun>a.sun?b:a).s;top.forEach(c=>{if(c.s===sunny)c.sc-=25})}}
+    top.sort((a,b)=>b.sc-a.sc);const pick=top[PSEED%Math.min(3,top.length)]&&top[0].sc-top[PSEED%Math.min(3,top.length)].sc<6?top[PSEED%Math.min(3,top.length)]:top[0];
+    for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const p=G[i][j].p;if(inPolyLL(p,pick.P)||distPtPoly(p,pick.P)<1)used[i][j]=true}
+    return{k:'bed',w:'massif',lab:'Massif',pts:pick.P,why:`${nf(pick.L*pick.dep)} m² (${nf(pick.L,1)} × ${nf(pick.dep,1)} m) adossé à ${pick.s.lab}, ${nf(pick.sun,1)} h de soleil : un fond droit met le massif en valeur et l’abrite du vent`}}
   // jardin de pluie : près de la maison (3 à 8 m) pour l’eau du toit
   if(house&&!S.zones.some(z=>z.kind==='pluie')&&Afree>=40){const T_=Math.min(15,Math.max(3,areaLL(house)*0.15)),b=cells(Math.sqrt(T_/1.5)),a=cells(Math.sqrt(T_/1.5)*1.5);const r=best([[a,b],[b,a]],(i,j,A,B)=>{const P=rectLL(i,j,A,B),d=Math.min(...P.map(q=>distPtPoly(q,house)));if(d<3)return null;return -Math.abs(d-4)*3});
     if(r){mark(r.i,r.j,r.a,r.b,1);out.push({k:'z_pluie',w:'pluie',lab:'Jardin de pluie',pts:ellLL(r.i,r.j,r.a,r.b,14),why:`à environ ${nf(Math.min(...rectLL(r.i,r.j,r.a,r.b).map(q=>distPtPoly(q,house))))} m de la maison : il recueille l’eau du toit sans risque pour les fondations`})}}
