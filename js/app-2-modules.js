@@ -1302,7 +1302,7 @@ S.idents=[];const IDS={shots:[],busy:false,res:null};
 /* ===== CLÉ Pl@ntNet PARTAGÉE : collez votre clé entre les apostrophes ci-dessous ===== */
 const PLANTNET_CLE_DU_SITE='';
 /* Adresse du serveur relais Claude (Cloudflare Worker) pour tous les visiteurs, ex. 'https://plantania-ia.votre-compte.workers.dev'. Laisser vide pour désactiver l’IA par défaut. */
-const RELAIS_CLAUDE_DU_SITE='';
+const RELAIS_CLAUDE_DU_SITE='planta--ia.arthur-tanguy13.workers.dev';
 /* ==================================================================================== */
 const IDSET={engine:'plantnet',key:''};try{Object.assign(IDSET,JSON.parse(localStorage.getItem('plantania:idset')||'{}'))}catch(e){}
 const ORG={auto:'Automatique',leaf:'Feuille',flower:'Fleur',fruit:'Fruit',bark:'Écorce',habit:'Plante entière'};
