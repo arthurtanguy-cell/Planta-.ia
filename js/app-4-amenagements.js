@@ -1337,7 +1337,7 @@ async function expRun(){EX.step=5;exOpenStep();EX.busy=true;const st=(k,s,txt)=>
   }catch(e){console.warn(e);$('#exDone').innerHTML=`<div class="exresult"><h3>Un problème est survenu</h3><p>${esc(e.message||String(e))}</p><div class="exfoot2"><button type="button" data-ex="back">← Revenir</button></div></div>`;const b=$('#expDlg .exback');if(b)b.hidden=false}
   finally{EX.busy=false}}
 {const ml=$('#menuList');if(ml)ml.insertAdjacentHTML('afterbegin','<button type="button" id="mExpress">⚡ Projet express</button>');const b=$('#mExpress');if(b)b.addEventListener('click',()=>{$('#menuList').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');expOpen()})}
-{const ev=$('#envies .in');if(ev)ev.insertAdjacentHTML('afterbegin','<div class="card expcard"><span class="exi">⚡</span><div><b>Pressé ?</b><span class="small"> Trois questions et un premier projet complet est dessiné pour vous, selon le soleil et la place.</span></div><button type="button" class="pri" id="expOpenB">Projet express</button></div>');document.addEventListener('click',e=>{if(e.target.id==='expOpenB')expOpen()})}
+{const ev=$('#envies .in .shead');if(ev)ev.insertAdjacentHTML('afterend','<div class="card expcard"><span class="exi">⚡</span><div><b>Pressé ?</b><span class="small"> Trois questions et un premier projet complet est dessiné pour vous, selon le soleil et la place.</span></div><button type="button" class="pri" id="expOpenB">Projet express</button></div>');document.addEventListener('click',e=>{if(e.target.id==='expOpenB')expOpen()})}
 {const _wh29=welHtml;welHtml=function(a){let h=_wh29(a);if(a==='pub')h=h.replace('<button type="button" data-wt="1">','<button type="button" data-wexp="1">⚡ Projet express (2 minutes)</button><button type="button" data-wt="1">');return h}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-wexp]')){try{welClose(false)}catch(err){}setTimeout(expOpen,150)}});
 
@@ -2018,6 +2018,106 @@ function immBackBtn(){const mb=document.querySelector('.mapbar');if(!mb)return;l
 IMMQ.addEventListener?IMMQ.addEventListener('change',()=>{immApply();immBackBtn()}):0;
 let immRaf=0;
 setTimeout(()=>{immApply();immBackBtn();const ib=$('#immBody');if(ib)new MutationObserver(()=>{if(immRaf)return;immRaf=requestAnimationFrame(()=>{immRaf=0;immSync()})}).observe(ib,{subtree:true,attributes:true,attributeFilter:['hidden'],childList:true})},0);
+
+/* ================= v34 : affichage progressif (questions, étapes, résultats) ================= */
+/* --- 1. projet commencé ? --- */
+function projStarted(){return S.lat!=null&&!!(S.bed||S.hedges.length||S.lawns.length||S.ponds.length||S.fruits.length||(S.trees||[]).length||S.potagers.length||S.orchards.length||(S.vines||[]).length||(S.zones||[]).length||(S.amen||[]).length||(S.boxes||[]).length||(S.fences||[]).length||(S.demo||[]).length||S.lawnManual>0)}
+/* --- 2. « Mes envies » : chaque question apparaît après la réponse à la précédente --- */
+S.env._skip=Array.isArray(S.env._skip)?S.env._skip:[];
+const envAns=k=>{const v=S.env[k];return(Array.isArray(v)?v.length>0:!!v)||(S.env._skip||[]).includes(k)};
+{const _ev34=envVisible;envVisible=function(){const all=_ev34();if(!S.want.size)return[all[0]];const out=[];let open=true;
+  all.forEach((Q,i)=>{if(i===0||Q.fu){out.push(Q);return}if(!open)return;out.push(Q);if(!envAns(Q.k))open=false});return out}}
+{const _re34=renderEnvies;renderEnvies=function(){_re34();const box=$('#enviesBox');if(!box)return;const V=envVisible(),last=V[V.length-1];
+  box.querySelectorAll('.envq').forEach((c,i)=>{const Q=V[i];if(!Q)return;c.dataset.q=Q.k;if(i===V.length-1&&i>0&&!Q.fu&&!envAns(Q.k)){c.classList.add('envcur');c.insertAdjacentHTML('beforeend',`<button type="button" class="envskip" data-envskip="${Q.k}">Passer cette question →</button>`)}});
+  const sum=box.querySelector('.envsum');if(sum){const done=S.want.size&&V.filter(Q=>!Q.fu&&Q.k!=='want').every(Q=>envAns(Q.k))&&ENVQ.slice(1).every(Q=>!ENVCOND[Q.k]||ENVCOND[Q.k]()?envAns(Q.k):true);sum.hidden=!S.want.size;sum.classList.toggle('envpartial',!done)}
+  const w=box.querySelector('.envwait');if(w)w.textContent='Choisissez une ou plusieurs envies : les questions suivantes apparaîtront selon votre choix.'}}
+$('#envies').addEventListener('click',e=>{const b=e.target.closest('[data-envskip]');if(!b)return;const k=b.dataset.envskip;if(!S.env._skip.includes(k))S.env._skip.push(k);renderEnvies();saveNow(true);setTimeout(()=>{const n=document.querySelector('#enviesBox .envcur');if(n)n.scrollIntoView({behavior:'smooth',block:'center'})},50)});
+/* après une réponse, faire défiler doucement vers la question suivante */
+$('#envies').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(!b)return;const k=b.dataset.eq;setTimeout(()=>{const Q=ENVQ.find(q=>q.k===k);if(!Q||Q.m&&k!=='want')return;const n=document.querySelector('#enviesBox .envcur');if(n&&n.dataset.q!==k){const r=n.getBoundingClientRect();if(r.top>innerHeight*0.75)n.scrollIntoView({behavior:'smooth',block:'center'})}},80)});
+/* nouveau projet : aucune envie cochée d’avance */
+{const _np34=newProject;newProject=function(){_np34();S.want.clear();S.env._skip=[];try{renderWants();renderEnvies()}catch(e){}}}
+try{if(!PRJ.id&&!hasDrawn()&&S.lat==null&&!localStorage.getItem('plantania:current')){S.want.clear();renderEnvies()}}catch(e){}
+/* --- 3. étapes : n’afficher que ce qui a du sens à ce moment --- */
+{const _ss34=stepSecs;stepSecs=function(n){const s=_ss34(n);if(!WZ.on)return s;if(n===1&&S.lat==null)return s.filter(x=>x!=='synthese');if((n===4||n===5)&&!projStarted())return[];return s}}
+function wzEmptyHtml(n){const steps=[[S.want.size>0,'Mes envies','Choisissez ce que vous voulez faire dans votre jardin.',2],[S.lat!=null,'Mon terrain','Placez votre terrain sur la carte (adresse ou clic).',1],[projStarted(),'Mon aménagement','Dessinez au moins un élément, ou acceptez les propositions.',1]];
+  return `<div class="in"><div class="card wzempty"><h3>${n===4?'Vos résultats apparaîtront ici':'Votre projet en main apparaîtra ici'}</h3><p>${n===4?'Les plantes, les quantités, le plan et l’entretien s’affichent dès que votre projet est commencé.':'Le rapport, le budget, les primes et les professionnels s’affichent dès que votre projet est commencé.'}</p>
+   <ol class="wzck">${steps.map(([ok,t,d,go])=>`<li class="${ok?'ok':''}"><span class="wzi" aria-hidden="true">${ok?'✓':''}</span><span><b>${t}</b><small>${ok?'Fait':d}</small></span>${ok?'':`<button type="button" data-wzgo="${go}">Y aller</button>`}</li>`).join('')}</ol>
+   <div class="chips"><button type="button" class="pri" data-wzexp="1">⚡ Projet express : tout préparer en 2 minutes</button></div></div></div>`}
+function wzEmpty(){let el=$('#wzEmpty');const n=WZ.step,show=WZ.on&&(n===4||n===5)&&!projStarted();if(!el){$('#stepIntro').insertAdjacentHTML('afterend','<section class="band" id="wzEmpty" hidden></section>');el=$('#wzEmpty')}el.hidden=!show;if(show)el.innerHTML=wzEmptyHtml(n)}
+{const _wa34=wizApply;wizApply=function(){_wa34();wzEmpty()}}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-wzgo]');if(g){wizGo(+g.dataset.wzgo);return}if(e.target.closest('[data-wzexp]'))expOpen()});
+{const _ss34b=setSite;setSite=function(...a){const was=S.lat;_ss34b(...a);if(WZ.on&&WZ.step===1&&was==null&&S.lat!=null){applyTabs(stepSecs(1));wizApply()}renderPm()}}
+{const _ic34=itemsChanged;itemsChanged=function(a){_ic34(a);if(WZ.on&&(WZ.step===4||WZ.step===5))wzEmpty()}}
+/* --- 4. sur la carte : le choix du type de projet n’apparaît qu’une fois le terrain placé --- */
+{const _rp34=renderPm;renderPm=function(){_rp34();const c=$('#pmCard');if(c)c.hidden=S.lat==null}}
+{const _ap34=applyPhase;applyPhase=function(){_ap34();const d=$('#detBtn');if(d&&S.lat==null)d.hidden=true;const p=$('#propGo');if(p&&S.lat==null)p.hidden=true}}
+renderPm();
+window.__p34={projStarted,envVisible:()=>envVisible().map(q=>q.k),wzEmpty};
+
+/* ================= v35 : nouveau style (naturel et chaleureux, en-tête clair) et passe d’ergonomie ================= */
+const ICO={massif:'M12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM12 9.5V4M12 14.5V20M9.5 12H4M14.5 12H20M8.5 8.5L6 6M15.5 15.5L18 18M15.5 8.5L18 6M8.5 15.5L6 18',
+ potager:'M5 19l3-8a5 5 0 0 1 8-2l-8 10zM14 7l3-4M16 9l4-2',arbre:'M12 21v-7M12 14c-4 0-6-3-6-6a6 6 0 0 1 12 0c0 3-2 6-6 6z',haie:'M3 20h18M5 20v-6a3 3 0 0 1 6 0v6M13 20v-7a3 3 0 0 1 6 0v7',
+ mare:'M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 19c2 2 4 2 6 0s4-2 6 0 4 2 6 0M12 11V4l4 3',pelouse:'M3 20h18M6 20l-1-6M9 20v-8M12 20l1-7M15 20v-9M18 20l1-6',
+ terrasse:'M3 10h18M3 14h18M3 18h18M5 10v10M19 10v10M8 6h8',fruit:'M12 7c-3-2-8-1-8 5 0 4 3 8 5 8 1 0 2-1 3-1s2 1 3 1c2 0 5-4 5-8 0-6-5-7-8-5zM12 7c0-2 1-4 3-4',
+ verger:'M7 21v-5M17 21v-5M7 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM17 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8z',jardinieres:'M4 12h16l-2 8H6zM8 12V9M12 12V7M16 12V9M10 7a2 2 0 1 1 4 0',
+ cloture:'M4 21V7l2-3 2 3v14M16 21V7l2-3 2 3v14M4 11h16M4 17h16',talus:'M3 20L21 8M3 20h18M8 16v-3M13 13v-4M18 10V6',entretien:'M14 4l6 6-9 9H5v-6zM12 6l6 6',
+ allee:'M9 3L5 21M15 3l4 18M10 8h4M9 13h6M8 18h8',piscine:'M3 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M7 14V5a2 2 0 0 1 4 0M13 14V5a2 2 0 0 1 4 0M7 9h6',
+ foret:'M7 21v-4M7 17l-4 0 4-6-3 0 3-5 3 5-3 0 4 6zM17 21v-6M17 15a4 4 0 1 1 0-8 4 4 0 0 1 0 8z',pluie:'M7 13a4 4 0 1 1 1-7.9A5 5 0 0 1 18 7a3 3 0 0 1 0 6zM8 16l-1 3M12 16l-1 3M16 16l-1 3',
+ noue:'M3 8c4 0 5 8 9 8s5-8 9-8M3 20h18',fraicheur:'M12 3v18M5 7l14 10M19 7L5 17',eau:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
+ create:'M12 21v-9M12 12c-4 0-6-3-6-7 4 0 6 3 6 7zM12 12c0-4 2-7 6-7 0 4-2 7-6 7z',modify:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',redo:'M4 12a8 8 0 0 1 14-5.3M20 4v5h-5M20 12a8 8 0 0 1-14 5.3M4 20v-5h5',
+ low:'M5 19C5 10 11 5 20 4c0 9-5 15-15 15zM5 19l7-7',mid:'M5 19C5 10 11 5 20 4c0 9-5 15-15 15zM5 19l7-7M9 9l3 3',high:'M3 20h18M7 20V9l5-5 5 5v11M10 20v-5h4v5',
+ chat:'M4 5h16v11H9l-5 4z',bolt:'M13 2L4 14h7l-1 8 9-12h-7z'};
+const ico=(k,sz,col)=>`<svg class="ic" width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]||ICO.massif}" fill="none" stroke="${col||'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const SCN={auto:['#EEF0E6','#B9C9A4',[[60,70,16,'#E3A73A'],[120,64,22,'#6E9A5A'],[180,72,14,'#C9A7E0']]],ang:['#F7E9D4','#9DBB6E',[[40,78,14,'#E58AA8'],[78,70,10,'#F2C14E'],[120,80,16,'#B57FD6'],[170,74,12,'#E58AA8'],[208,82,14,'#F2C14E']]],
+ nat:['#E4EEDC','#6E9A5A',[[46,52,30,'#3F7A4A'],[110,60,24,'#5C9455'],[188,48,34,'#2F6640'],[150,88,10,'#A7C98A']]],jap:['#EEF0EA','#A9B7A0',[[60,70,22,'#C0533A'],[150,90,12,'#8E9488'],[184,92,8,'#8E9488'],[210,60,18,'#4F7A52']]],
+ med:['#F9E7C8','#D9B77E',[[46,82,12,'#8B7BC8'],[82,78,10,'#8B7BC8'],[130,62,26,'#8A9A6B'],[196,80,12,'#8B7BC8']]],gra:['#EDEDE8','#BFC4B6',[[50,78,12,'#2F3A33'],[100,78,12,'#2F3A33'],[150,78,12,'#2F3A33'],[200,78,12,'#2F3A33']]],
+ eco:['#E2EDF2','#8DB36B',[[40,60,26,'#4F8A4E'],[110,84,8,'#F2C14E'],[140,80,8,'#FFFFFF'],[200,62,24,'#6FA35A']]],viv:['#F3EEDC','#A8BF7A',[[50,84,12,'#D9534F'],[90,80,14,'#E89B3C'],[140,82,12,'#6E9A5A'],[190,80,14,'#D9534F']]],
+ ros:['#F8E6E6','#A9C08A',[[50,70,18,'#D9627E'],[100,64,22,'#E89AB0'],[160,70,18,'#C9405E'],[205,80,12,'#F4C6D2']]],nw:['#F1EEE4','#C9C19A',[[40,74,16,'#C9B27A'],[90,70,20,'#B8A36A'],[140,76,14,'#8B6FB8'],[190,70,20,'#C9B27A']]],
+ medic:['#EEF2E2','#A7BF85',[[50,80,12,'#9B7FC9'],[100,76,14,'#F2D35B'],[150,80,12,'#7FA36A'],[200,76,14,'#9B7FC9']]]};
+const scene=k=>{const [sky,gr,P]=SCN[k]||SCN.auto;return `<svg class="scn" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="120" fill="${sky}"/><path d="M0 82C60 62 130 98 240 72V120H0Z" fill="${gr}"/>${P.map(([x,y,r,c])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('')}</svg>`};
+const CAREDESC={low:'Quelques heures par an',mid:'Une demi-journée par mois',high:'Un peu chaque semaine'};
+/* --- en-tête, menu, boutons flottants --- */
+{const sub=document.querySelector('.hdr .sub');if(sub)sub.hidden=true;const ls=document.querySelector('.langsel span');if(ls)ls.classList.add('vh-sr');
+  const ml=$('#menuList'),r=$('#resetAll');if(ml&&r)r.insertAdjacentHTML('beforebegin','<button type="button" id="mFb">Donner mon avis</button><button type="button" id="mProb">Signaler un problème</button>');
+  document.addEventListener('click',e=>{if(e.target.id==='mFb'||e.target.id==='mProb'){$('#menuList').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');const f=$('#fbOpen');if(f)f.click()}});
+  const ai=$('#aiOpen');if(ai){const t=ai.textContent.trim();ai.innerHTML=`${ico('chat',20)}<span class="ailab">${esc(t)}</span>`;ai.setAttribute('aria-label',t)}
+  const mb=$('#menuBtn');if(mb)mb.textContent='Menu'}
+/* --- onglets et dialogues : pictogrammes au lieu d’émojis --- */
+document.querySelectorAll('#tGroups [data-tg]').forEach(b=>{b.textContent=b.textContent.replace(/^[^\p{L}]+/u,'')});
+{const _eo35=exOpenStep;exOpenStep=function(){_eo35();document.querySelectorAll('#expDlg [data-w] .exi').forEach(s=>{const k=s.closest('[data-w]').dataset.w;s.innerHTML=ico(k==='fruit'?'fruit':k,26)});
+  document.querySelectorAll('#expDlg [data-xpm] .exi').forEach(s=>{s.innerHTML=ico(s.closest('[data-xpm]').dataset.xpm,26)});document.querySelectorAll('#expDlg [data-c] .exi').forEach(s=>{s.innerHTML=ico(s.closest('[data-c]').dataset.c,24)});
+  document.querySelectorAll('#expDlg [data-a] .exi').forEach(s=>{const k=s.closest('[data-a]').dataset.a;s.outerHTML=scene(k)});const k=document.querySelector('#expDlg .exkeep .exi');if(k)k.innerHTML=ico('create',24)}}
+{const _rp35=renderPm;renderPm=function(){_rp35();document.querySelectorAll('#pmCard [data-pm] .pmi').forEach(s=>{s.innerHTML=ico(s.closest('[data-pm]').dataset.pm,22)})}}
+renderPm();
+/* --- « Mes envies » : cartes illustrées, une colonne, résumé sur le côté --- */
+{const _re35=renderEnvies;renderEnvies=function(){_re35();const box=$('#enviesBox');if(!box)return;
+  box.querySelectorAll('.envq').forEach((c,i)=>{const k=c.dataset.q||(i===0?'want':'');if(k)c.classList.add('q-'+k);const h=c.querySelector('h4');if(h&&!c.querySelector('.qk'))h.insertAdjacentHTML('beforebegin',`<p class="qk">Question ${i+1}</p>`)});
+  box.querySelectorAll('[data-eq=want]').forEach(b=>{const k=b.dataset.ev,W=WANTS.find(w=>w[0]===k),lab=b.textContent;b.classList.add('wantc');b.innerHTML=`<span class="wic">${ico(k,24)}</span><span class="wtx"><b>${esc(lab)}</b>${W&&W[2]?`<small>${esc(W[2])}</small>`:''}</span>`});
+  box.querySelectorAll('[data-eq=amb]').forEach(b=>{const lab=b.textContent;b.classList.add('ambc');b.innerHTML=`${scene(b.dataset.ev)}<span class="atx">${esc(lab)}</span>`});
+  box.querySelectorAll('[data-eq=care]').forEach(b=>{const lab=b.textContent,k=b.dataset.ev;b.classList.add('carec');b.innerHTML=`<span class="cic">${ico(k,22)}</span><b>${esc(lab)}</b><small>${esc(CAREDESC[k]||'')}</small>`});
+  const sum=box.querySelector('.envsum');if(sum){const go=sum.querySelector('[data-envnext]');if(go)go.classList.add('cta');if(!sum.querySelector('.sumexp'))sum.querySelector('.chips').insertAdjacentHTML('beforeend',`<button type="button" class="sumexp" data-wexp="1">${ico('bolt',18)} Projet express en 2 minutes</button>`)}}}
+/* --- étapes : bouton suivant en accent, sommaire de la page --- */
+{const n=$('#stNext');if(n)n.classList.add('cta')}
+{const _wa35=wizApply;wizApply=function(){_wa35();if(!WZ.on)return;const si=$('#stepIntro .in');if(!si)return;const secs=curTabs().filter(id=>$('#'+id)&&!$('#'+id).hidden);
+  if(secs.length>2)si.insertAdjacentHTML('beforeend',`<nav class="toc" aria-label="Sur cette page"><span>Sur cette page :</span>${secs.map(id=>{const h=document.querySelector('#'+id+' .shead h2');return h?`<a href="#${id}" data-toc="${id}">${esc(h.textContent.trim())}</a>`:''}).join('')}</nav>`)}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-toc]');if(!a)return;e.preventDefault();const s=$('#'+a.dataset.toc);if(s)s.scrollIntoView({behavior:'smooth',block:'start'})});
+/* --- résumé visuel des résultats (haut du massif) --- */
+function bloomOf(p){const f=p&&p.f;if(!f||f.length<2||!f[0])return[];const a=+f[0],b=+f[1],out=[];if(a<=b){for(let m=a;m<=b;m++)out.push(m)}else{for(let m=a;m<=12;m++)out.push(m);for(let m=1;m<=b;m++)out.push(m)}return out}
+function resumeHtml(){const r=S.lastCompo;if(!S.bed||!r||!r.rows)return'';const rows=r.rows.filter(x=>!x.off&&x.p),A=Math.round(r.A),c=cond(),tot=rows.reduce((a,x)=>a+(x.qty||0),0);
+  const months=new Set();rows.forEach(x=>bloomOf(x.p).forEach(m=>months.add(m)));const ms=[...months].sort((a,b)=>a-b);let budget='';try{const T=budgetTotals(budgetLines());const v=T.diy||T.pro;if(v)budget=`${nf(Math.round(v[0]/10)*10)} – ${nf(Math.round(v[1]/10)*10)} €`}catch(e){}
+  let hrs='';try{hrs=`≈ ${nf(Math.max(1,Math.round(maintPlan().filter(x=>x.el==='Massif').reduce((a,x)=>a+x.hrs,0))))} h / an`}catch(e){}
+  const chips=[EXL[c.expo],SL[c.sol]?'Sol '+SL[c.sol].replace(/ \(.*/,'').toLowerCase():'',WL[c.eau]?'Humidité : '+WL[c.eau].toLowerCase():''].filter(Boolean);
+  let plan='';try{const bx=$('#plan'),sv=bx&&bx.querySelector('svg');if(sv&&sv.innerHTML.includes('bedclip')&&bx.clientWidth){plan=`<svg class="rs-psvg" viewBox="0 0 ${bx.clientWidth} ${bx.clientHeight}" role="img" aria-label="Plan de plantation du massif">${sv.innerHTML.replace(/bedclip/g,'bedclip35')}</svg>`}else if(typeof timeSvg==='function')plan=timeSvg(3)}catch(e){}
+  const colOf=x=>{const k=x.col||(x.p.c&&x.p.c[0]);return COL[k]?COL[k][1]:'#86a85f'};const num=(x,j)=>{const L=S.lastLayout,f=L&&L.rows&&L.rows.find(y=>y.p===x.p||(y.p&&y.p.n===x.p.n));return f&&f.i!=null?f.i+1:j+1};
+  return `<div class="rs-head"><p class="qk">Mes résultats</p><h3>Votre massif ${r.st?`« ${esc(r.st.l.toLowerCase())} »`:''} de ${nf(A)} m²</h3><ul class="rs-chips">${chips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <div class="rs-row"><figure class="rs-plan">${plan||'<p class="small">Le plan apparaît dès que le terrain et le massif sont dessinés.</p>'}<figcaption>${rows.slice(0,12).map((x,j)=>`<span><i style="background:${colOf(x)}"></i><b>${num(x,j)}</b> ${esc(x.p.n)}</span>`).join('')}</figcaption></figure>
+   <div class="rs-tiles"><div class="rs-t"><span>Plantes</span><b>${nf(tot)}</b><small>${rows.length} espèce${rows.length>1?'s':''}</small></div><div class="rs-t"><span>Budget estimé</span><b>${budget||'—'}</b><small>si vous plantez vous-même</small></div>
+   <div class="rs-t rs-l"><span>Entretien</span><b>${hrs||'—'}</b><small>surtout au printemps</small></div><div class="rs-t rs-d"><span>Floraison</span><b>${ms.length?`${MOL[ms[0]-1]} → ${MOL[ms[ms.length-1]-1]}`:'feuillage'}</b><small>${ms.length} mois fleuris</small></div></div></div>
+   <h4 class="rs-h">Les plantes de votre massif <small>floraison mois par mois</small></h4><div class="rs-plants">${rows.map((x,j)=>{const b=bloomOf(x.p),cc=colOf(x);return `<article><div class="rs-pt"><span class="rs-dot" style="background:${cc}"></span><div><b><span class="rs-n">${num(x,j)}</span>${esc(x.p.n)}</b><i>${esc(x.p.l||'')}</i><small>${x.p.h?nf(x.p.h,1)+' m · ':''}× ${nf(x.qty||0)}</small></div></div>
+     <div class="rs-m" role="img" aria-label="${b.length?'Floraison : '+b.map(m=>MOL[m-1]).join(', '):'Sans floraison marquante'}">${MI.map((m,i)=>`<span title="${MOL[i]}" style="${b.includes(i+1)?`background:${/#f3f2ea|#ffffff/i.test(cc)?'#C9C3AE':cc}`:''}"></span>`).join('')}</div></article>`}).join('')}</div>`}
+function renderResume(){let el=$('#resumeCard');const sec=$('#massif .in .shead');if(!sec)return;if(!el){sec.insertAdjacentHTML('afterend','<div class="card rescard" id="resumeCard"></div>');el=$('#resumeCard')}const h=resumeHtml();el.hidden=!h;el.innerHTML=h}
+{const _rc35=renderCompo;renderCompo=function(){const o=_rc35.apply(this,arguments);try{renderResume()}catch(e){console.warn(e)}return o}}
+window.__p35={ico,scene,renderResume};
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

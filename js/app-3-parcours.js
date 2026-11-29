@@ -1,6 +1,6 @@
 /* Plantañ.ia : particulier et professionnel, envies, tutoriel, liste des éléments (v15 à v22) */
 /* ================= v15 : particulier / professionnel, envies, idées IA, rapport, règles communales ================= */
-if(RELAIS_CLAUDE_DU_SITE){let had=null;try{had=localStorage.getItem('plantania:ai')}catch(e){}if(!had||AST.mode==='local'&&!AST.proxy){AST.mode='proxy';AST.proxy=RELAIS_CLAUDE_DU_SITE}}
+if(RELAIS_CLAUDE_DU_SITE){let had=null;try{had=localStorage.getItem('plantania:ai')}catch(e){}if(!had||AST.mode==='local'||(AST.mode==='proxy'&&!AST.proxy)){AST.mode='proxy';AST.proxy=RELAIS_CLAUDE_DU_SITE}}
 const aiReady=()=>AST.mode==='proxy'?!!AST.proxy:AST.mode==='key'?!!AST.key:false;
 /* --- version particulier / professionnel --- */
 let AUD=null;try{AUD=localStorage.getItem('plantania:aud')}catch(e){}
