@@ -2202,9 +2202,9 @@ function hero37Html(){const np=(typeof PL!=='undefined'&&PL.length)?PL.length:0;
   const F=[['pluie','30 ans','de relevés météo','Pluie, températures, gel, vent : les normales de votre commune.'],['fraicheur','12 mois','de soleil et d’ombre','La course du soleil et l’ombre portée des bâtiments et des arbres.'],['massif',np?np+' plantes':'Des centaines','choisies selon votre site','Vivaces, graminées, fougères, arbustes et arbres adaptés.'],['entretien','Mois par mois','un entretien clair','Taille, arrosage, paillage : ce qu’il faut faire, et quand.']];
   return `<div class="h36-track"><div class="h36-stick">
    <svg class="h36-scene" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs><linearGradient id="h36sky" x1="0" y1="0" x2="0" y2="1"><stop id="h36s1" offset="0" stop-color="#F3C99A"/><stop id="h36s2" offset="1" stop-color="#F8EBD3"/></linearGradient>
+    <defs><linearGradient id="h36sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="700"><stop id="h36s1" offset="0" stop-color="#F3C99A"/><stop id="h36s2" offset="1" stop-color="#F8EBD3"/></linearGradient>
      <radialGradient id="h36sun"><stop offset="0" stop-color="#FFF4D6"/><stop offset=".55" stop-color="#F6C661"/><stop offset="1" stop-color="#E3A73A" stop-opacity="0"/></radialGradient></defs>
-    <rect width="1200" height="700" fill="url(#h36sky)"/>
+    <rect x="-2000" y="-1500" width="5200" height="2200" fill="url(#h36sky)"/>
     <g id="h36sunG"><circle r="120" fill="url(#h36sun)" opacity=".55"/><circle r="44" fill="#F7C64F"/></g>
     <path d="M0 470 C180 400 330 430 480 400 C640 370 760 420 900 390 C1040 362 1130 392 1200 380 V700 H0Z" fill="#B9C9A3" class="h36-l1"/>
     <path d="M0 520 C200 480 380 505 560 482 C760 458 930 500 1200 470 V700 H0Z" fill="#9DB687" class="h36-l2"/>
@@ -2233,7 +2233,7 @@ function stk37(){const s=$('#steps');return s&&!s.hidden?s.getBoundingClientRect
 const mix37=(a,b,t)=>{const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 function h37Scroll(){const h=$('#hero36');if(!h||h.hidden)return;const tr=h.querySelector('.h36-track'),st=h.querySelector('.h36-stick');const top=stk37();st.style.top=top+'px';st.style.height=`calc(100vh - ${top}px)`;
   const r=tr.getBoundingClientRect(),span=Math.max(1,r.height-(innerHeight-top));let p=RM37.matches?0.5:Math.min(1,Math.max(0,(top-r.top)/span));
-  h.style.setProperty('--p',p.toFixed(3));const sv=h.querySelector('.h36-scene');if(sv){const vb=innerWidth/innerHeight<0.8?'-60 0 1200 700':'0 0 1200 700';if(sv.getAttribute('viewBox')!==vb)sv.setAttribute('viewBox',vb)}
+  h.style.setProperty('--p',p.toFixed(3));const sv=h.querySelector('.h36-scene');if(sv){const port=innerWidth/innerHeight<0.8,vb=port?`${Math.round((0.5-0.5*Math.cos(Math.PI*p))*740)} 300 460 400`:'0 0 1200 700',pa=port?'xMidYMax meet':'xMidYMax slice';if(sv.getAttribute('viewBox')!==vb){sv.setAttribute('viewBox',vb);sv.setAttribute('preserveAspectRatio',pa)}}
   /* soleil : se lève à gauche, culmine, se couche à droite */
   const a=Math.PI*(0.08+0.84*p),sx=600-520*Math.cos(a),sy=560-330*Math.sin(a),el=Math.max(0.12,Math.sin(a));
   const g=$('#h36sunG');if(g)g.setAttribute('transform',`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
@@ -2378,6 +2378,81 @@ setTimeout(helpBtn38,0);
   const sk1=$('#h36s1');if(sk1&&raining){sk1.setAttribute('stop-color',mix37(sk1.getAttribute('stop-color'),'#AFBBC4',0.45))}}}
 {const h=$('#hero36');if(h){h.remove();try{hero37()}catch(e){}}}
 window.__p38={tlist38,help38};
+
+/* ================= v39 : accueil enrichi (balcons, terrasse en bois, potager, serre, noue, prairie fleurie) ================= */
+{const _hh39=hero37Html;hero37Html=function(){let h=_hh39();
+  const flw=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
+  /* aile à étage avec balcon fleuri, à gauche de la maison */
+  const wing=`<g id="h36wing"><rect x="282" y="438" width="82" height="152" fill="#DCCDB1"/><rect x="278" y="430" width="90" height="10" fill="#8C5A3C"/>
+    <rect x="296" y="452" width="22" height="26" fill="#AFC8D6"/><rect x="330" y="452" width="22" height="26" fill="#AFC8D6"/>
+    <rect x="296" y="520" width="56" height="40" fill="#AFC8D6"/><path d="M324 520 v40" stroke="#DCCDB1" stroke-width="3"/>
+    <rect x="286" y="502" width="74" height="5" fill="#9AA7AE"/>${Array.from({length:8},(_,i)=>`<path d="M${290+i*9.5} 486 v16" stroke="#6F7C84" stroke-width="2"/>`).join('')}<path d="M286 486 h74" stroke="#6F7C84" stroke-width="3"/>
+    <g class="h36-balc"><rect x="288" y="476" width="30" height="10" rx="2" fill="#B5643C"/><rect x="326" y="476" width="30" height="10" rx="2" fill="#B5643C"/>
+     <path d="M290 486 q-2 10 2 18 M300 486 q1 12 -2 20 M312 486 q3 9 1 16 M330 486 q-3 11 1 19 M344 486 q2 9 -1 15 M354 486 q3 12 1 18" stroke="#4E7F45" stroke-width="2.2" fill="none"/>
+     ${[[292,474,'#D9536F'],[300,471,'#F08AA0'],[309,474,'#D9536F'],[316,472,'#F3F0EA'],[330,473,'#E3A73A'],[338,470,'#D9536F'],[346,474,'#F08AA0'],[353,471,'#B98AD8'],[292,503,'#D9536F'],[300,505,'#F08AA0'],[331,504,'#B98AD8'],[352,502,'#D9536F']].map(([x,y,c])=>flw(x,y,c)).join('')}
+     <circle cx="296" cy="468" r="6" fill="#5E9B5A"/><circle cx="350" cy="467" r="6" fill="#4F8C57"/></g>
+    <g class="h36-wbox"><rect x="378" y="524" width="32" height="7" rx="2" fill="#B5643C"/><rect x="478" y="524" width="32" height="7" rx="2" fill="#B5643C"/>${[[382,'#D9536F'],[390,'#F3F0EA'],[398,'#D9536F'],[406,'#E3A73A'],[482,'#B98AD8'],[490,'#D9536F'],[498,'#F3F0EA'],[506,'#B98AD8']].map(([x,c])=>`<circle cx="${x}" cy="521" r="3.6" fill="${c}"/>`).join('')}</g></g>`;
+  /* terrasse en bois devant la maison, table, chaises, parasol, une personne avec une tasse */
+  const deck=`<g id="h36deck"><path d="M338 590 L556 590 L574 614 L322 614Z" fill="#B78452"/>${Array.from({length:7},(_,i)=>`<path d="M${336-i*2.3} ${593+i*3.4} H${559+i*2.3}" stroke="#94673E" stroke-width="1.2"/>`).join('')}<path d="M322 614 H574 v4 H322Z" fill="#8C5A3C"/>
+    <g transform="translate(-44 0)"><path d="M498 548 v52" stroke="#6E4A33" stroke-width="2.5"/><path d="M462 556 Q498 530 534 556Z" fill="#E3A73A"/><path d="M480 556 Q498 534 498 556 M516 556 Q498 534 498 556" fill="#F3E2B8"/>
+    <rect x="484" y="586" width="30" height="4" rx="1" fill="#6E4A33"/><path d="M490 590 v10 M508 590 v10" stroke="#6E4A33" stroke-width="2.5"/>
+    <path d="M466 584 h12 v16 M466 584 v-14" stroke="#3E4B5A" stroke-width="2.5" fill="none"/>
+    <g id="h36tea"><circle cx="530" cy="566" r="7.5" fill="#C99572"/><path d="M523 563 q7 -9 14 0" fill="#2F2A26"/><path d="M522 594 q0 -22 8 -22 q10 0 10 22Z" fill="#6FA36A"/><path d="M524 594 h-14 v10" stroke="#3E4B5A" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M528 580 l-14 4" stroke="#C99572" stroke-width="3.5" stroke-linecap="round"/><rect x="509" y="580" width="6" height="6" rx="1" fill="#FFFDF8"/></g></g></g>`;
+  /* serre et potager en carrés surélevés, à gauche */
+  const serre=`<g id="h36serre" class="h36-late" style="--d:0ms"><path d="M84 600 V556 L136 530 L188 556 V600Z" fill="#E7F3F6" opacity=".72"/><path d="M84 600 V556 L136 530 L188 556 V600Z M110 600 V543 M136 600 V530 M162 600 V543 M84 578 H188" stroke="#FFFDF8" stroke-width="2.4" fill="none"/>
+    ${[[96,592],[118,590],[146,592],[172,590]].map(([x,y],i)=>`<path d="M${x} ${y} v-${16+i%2*8}" stroke="#4E7F45" stroke-width="2.5"/><circle cx="${x}" cy="${y-18-i%2*8}" r="7" fill="#5E9B5A" opacity=".85"/>${i%2?`<circle cx="${x+4}" cy="${y-10}" r="3" fill="#D9473A"/>`:''}`).join('')}</g>`;
+  const potager=`<g id="h36pota" class="h36-late" style="--d:120ms">${[[30,648],[118,652],[206,656]].map(([x,y],k)=>`<g><rect x="${x}" y="${y}" width="78" height="16" rx="2" fill="#9A6A40"/><rect x="${x}" y="${y}" width="78" height="4" fill="#B78452"/>
+     ${k===0?[8,24,40,56,70].map(dx=>`<circle cx="${x+dx}" cy="${y-5}" r="7" fill="${dx%16?'#8FC46A':'#6FAE55'}"/><circle cx="${x+dx}" cy="${y-6}" r="3" fill="#B9E08F"/>`).join(''):k===1?[10,26,42,58,72].map(dx=>`<path d="M${x+dx} ${y} l-4 -14 M${x+dx} ${y} l0 -17 M${x+dx} ${y} l4 -14" stroke="#4E9A45" stroke-width="2.2"/>`).join(''):[14,38,62].map(dx=>`<path d="M${x+dx} ${y} v-38" stroke="#8C6A45" stroke-width="2"/><circle cx="${x+dx-5}" cy="${y-16}" r="6" fill="#5E9B5A"/><circle cx="${x+dx+5}" cy="${y-26}" r="6" fill="#4F8C57"/><circle cx="${x+dx-3}" cy="${y-9}" r="3.6" fill="#D9473A"/><circle cx="${x+dx+6}" cy="${y-20}" r="3.6" fill="#E85A42"/>`).join('')}</g>`).join('')}</g>`;
+  /* prairie fleurie sur la pente de droite */
+  let mead='';for(let i=0;i<120;i++){const x=860+((i*53)%340),y=566+((i*37)%58),c=['#D9473A','#5B7FD1','#FFFFFF','#F2C84B','#C96F8A'][i%5];mead+=i%3?`<circle cx="${x}" cy="${y}" r="${2.2+(i%4)*0.5}" fill="${c}"/>`:`<path d="M${x} ${y+6} l-2 -10 M${x+3} ${y+6} l2 -12" stroke="#6E9A55" stroke-width="1.6"/>`}
+  const meadow=`<g id="h36mead" class="h36-meadow">${mead}</g>`;
+  /* noue plantée qui conduit l’eau du toit vers la mare */
+  const noue=`<g id="h36noue"><path d="M574 606 C640 616 700 640 780 652 C830 659 862 656 884 652" stroke="#6E9A6A" stroke-width="20" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M574 606 C640 616 700 640 780 652 C830 659 862 656 884 652" stroke="#93B88A" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path class="h36-flow" d="M574 606 C640 616 700 640 780 652 C830 659 862 656 884 652" stroke="#8CC4DF" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="12 14" opacity="0"/>
+    ${[[600,606],[640,620],[690,636],[740,646],[800,656],[850,656]].map(([x,y],i)=>`<path d="M${x} ${y-2} l-3 -12 M${x+3} ${y-2} l3 -14 M${x+6} ${y-2} l1 -9" stroke="${i%2?'#7FA35F':'#5E8F4E'}" stroke-width="2"/>`).join('')}
+    <path d="M530 470 v118 q0 8 10 12 l34 6" stroke="#8D979C" stroke-width="4" fill="none"/></g>`;
+  h=h.replace('<g id="h36house">',serre+meadow+wing+'<g id="h36house">');
+  h=h.replace('<path id="h36hsh"',deck+'<path id="h36hsh"');
+  h=h.replace('<g class="h36-pond">',noue+potager+'<g class="h36-pond">');
+  return h}}
+{const _hs39=h37Scroll;h37Scroll=function(){_hs39();const h=$('#hero36');if(!h||h.hidden)return;const p=RM37.matches?0.86:+getComputedStyle(h).getPropertyValue('--p')||0;
+  const c=Math.max(0,Math.min(1,(p-0.42)/0.4));h.classList.toggle('h36-wet',c>0.22&&p<0.97);h.classList.toggle('h36-mid',p>0.48);h.classList.toggle('h36-late2',p>0.62)}}
+{const h=$('#hero36');if(h){h.remove();try{hero37()}catch(e){}}}
+
+/* --- accueil : un peu de chaque aménagement proposé par le site --- */
+{const _hh39b=hero37Html;hero37Html=function(){let h=_hh39b();
+  /* haie champêtre en limite, au fond de la prairie */
+  let hedge='';for(let i=0;i<17;i++){const x=862+i*20,r=13+(i*7)%6;hedge+=`<circle cx="${x}" cy="${558-(i%3)*2}" r="${r}" fill="${['#3F6B45','#4C7A4E','#567F48'][i%3]}"/>`;if(i%4===1)hedge+=`<circle cx="${x+4}" cy="${552}" r="2.4" fill="#C0392B"/><circle cx="${x-3}" cy="${556}" r="2.4" fill="#C0392B"/>`;if(i%5===3)hedge+=`<circle cx="${x}" cy="${548}" r="2.6" fill="#FFFFFF"/>`}
+  hedge=`<g id="h36hedge" class="h36-e1">${hedge}</g>`;
+  /* verger : deux fruitiers */
+  const ft=(x,y,c,fc)=>`<g class="h36-e3f" transform="translate(${x} ${y})"><rect x="-3" y="-30" width="6" height="30" fill="#6E4A33"/><circle cy="-44" r="22" fill="${c}"/><circle cx="-12" cy="-36" r="13" fill="${c}"/><circle cx="12" cy="-38" r="14" fill="${c}"/><g class="h36-fruits">${[[-10,-46],[6,-52],[12,-34],[-4,-34],[-14,-30],[2,-42]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="3.4" fill="${fc}"/>`).join('')}</g></g>`;
+  const verger=ft(40,600,'#5E9B5A','#D9473A')+ft(214,598,'#6AA35E','#E9B52E');
+  /* palissade en bois et récupérateur d’eau de pluie contre l’aile */
+  const pal=`<g id="h36pal" class="h36-e1">${Array.from({length:6},(_,i)=>`<rect x="${236+i*7}" y="${566+(i%2)*2}" width="6" height="${34-(i%2)*2}" rx="1" fill="${i%2?'#A9784A':'#B78452'}"/>`).join('')}<path d="M236 576 h42 M236 592 h42" stroke="#8C5A3C" stroke-width="2"/></g>`;
+  const tonneau=`<g id="h36tonneau"><path d="M284 438 v138" stroke="#8D979C" stroke-width="4"/><path d="M268 578 q-2 12 0 24 h28 q2 -12 0 -24Z" fill="#5E7F8F"/><path d="M267 586 h30 M267 596 h30" stroke="#4A6674" stroke-width="2"/><rect id="h36lvl" x="270" y="602" width="24" height="0" fill="#8CC4DF" opacity=".85"/><circle cx="290" cy="598" r="2" fill="#C9D3DB"/></g>`;
+  /* vigne grimpante sur l’aile */
+  const vigne=`<g id="h36vigne">${[[286,586],[290,572],[285,558],[291,544],[287,530]].map(([x,y],i)=>`<path d="M${x} ${y+14} q${i%2?6:-6} -7 0 -14" stroke="#5B7A3A" stroke-width="2" fill="none"/><path d="M${x} ${y} l7 -4 l-1 8Z M${x} ${y} l-7 -3 l2 8Z" fill="#6FA040"/>${i%2?`<g class="h36-grape">${[[0,0],[3,0],[6,0],[1.5,3],[4.5,3],[3,6]].map(([a,b])=>`<circle cx="${x+4+a}" cy="${y+4+b}" r="1.8" fill="#6B3E7A"/>`).join('')}</g>`:''}`).join('')}</g>`;
+  /* piscine entre la maison et le grand arbre, avec un nageur */
+  const piscine=`<g id="h36pool"><path d="M584 566 L700 562 L714 592 L572 596Z" fill="#D9D2C3"/><path d="M592 569 L696 566 L706 588 L582 591Z" fill="#4FA3C7"/><path d="M600 574 L690 571" stroke="#A9DDF0" stroke-width="2" opacity=".8"/><path class="h36-wave" d="M596 582 q8 -3 16 0 t16 0 t16 0 t16 0 t16 0 t16 0" stroke="#BFE7F5" stroke-width="1.6" fill="none"/><g id="h36swim"><circle r="5" fill="#C99572"/><path d="M-9 4 q9 -5 18 0" stroke="#FFFFFF" stroke-width="2" fill="none"/></g><path d="M700 562 v-10 M706 563 v-10 M700 556 h6" stroke="#B8C2C8" stroke-width="2"/></g>`;
+  /* allée en pas japonais de la terrasse vers la serre */
+  const allee=`<g id="h36allee" class="h36-e1">${[[306,618,11],[280,616,10],[255,613,10],[230,610,9],[206,607,9],[184,604,8]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*0.42}" fill="#CFC6B5"/><ellipse cx="${x}" cy="${y-1}" rx="${r*0.7}" ry="${r*0.25}" fill="#E2DACB"/>`).join('')}</g>`;
+  /* pelouse tondue au premier plan */
+  const pelouse=`<g id="h36lawn" opacity=".28">${Array.from({length:9},(_,i)=>`<path d="M${-60+i*150} 700 L${30+i*150} 662 L${100+i*150} 662 L${10+i*150} 700Z" fill="${i%2?'#6E9A5E':'#58854E'}"/>`).join('')}</g>`;
+  /* jardin de pluie le long de la noue, arrosage automatique dans la pelouse */
+  const pluie=`<g id="h36rain2" class="h36-e3f">${[[700,646,'#7E6BC4'],[716,650,'#5B7FD1'],[732,652,'#7E6BC4'],[748,654,'#F2C84B'],[764,656,'#7E6BC4']].map(([x,y,c],i)=>`<path d="M${x} ${y} q-2 -14 1 -24" stroke="#4E7F45" stroke-width="2" fill="none"/><path d="M${x+4} ${y} l2 -16" stroke="#6E9A55" stroke-width="2"/><path d="M${x+1} ${y-24} l-5 -3 l5 -6 l5 6Z" fill="${c}"/>`).join('')}</g>`;
+  const arro=`<g id="h36spr" class="h36-e4"><rect x="616" y="676" width="6" height="7" rx="1" fill="#55606A"/>${[-3,-2,-1,1,2,3].map((k,i)=>`<path class="h36-jet" style="animation-delay:${i*.1}s" d="M619 676 q${k*10} -22 ${k*20} -2" stroke="#BFE3F2" stroke-width="1.6" fill="none" stroke-dasharray="3 5"/>`).join('')}</g>`;
+  h=h.replace('<g id="h36wing">',hedge+verger+pal+allee+piscine+'<g id="h36wing">');
+  h=h.replace('<g class="h36-balc">',vigne+'<g class="h36-balc">');
+  h=h.replace('<g id="h36house">',tonneau+'<g id="h36house">');
+  h=h.replace('<g id="h36noue">',pelouse+'<g id="h36noue">');
+  h=h.replace('<g id="h36pota"',pluie+arro+'<g id="h36pota"');
+  return h}}
+{const _hs39b=h37Scroll;h37Scroll=function(){_hs39b();const h=$('#hero36');if(!h||h.hidden)return;const p=RM37.matches?0.86:+getComputedStyle(h).getPropertyValue('--p')||0;
+  h.classList.toggle('h36-s1',p>0.12);h.classList.toggle('h36-s4',p>0.82);
+  const c=Math.max(0,Math.min(1,(p-0.42)/0.4)),lv=$('#h36lvl');if(lv){const f=Math.min(1,c*1.4);lv.setAttribute('y',(602-20*f).toFixed(1));lv.setAttribute('height',(20*f).toFixed(1))}
+  const sw=$('#h36swim');if(sw)sw.setAttribute('transform',`translate(${(604+((p*3)%1)*90).toFixed(1)} ${(578+Math.sin(p*40)*1.5).toFixed(1)})`)}}
+{const h=$('#hero36');if(h){h.remove();try{hero37()}catch(e){}}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

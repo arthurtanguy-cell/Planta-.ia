@@ -651,7 +651,7 @@ button{border-radius:12px}
 .h36-track{height:320vh;position:relative}
 .h36-stick{position:sticky;top:0;height:100vh;overflow:hidden}
 .h36-scene{position:absolute;inset:0;width:100%;height:100%}
-.h36-l1,.h36-l2{will-change:transform}
+.h36-l1,.h36-l2{will-change:transform}.h36-scene{overflow:visible}
 #h36plot{transition:stroke-dashoffset .2s linear}
 .h36-pl{transform-box:fill-box;transform-origin:50% 100%;scale:1 .25;opacity:.35;transition:scale .9s cubic-bezier(.2,.8,.2,1) var(--d),opacity .9s var(--d)}
 .h36-grow .h36-pl{scale:1 1;opacity:1}
@@ -712,3 +712,23 @@ body.heroon38 .aiopen{opacity:0;pointer-events:none}.aiopen{transition:opacity .
 @media (prefers-reduced-motion: reduce){.h36-bird,.h36-rain path,.h36-rip ellipse,.h36-wl,.h36-wr,.h36-bw,.h36-fw,.h36-leg{animation:none}}
 
 @media(max-width:700px){.hdr .search{flex-wrap:wrap!important}.hdr .search input{flex:1 1 100%!important}.hdr .search button{flex:1 1 0;min-height:38px}}
+
+/* ===== v39 : accueil enrichi ===== */
+.h36-late{transform-box:fill-box;transform-origin:50% 100%;scale:1 .2;opacity:0;transition:scale .9s cubic-bezier(.2,.8,.2,1) var(--d),opacity .7s var(--d)}
+.h36-late2 .h36-late{scale:1 1;opacity:1}
+.h36-meadow circle{transform-box:fill-box;transform-origin:center;scale:.2;opacity:.25;transition:scale .8s cubic-bezier(.2,.8,.2,1),opacity .8s}
+.h36-mid .h36-meadow circle{scale:1;opacity:1}
+.h36-meadow circle:nth-child(3n){transition-delay:.12s}.h36-meadow circle:nth-child(5n){transition-delay:.24s}
+.h36-flow{transition:opacity .6s;animation:h36flow 1s linear infinite}.h36-wet .h36-flow{opacity:.95}@keyframes h36flow{to{stroke-dashoffset:-26}}
+.h36-balc circle,.h36-wbox circle{transform-box:fill-box;transform-origin:center;animation:h36sway 2.6s ease-in-out infinite alternate}@keyframes h36sway{to{translate:0 -1px;scale:1.12}}
+@media (prefers-reduced-motion: reduce){.h36-late{scale:1 1;opacity:1;transition:none}.h36-meadow circle{scale:1;opacity:1;transition:none}.h36-flow,.h36-balc circle,.h36-wbox circle{animation:none}}
+
+.h36-e1{transform-box:fill-box;transform-origin:50% 100%;scale:1 .1;opacity:0;transition:scale .9s cubic-bezier(.2,.8,.2,1),opacity .6s}.h36-s1 .h36-e1{scale:1 1;opacity:1}
+.h36-fruits circle,.h36-grape circle,#h36rain2 path:nth-child(3n){transform-box:fill-box;transform-origin:center;scale:0;transition:scale .7s cubic-bezier(.3,1.4,.5,1)}
+.h36-late2 .h36-fruits circle,.h36-late2 .h36-grape circle,.h36-late2 #h36rain2 path:nth-child(3n){scale:1}
+.h36-fruits circle:nth-child(2n){transition-delay:.15s}.h36-fruits circle:nth-child(3n){transition-delay:.3s}
+.h36-e4{opacity:0;transition:opacity .6s}.h36-s4 .h36-e4{opacity:1}
+.h36-jet{animation:h36flow .8s linear infinite}.h36-wave{animation:h36wave 2s ease-in-out infinite alternate}@keyframes h36wave{to{translate:6px 0}}
+@media (prefers-reduced-motion: reduce){.h36-e1{scale:1 1;opacity:1;transition:none}.h36-fruits circle,.h36-grape circle,#h36rain2 path{scale:1!important;transition:none}.h36-e4{opacity:1}.h36-jet,.h36-wave{animation:none}}
+
+@media(max-width:700px){.h36-scene{height:calc(100% - 66px)}.h36-stick{background:linear-gradient(to top,#5E8752 0 67px,transparent 67px)}}
