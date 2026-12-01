@@ -686,3 +686,29 @@ button{border-radius:12px}
 body.scrolled37 .steps{box-shadow:0 8px 24px -18px rgba(31,42,34,.45)}
 .shead h2{font-size:clamp(28px,3.4vw,44px)}
 .band{padding-top:clamp(36px,5vw,64px);padding-bottom:clamp(36px,5vw,64px)}
+
+/* ===== v38 ===== */
+.envnq{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:16px}.envnq button{min-height:46px;border-radius:999px;padding:0 20px}
+#enviesBox .envend{grid-column:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-radius:22px;padding:20px 24px;border:2px solid var(--sun);background:color-mix(in srgb,var(--sun) 8%,var(--card))}
+#enviesBox .envend>div{display:flex;flex-direction:column;gap:2px}#enviesBox .envend b{font-family:Fraunces,Georgia,serif;font-size:22px}#enviesBox .envend button{min-height:52px;border-radius:999px;padding:0 24px;font-size:16px}
+.stepintro .in{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 20px;box-shadow:0 10px 30px -24px rgba(31,42,34,.5);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;position:relative}
+.stepintro .in>b{margin-right:2px}
+.help38{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600;color:var(--ink);order:9;margin-left:auto}
+.help38 span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--hdr);color:#F6F1E6;font-size:12px}
+.help38.sm{min-height:30px;padding:0 10px;font-size:13px;margin:0}
+#tlist li.grp{display:flex;flex-direction:column;gap:1px;font-weight:700;color:var(--hdr);padding-top:10px}#tlist li.grp small{font-weight:400;color:var(--mute);font-size:12px}#tlist li.tnote small{font-style:italic}
+body.help38on #tutoNever{display:none}
+body.heroon38 .aiopen{opacity:0;pointer-events:none}.aiopen{transition:opacity .3s}
+/* accueil : animations de la scène */
+.h36-bird{transform-box:fill-box;transform-origin:50% 100%;animation:h36flap .5s ease-in-out infinite alternate}@keyframes h36flap{to{scale:1 .35}}
+.h36-rain path{animation:h36rain .5s linear infinite}@keyframes h36rain{to{stroke-dashoffset:-26}}
+.h36-rip ellipse{transform-box:fill-box;transform-origin:center;animation:h36rip 1.4s ease-out infinite}@keyframes h36rip{from{scale:.3;opacity:1}to{scale:2.2;opacity:0}}
+.h36-wl,.h36-wr{transform-box:fill-box;animation:h36wing .18s ease-in-out infinite alternate}.h36-wl{transform-origin:100% 100%}.h36-wr{transform-origin:0 100%}@keyframes h36wing{to{scale:.35 1}}
+.h36-bw{animation:h36wing .08s linear infinite alternate;transform-box:fill-box;transform-origin:center}
+.h36-fw{animation:h36wing .1s linear infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+.h36-leg{animation:h36leg .3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}@keyframes h36leg{to{scale:-1 1}}
+.h36-woods{transform:translateY(calc(var(--p,0)*10px))}
+#h36gard{transition:opacity .6s}
+@media (prefers-reduced-motion: reduce){.h36-bird,.h36-rain path,.h36-rip ellipse,.h36-wl,.h36-wr,.h36-bw,.h36-fw,.h36-leg{animation:none}}
+
+@media(max-width:700px){.hdr .search{flex-wrap:wrap!important}.hdr .search input{flex:1 1 100%!important}.hdr .search button{flex:1 1 0;min-height:38px}}

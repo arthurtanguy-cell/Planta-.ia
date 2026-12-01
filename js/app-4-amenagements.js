@@ -2031,9 +2031,9 @@ const envAns=k=>{const v=S.env[k];return(Array.isArray(v)?v.length>0:!!v)||(S.en
   box.querySelectorAll('.envq').forEach((c,i)=>{const Q=V[i];if(!Q)return;c.dataset.q=Q.k;if(i===V.length-1&&i>0&&!Q.fu&&!envAns(Q.k)){c.classList.add('envcur');c.insertAdjacentHTML('beforeend',`<button type="button" class="envskip" data-envskip="${Q.k}">Passer cette question →</button>`)}});
   const sum=box.querySelector('.envsum');if(sum){const done=S.want.size&&V.filter(Q=>!Q.fu&&Q.k!=='want').every(Q=>envAns(Q.k))&&ENVQ.slice(1).every(Q=>!ENVCOND[Q.k]||ENVCOND[Q.k]()?envAns(Q.k):true);sum.hidden=!S.want.size;sum.classList.toggle('envpartial',!done)}
   const w=box.querySelector('.envwait');if(w)w.textContent='Choisissez une ou plusieurs envies : les questions suivantes apparaîtront selon votre choix.'}}
-$('#envies').addEventListener('click',e=>{const b=e.target.closest('[data-envskip]');if(!b)return;const k=b.dataset.envskip;if(!S.env._skip.includes(k))S.env._skip.push(k);renderEnvies();saveNow(true);setTimeout(()=>{const n=document.querySelector('#enviesBox .envcur');if(n)n.scrollIntoView({behavior:'smooth',block:'center'})},50)});
+$('#envies').addEventListener('click',e=>{const b=e.target.closest('[data-envskip]');if(!b)return;const k=b.dataset.envskip;if(!Array.isArray(S.env._skip))S.env._skip=[];if(!S.env._skip.includes(k))S.env._skip.push(k);renderEnvies();saveNow(true);setTimeout(()=>{const n=document.querySelector('#enviesBox .envcur');if(n)n.scrollIntoView({behavior:'smooth',block:'center'})},50)});
 /* après une réponse, faire défiler doucement vers la question suivante */
-$('#envies').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(!b)return;const k=b.dataset.eq;setTimeout(()=>{const Q=ENVQ.find(q=>q.k===k);if(!Q||Q.m&&k!=='want')return;const n=document.querySelector('#enviesBox .envcur');if(n&&n.dataset.q!==k){const r=n.getBoundingClientRect();if(r.top>innerHeight*0.75)n.scrollIntoView({behavior:'smooth',block:'center'})}},80)});
+$('#envies').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(!b)return;const k=b.dataset.eq;setTimeout(()=>{const Q=ENVQ.find(q=>q.k===k);if(!Q||Q.m)return;const n=document.querySelector('#enviesBox .envcur');if(n&&n.dataset.q!==k){const r=n.getBoundingClientRect();if(r.top>innerHeight*0.75)n.scrollIntoView({behavior:'smooth',block:'center'})}},80)});
 /* nouveau projet : aucune envie cochée d’avance */
 {const _np34=newProject;newProject=function(){_np34();S.want.clear();S.env._skip=[];try{renderWants();renderEnvies()}catch(e){}}}
 try{if(!PRJ.id&&!hasDrawn()&&S.lat==null&&!localStorage.getItem('plantania:current')){S.want.clear();renderEnvies()}}catch(e){}
@@ -2172,7 +2172,7 @@ function segD(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?-(a[0
   const ll={lat,lng};if(H.length===1){itemPopup(ll,H[0].k,H[0].i,H[0].lab);return}
   if(!L.popup)return;const d=document.createElement('div');d.className='hitpop';
   d.innerHTML=`<b>Ici, il y a :</b><ul>${H.slice(0,6).map((h,j)=>`<li><button type="button" class="linkb" data-h="${j}">${esc(h.lab)}</button></li>`).join('')}</ul>${curPhase()!=='create'?'<button type="button" class="popdel" data-mv="1">Déplacer le point d’étude ici</button>':''}`;
-  d.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){const h=H[+b.dataset.h];map.closePopup();setTimeout(()=>itemPopup(ll,h.k,h.i,h.lab),60);return}if(e.target.closest('[data-mv]')){map.closePopup();_sc36(lat,lng)}});
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){const h=H[+b.dataset.h];map.closePopup();setTimeout(()=>itemPopup(ll,h.k,h.i,h.lab),60);return}if(e.target.closest('[data-mv]')){map.closePopup();try{SITELOCK=false}catch(err){}_sc36(lat,lng)}});
   L.popup().setLatLng(ll).setContent(d).openOn(map)}}
 /* --- clic sur un élément : petite fiche sur la carte (ce que c'est, taille, existant ou nouveau) --- */
 const KN36={bed:'Massif',hedges:'Haie',lawns:'Pelouse',ponds:'Pièce d’eau',vines:'Vigne',taluses:'Talus',potagers:'Potager',orchards:'Verger',fruits:'Arbre fruitier',trees:'Arbre',fences:'Clôture',paths:'Allée ou chemin',zones:'Zone',amen:'Aménagement',demo:'À retirer ou démolir',boxes:'Jardinière',shapes:'Élément existant',obs:'Élément existant'};
@@ -2224,7 +2224,7 @@ function hero37Html(){const np=(typeof PL!=='undefined'&&PL.length)?PL.length:0;
   <div class="h36-feats"><div class="in"><h2 class="h36-ft">Tout ce qu’il faut pour bien planter.</h2><div class="h36-grid">${F.map(([k,n,u,d])=>`<article class="h36-f"><span class="h36-fi">${typeof ico==='function'?ico(k,30):''}</span><b>${esc(n)}</b><span class="h36-fu">${esc(u)}</span><p>${esc(d)}</p></article>`).join('')}</div>
    <div class="h36-cta"><h2>Prêt à commencer ?</h2><p>Quatre étapes, quelques minutes, un projet complet.</p><div class="chips"><button type="button" class="pri cta" data-h36="go">Commencer mon projet</button><button type="button" data-wexp="1">${typeof ico==='function'?ico('bolt',18):''} Projet express en 2 minutes</button></div></div></div></div>`}
 function hero37(){let h=$('#hero36');const fl=[...document.querySelectorAll('#steps li')].find(l=>!l.hidden&&getComputedStyle(l).display!=='none'),first=fl?+fl.querySelector('button').dataset.step:1;const show=WZ.on&&AUD!=='pro'&&WZ.step===first&&!projStarted()&&!SS37.skip;
-  if(!show){if(h)h.hidden=true;return}
+  if(!show){if(h)h.hidden=true;document.body.classList.remove('heroon38');return}
   if(!h){const si=$('#stepIntro');si.insertAdjacentHTML('beforebegin','<section id="hero36" class="hero36" aria-label="Présentation"></section>');h=$('#hero36');h.innerHTML=hero37Html();if(LANG!=='fr')try{setLang(LANG)}catch(e){}
     h.addEventListener('click',e=>{if(e.target.closest('[data-h36="go"]')){const t=$('#stepIntro');window.scrollTo({top:t.getBoundingClientRect().top+scrollY-stk37()-8,behavior:RM37.matches?'auto':'smooth'})}})}
   h.hidden=false;h37Scroll()}
@@ -2262,6 +2262,122 @@ function count37(root){if(RM37.matches)return;(root.matches('.rs-t')?[root.query
   const step=t=>{const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);let i=0;b.textContent=txt.replace(/\d[\d\s ]*/g,m=>{const v=vals[i++];return (k<1?fmt(v*e):m.trimEnd())+(/\s$/.test(m)?' ':'')});if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
 try{renderEnvies()}catch(e){}
 window.__p37={hero37,h37Scroll,scan37};
+
+/* ================= v38 : envies à choix multiples, aide par étape, point d’étude verrouillé, outils triés ================= */
+/* --- 1. Mes envies : plusieurs choix avant de descendre, question suivante, validation en bas --- */
+{const _re38=renderEnvies;renderEnvies=function(){_re38();const box=$('#enviesBox');if(!box)return;if(!Array.isArray(S.env._skip))S.env._skip=[];
+  const qs=[...box.querySelectorAll('.envq')],qw=box.querySelector('.envq.q-want')||qs[0];
+  if(qw&&S.want.size&&qs.length>1&&!qw.querySelector('.envnq'))qw.insertAdjacentHTML('beforeend',`<div class="envnq"><button type="button" class="pri cta" data-envnq="1">C’est tout : question suivante ↓</button><span class="small">Vous pouvez cocher plusieurs envies avant de continuer.</span></div>`);
+  const sum=box.querySelector('.envsum');let end=box.querySelector('.envend');if(end)end.remove();
+  if(sum&&!sum.hidden){box.insertAdjacentHTML('beforeend',`<div class="card envend"><div><b>Tout est bon ?</b><span class="small">Vérifiez « Votre projet en bref », puis validez : vous pourrez revenir modifier vos réponses.</span></div><button type="button" class="pri cta" data-envnext="1">Valider mes envies et continuer →</button></div>`)}}}
+$('#envies').addEventListener('click',e=>{if(!e.target.closest('[data-envnq]'))return;const qs=[...document.querySelectorAll('#enviesBox .envq')],i=qs.findIndex(q=>q.classList.contains('q-want'));const n=qs.find(q=>q.classList.contains('envcur'))||qs[i+1];if(n)n.scrollIntoView({behavior:'smooth',block:'center'})});
+/* --- 2. Point d’étude : verrouillé sur l’adresse, un clic dessus pour le déplacer --- */
+let SITEMOVE38=false;
+function siteBind38(){if(!siteMarker||siteMarker.__c38||!siteMarker.on)return;siteMarker.__c38=1;siteMarker.on('click',e=>{try{L.DomEvent.stopPropagation(e)}catch(err){}if(!L.popup)return;const d=document.createElement('div');d.className='hitcard';
+  d.innerHTML=`<p class="hc-k">Point d’étude</p><b class="hc-n">${esc(PLACE.commune||'Votre adresse')}</b><p class="small">${SITELOCK?'Verrouillé sur l’adresse : il ne bouge pas quand vous dessinez.':'Déverrouillé : faites-le glisser ou cliquez sur la carte.'}</p><div class="hc-b"><button type="button" class="pri" data-sm="1">${SITELOCK?'Déplacer le point d’étude':'Le verrouiller ici'}</button></div>`;
+  d.addEventListener('click',ev=>{if(!ev.target.closest('[data-sm]'))return;map.closePopup&&map.closePopup();if(SITELOCK){SITELOCK=false;SITEMOVE38=true;applySite();try{setMode('site')}catch(err){}$('#maphint').textContent='Faites glisser le point d’étude, ou cliquez sur la carte à l’endroit voulu : il se verrouillera ensuite.'}else{SITELOCK=true;SITEMOVE38=false;applySite()}});
+  L.popup().setLatLng(e.latlng||siteMarker.getLatLng()).setContent(d).openOn(map)})}
+{const _ss38=setSite;setSite=function(...a){const r=_ss38.apply(this,a);siteBind38();if(window.__pboot&&!(typeof restoring!=='undefined'&&restoring)){SITELOCK=true;SITEMOVE38=false;try{applySite()}catch(e){}}return r}}
+{const _sc38=siteClick;siteClick=function(lat,lng){if(S.mode==='site'&&SITELOCK&&SITEVIS&&!(typeof hits36==='function'&&hits36(lat,lng).length)){$('#maphint').textContent='Le point d’étude est verrouillé sur votre adresse. Cliquez dessus pour le déplacer, ou choisissez un outil pour dessiner.';return}return _sc38(lat,lng)}}
+{const _np38=newProject;newProject=function(){_np38();SITELOCK=false;try{applySite()}catch(e){}}}
+siteBind38();
+/* --- 3. « Ajouter sur la carte » trié : existant, mon aménagement (végétal, fonctionnel), démolition, outils --- */
+const TG38={exist:['plot','obs','obsPoly','obsLine','obsShrub','obsHedge','obsFence','obsViv','path'],veg:['bed','hedge','tree','fruit','orchard','potager','vine','lawn','pond','talus','z_foret','z_pluie','z_noue','z_fraicheur'],fonc:['a_terrasse','a_allee','a_piscine','fence'],demo:['xv_sel','xv_zone','xf_sel','xf_zone','xf_line'],tools:['site','measure','erase']};
+function tlist38(){const ul=$('#tlist');if(!ul||typeof TOOLS==='undefined')return;const T=new Map(TOOLS.filter(t=>t[0]!=='g').map(t=>[t[0],t]));const pub=WZ.on&&AUD!=='pro',wants=S.want.size>0;
+  const okW=v=>{const k=TOOLWANT[v];return !pub||!wants||!k||S.want.has(k)};const demoOn=S.pmode==='modify'||S.pmode==='redo'||(!pub&&!S.pmode);
+  const li=v=>{const t=T.get(v);if(!t)return'';return `<li role="presentation"><button type="button" role="option" data-v="${t[0]}"${$('#tool').value===t[0]?' aria-selected="true"':''}>${swatch(t[0],t[2])}<span>${esc(t[1])}</span></button></li>`};
+  const grp=(lab,arr,note)=>{const h=arr.map(li).join('');return h?`<li class="grp" role="presentation">${lab}${note?`<small>${note}</small>`:''}</li>${h}`:''};
+  const vg=TG38.veg.filter(okW),fc=TG38.fonc.filter(okW);const extra=[...T.keys()].filter(k=>!Object.values(TG38).flat().includes(k));
+  ul.innerHTML=grp('1. L’existant',TG38.exist,'obstacles qui font de l’ombre')+grp('2. Mon aménagement végétal',vg.concat(extra),pub&&wants?'selon vos envies':'')+grp('2. Mon aménagement fonctionnel',fc,'')+(demoOn?grp('3. Démolition et préparation',TG38.demo,S.pmode==='redo'?'tout changer':S.pmode==='modify'?'modifier mon jardin':''):'')+grp('Outils',TG38.tools,'')+(pub&&wants?'<li class="grp tnote" role="presentation"><small>Seuls les outils de vos envies sont affichés. Ajoutez une envie à l’étape « Mes envies » pour en voir d’autres.</small></li>':'')}
+$('#tbtn').addEventListener('click',()=>{try{tlist38()}catch(e){console.warn(e)}},true);
+{const _rb38=rebuildToolLists;rebuildToolLists=function(){_rb38();try{tlist38()}catch(e){}}}
+{const _wa38=wizApply;wizApply=function(){_wa38.apply(this,arguments);try{tlist38()}catch(e){}}}
+{const _sp38=setPmode;setPmode=function(m){_sp38(m);try{tlist38()}catch(e){}}}
+try{tlist38()}catch(e){}
+/* --- 4. Aide de l’étape : visite des outils visibles à l’écran (particulier et pro) --- */
+const HELP38=[
+ ['#steps','Les étapes','Suivez les étapes dans l’ordre. Vous pouvez revenir à une étape à tout moment en cliquant dessus.'],
+ ['.expcard','Projet express','Pressé ? Donnez votre adresse et trois réponses : un premier projet complet est dessiné pour vous.'],
+ ['#envTxt','Décrire avec vos mots','Écrivez ou dictez ce que vous aimeriez : les questions se cochent toutes seules.'],
+ ['#enviesBox .q-want','Vos envies','Cochez une ou plusieurs envies, puis « C’est tout : question suivante ». Les questions utiles apparaissent ensuite.'],
+ ['#enviesBox .envskip','Passer une question','Pas d’avis ? « Passer cette question » garde le choix par défaut.'],
+ ['#enviesBox .envsum','Votre projet en bref','Le résumé de vos réponses. Validez ici ou avec le bouton en bas de la page.'],
+ ['.aiideas','Idées par photos','Ajoutez des photos de votre jardin : l’IA propose trois projets adaptés.'],
+ ['#phaseBar','L’existant, puis mon aménagement','Dessinez d’abord ce qui existe (maison, arbres, murs, terrasse), puis passez à « Mon aménagement ». L’existant est ensuite protégé.'],
+ ['#pmCard','Votre projet','Créer sur un terrain libre, modifier votre jardin ou tout changer : les outils de démolition n’apparaissent que pour « Modifier » et « Tout changer ».'],
+ ['#mapSearch','Aller à une adresse','Tapez une adresse : la carte s’y place et le point d’étude s’y verrouille.'],
+ ['.leaflet-marker-icon .pin2,.leaflet-marker-icon .pin','Le point d’étude','Il reste verrouillé sur votre adresse. Cliquez dessus puis « Déplacer le point d’étude » pour le changer de place.'],
+ ['#tsel','Ajouter sur la carte','Les outils sont rangés : 1. l’existant, 2. votre aménagement (végétal et fonctionnel), 3. la démolition, puis les outils de mesure et la gomme.'],
+ ['#mapTools','Outils rapides','Les mêmes outils en un clic. Pour une forme : cliquez chaque angle, puis « Terminer » (ou double-clic).'],
+ ['#detCard,[data-det]','Détecter l’existant','Le site repère bâtiments, arbres, haies et clôtures depuis les cartes officielles. Cochez ce qui est juste avant de l’ajouter.'],
+ ['#propBox','Propositions','Laissez le site placer les aménagements au meilleur endroit (soleil, place libre, murs), puis ajustez.'],
+ ['#fateCard','Que devient l’existant ?','Pour chaque élément : garder, transformer ou retirer.'],
+ ['#itemsPanel','Éléments sur la carte','La liste de tout ce qui est dessiné. Astuce : cliquez un élément sur la carte pour voir ce que c’est.'],
+ ['#editPts','Modifier les points','Déplacez les angles d’une forme déjà dessinée. « Tracer en courbes » arrondit les formes.'],
+ ['#layers,#immLay','Couches','Changez le fond (satellite, photo aérienne, plan) et affichez cadastre, sols ou relief.'],
+ ['#mapLock','Verrouiller la carte','Empêche la carte de bouger par erreur pendant que vous dessinez.'],
+ ['#planImp','Importer un plan','Ajoutez le plan de votre géomètre ou architecte et calez-le sur la carte.'],
+ ['#resumeCard','Vos résultats en bref','Plan de plantation, nombre de plantes, budget, entretien et floraison.'],
+ ['#compOpts','Réglages du massif','Style, couleurs, floraison : le massif se recompose aussitôt.'],
+ ['#maintBox','Entretien','Ce qu’il faut faire, et quand, pour chaque élément de votre jardin.'],
+ ['#exPdf','Votre rapport','Téléchargez le rapport en PDF ou Word, la liste d’achats et les rappels d’entretien.'],
+ ['#gmQ','Trouver un professionnel','Cherchez un magasin, une pépinière ou un entrepreneur autour de chez vous.'],
+ ['#stNext','Étape suivante','Passez à l’étape suivante quand vous êtes prêt.'],
+ ['#aiOpen','Besoin d’aide ?','Décrivez votre projet à l’assistant. Le bouton « Aide de cette étape » relance cette visite.']];
+let HELPON38=false;
+function help38(){const vis=el=>{if(!el)return false;const r=el.getBoundingClientRect();return (r.width||r.height)&&getComputedStyle(el).visibility!=='hidden'&&!el.closest('[hidden]')&&!el.closest('.tabhide')};
+  const L_=HELP38.map(([sel,t,d])=>{const el=[...document.querySelectorAll(sel)].find(vis);return el?{el,sel,t,d}:null}).filter(Boolean);
+  L_.sort((a,b)=>a.el.compareDocumentPosition(b.el)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
+  const uniq=[];L_.forEach(x=>{if(!uniq.some(y=>y.el===x.el))uniq.push(x)});if(!uniq.length){toast('Rien à expliquer ici pour l’instant.');return}
+  uniq.forEach((x,i)=>{if(!x.el.id)x.el.dataset.help38=String(i)});
+  HELPON38=true;document.body.classList.add('help38on');TUTO.splice(0,TUTO.length,...uniq.map(x=>[x.el.id?'#'+x.el.id:`[data-help38="${x.el.dataset.help38}"]`,null,x.t,x.d]));tutoI=-1;tutoGo(0)}
+{const _ts38=setTuto;setTuto=function(){if(HELPON38)return;_ts38()}}
+{const _te38=tutoEnd;tutoEnd=function(fin){const was=HELPON38;HELPON38=false;document.body.classList.remove('help38on');document.querySelectorAll('[data-help38]').forEach(e=>delete e.dataset.help38);return _te38(was?false:fin)}}
+function helpBtn38(){const si=$('#stepIntro .in');if(si&&!si.querySelector('.help38'))si.insertAdjacentHTML('afterbegin','<button type="button" class="help38" data-help38go="1"><span aria-hidden="true">?</span> Aide de cette étape</button>');
+  const dh=$('#immDock .imm-dbtn');if(dh&&!dh.querySelector('.help38'))dh.insertAdjacentHTML('afterbegin','<button type="button" class="help38 sm" data-help38go="1" title="Aide : les outils de la carte"><span aria-hidden="true">?</span> Aide</button>');
+  const mn=$('#helpBtn');if(mn&&!$('#help38m'))mn.insertAdjacentHTML('beforebegin','<button type="button" id="help38m" data-help38go="1">Aide de cette page (outils)</button>')}
+document.addEventListener('click',e=>{if(e.target.closest('[data-help38go]')){e.preventDefault();try{const m=$('#menuList');if(m&&!m.hidden&&e.target.closest('#help38m'))$('#menuBtn').click()}catch(err){}if(tutoI>=0)tutoEnd();setTimeout(help38,50)}});
+{const _wa38b=wizApply;wizApply=function(){_wa38b.apply(this,arguments);try{helpBtn38()}catch(e){}}}
+setTimeout(helpBtn38,0);
+/* --- 5. Accueil : bois, mare, oiseaux, insectes, nuage de pluie et promeneurs --- */
+{const _hh38=hero37Html;hero37Html=function(){let h=_hh38();
+  const woods=`<g class="h36-woods">${[[60,0,1],[110,1,.9],[150,0,1.15],[200,1,1],[250,0,.85],[300,1,1.05],[575,0,.9],[612,1,1.1],[655,0,1],[985,1,1],[1030,0,1.2],[1080,1,.95],[1125,0,1.1],[1170,1,1]].map(([x,k,s])=>k?`<g transform="translate(${x} 505) scale(${s})"><rect x="-3" y="-30" width="6" height="30" fill="#5B4632"/><circle cy="-48" r="30" fill="${x%3?'#4C7A4E':'#5E8E57'}"/><circle cx="-14" cy="-36" r="18" fill="#557F4F"/></g>`:`<g transform="translate(${x} 505) scale(${s})"><rect x="-3" y="-22" width="6" height="22" fill="#5B4632"/><path d="M0 -105 L26 -22 H-26Z" fill="${x%2?'#3F6B45':'#36603E'}"/><path d="M0 -80 L20 -40 H-20Z" fill="#46744B"/></g>`).join('')}</g>`;
+  h=h.replace('class="h36-l1"/>','class="h36-l1"/>'+woods);
+  const pond=`<g class="h36-pond"><ellipse cx="1010" cy="652" rx="128" ry="28" fill="#5F93AE"/><ellipse cx="1010" cy="648" rx="112" ry="20" fill="#78ADC7"/><ellipse cx="985" cy="644" rx="40" ry="5" fill="#A9D1E3" opacity=".7"/>
+   <g class="h36-rip" opacity="0">${[[960,650],[1030,646],[1075,655],[1000,658]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="2.5" fill="none" stroke="#D7ECF5" stroke-width="1.5" style="animation-delay:${i*.35}s"/>`).join('')}</g>
+   <circle cx="1050" cy="650" r="7" fill="#5E9B5A"/><circle cx="1048" cy="647" r="2.5" fill="#F3B3C8"/><circle cx="968" cy="656" r="6" fill="#5E9B5A"/>
+   ${[[888,640],[896,644],[1124,646],[1132,640],[1140,648]].map(([x,y],i)=>`<path d="M${x} ${y+8} Q${x+(i%2?4:-4)} ${y-22} ${x+(i%2?2:-2)} ${y-34}" stroke="#4E7F45" stroke-width="3" fill="none"/><rect x="${x+(i%2?-1:-5)}" y="${y-36}" width="5" height="12" rx="2.5" fill="#7A5236"/>`).join('')}
+   <g id="h36fly" class="h36-fly"><path d="M0 0 h18" stroke="#2E6F8E" stroke-width="2.5"/><path class="h36-fw" d="M8 0 l-6 -8 M8 0 l6 -8" stroke="#BFE3F2" stroke-width="3"/></g></g>`;
+  const people=`<g class="h36-people"><g id="h36bench"><rect x="772" y="596" width="74" height="6" rx="2" fill="#8C5A3C"/><rect x="776" y="602" width="5" height="16" fill="#6E4A33"/><rect x="837" y="602" width="5" height="16" fill="#6E4A33"/><rect x="772" y="580" width="74" height="5" rx="2" fill="#8C5A3C"/>
+    <circle cx="800" cy="562" r="9" fill="#E2B48F"/><path d="M800 560 q-9 -10 -2 -12 q10 -2 10 8" fill="#5A3A2A"/><path d="M790 594 q0 -24 10 -24 q12 0 12 24Z" fill="#C96F4A"/><path d="M806 596 h22 v18" stroke="#3E4B5A" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="806" y="574" width="14" height="10" rx="1" fill="#FFFDF8" transform="rotate(-18 813 579)"/></g>
+   <g id="h36kid" class="h36-kid"><circle cx="0" cy="-34" r="7" fill="#D9A27C"/><path d="M-6 -27 h12 l2 16 h-16Z" fill="#E3A73A"/><path class="h36-leg" d="M-3 -11 l-5 12 M3 -11 l5 12" stroke="#3E4B5A" stroke-width="4" stroke-linecap="round"/><path d="M-6 -24 l-9 8 M6 -24 l10 -6" stroke="#D9A27C" stroke-width="3.5" stroke-linecap="round"/></g>
+   <g id="h36gard" class="h36-gard"><circle cx="212" cy="628" r="8" fill="#C99572"/><path d="M204 622 q8 -10 16 0" fill="#7A9A52"/><path d="M203 660 q-2 -26 9 -26 q12 0 12 18 l10 8Z" fill="#4F7FA6"/><path d="M222 640 l18 6" stroke="#C99572" stroke-width="4" stroke-linecap="round"/><g transform="translate(238 640)"><rect x="0" y="0" width="18" height="13" rx="3" fill="#9AA7AE"/><path d="M17 3 l14 -7" stroke="#9AA7AE" stroke-width="3"/><g class="h36-drops" opacity="0"><path d="M33 -2 l3 8 M37 -4 l4 8 M30 0 l2 9" stroke="#8CC4DF" stroke-width="2" stroke-linecap="round"/></g></g></g></g>`;
+  const sky=`<g id="h36cloud"><g class="h36-rain" opacity="0">${Array.from({length:16},(_,i)=>`<path d="M${-90+i*12} 40 l-8 ${150+((i*29)%60)}" stroke="#8FB2CC" stroke-width="2" stroke-dasharray="10 16" style="animation-delay:${(i%5)*.12}s"/>`).join('')}</g>
+    <circle cx="-40" cy="20" r="34" fill="#C7D3DC"/><circle cx="0" cy="0" r="46" fill="#D7E0E7"/><circle cx="48" cy="16" r="36" fill="#C7D3DC"/><circle cx="84" cy="30" r="24" fill="#BCC9D3"/><rect x="-70" y="22" width="170" height="30" rx="15" fill="#BCC9D3"/></g>
+   <g id="h36birds">${[[0,0],[34,-14],[64,6]].map(([x,y],i)=>`<g transform="translate(${x} ${y})"><path class="h36-bird" style="animation-delay:${i*.15}s" d="M0 0 Q8 -9 16 0 Q24 -9 32 0" stroke="#2C3A30" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`).join('')}</g>
+   ${[0,1,2].map(i=>`<g id="h36bf${i}" class="h36-bf" opacity="0"><path class="h36-wl" d="M0 0 C-10 -12 -14 2 0 2Z" fill="${['#E3A73A','#B98AD8','#F0F0F0'][i]}"/><path class="h36-wr" d="M0 0 C10 -12 14 2 0 2Z" fill="${['#E89A3C','#A77BCF','#E2E6EA'][i]}"/><path d="M0 -3 v7" stroke="#2C3A30" stroke-width="1.6"/></g>`).join('')}
+   ${[0,1,2,3].map(i=>`<g id="h36bee${i}" class="h36-bee" opacity="0"><ellipse rx="4.5" ry="3.2" fill="#E9B52E"/><path d="M-1 -3 v6 M2 -3 v6" stroke="#2C3A30" stroke-width="1.3"/><ellipse class="h36-bw" cx="0" cy="-4" rx="3" ry="2" fill="#EAF4F8" opacity=".9"/></g>`).join('')}`;
+  h=h.replace('<path d="M0 640 C300 628 640 650 1200 630 V700 H0Z" fill="#5E8752"/>','<path d="M0 640 C300 628 640 650 1200 630 V700 H0Z" fill="#5E8752"/>'+pond+people+sky);
+  h=h.replace('Le jardin qui vous ressemble,<br>sur votre vrai terrain.','Le jardin qui vous ressemble,<br>sur votre terrain.');
+  return h}}
+{const _hs38=h37Scroll;h37Scroll=function(){_hs38();const h=$('#hero36');if(!h||h.hidden)return;const p=RM37.matches?0.86:+getComputedStyle(h).getPropertyValue('--p')||0;
+  const set=(id,tf,op)=>{const e=document.getElementById(id);if(!e)return;if(tf!=null)e.setAttribute('transform',tf);if(op!=null)e.setAttribute('opacity',op)};
+  const cl=x=>Math.max(0,Math.min(1,x));
+  /* oiseaux : traversent le ciel au fil du défilement */
+  set('h36birds',`translate(${(-120+p*1500).toFixed(1)} ${(262+Math.sin(p*9)*22).toFixed(1)})`);{const r=h.querySelector('.h36-track').getBoundingClientRect();document.body.classList.toggle('heroon38',r.top<innerHeight*0.5&&r.bottom>innerHeight*0.6)}
+  /* nuage de pluie : passe pendant « climat et sol » */
+  const c=cl((p-0.42)/0.4),cx=-320+c*1880;set('h36cloud',`translate(${cx.toFixed(1)} 236)`);const raining=c>0.12&&c<0.86;const rn=h.querySelector('.h36-rain');if(rn)rn.setAttribute('opacity',raining?'1':'0');const rp=h.querySelector('.h36-rip');if(rp)rp.setAttribute('opacity',raining&&cx>760?'1':'0');
+  /* promeneurs : l’enfant court vers la mare, le jardinier arrose quand les plantes poussent */
+  set('h36kid',`translate(${(870+cl((p-0.1)/0.8)*70).toFixed(1)} ${(640-Math.abs(Math.sin(p*60))*5).toFixed(1)})`);
+  const dr=h.querySelector('.h36-drops');if(dr)dr.setAttribute('opacity',p>0.72?'1':'0');set('h36gard',null,p>0.66?'1':'0.001');
+  /* libellule sur la mare */
+  set('h36fly',`translate(${(960+Math.sin(p*14)*70).toFixed(1)} ${(612+Math.cos(p*11)*12).toFixed(1)})`);
+  /* papillons et abeilles au-dessus des fleurs */
+  const on=cl((p-0.72)/0.08);[0,1,2].forEach(i=>set('h36bf'+i,`translate(${(300+i*190+Math.sin(p*20+i*2)*60).toFixed(1)} ${(585-i*8+Math.sin(p*31+i)*16).toFixed(1)})`,on.toFixed(2)));
+  [0,1,2,3].forEach(i=>set('h36bee'+i,`translate(${(270+i*150+Math.cos(p*26+i*1.7)*40).toFixed(1)} ${(608+Math.sin(p*38+i)*12).toFixed(1)})`,on.toFixed(2)));
+  const sk1=$('#h36s1');if(sk1&&raining){sk1.setAttribute('stop-color',mix37(sk1.getAttribute('stop-color'),'#AFBBC4',0.45))}}}
+{const h=$('#hero36');if(h){h.remove();try{hero37()}catch(e){}}}
+window.__p38={tlist38,help38};
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
