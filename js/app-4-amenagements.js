@@ -2119,6 +2119,150 @@ function renderResume(){let el=$('#resumeCard');const sec=$('#massif .in .shead'
 {const _rc35=renderCompo;renderCompo=function(){const o=_rc35.apply(this,arguments);try{renderResume()}catch(e){console.warn(e)}return o}}
 window.__p35={ico,scene,renderResume};
 
+/* ================= v36 : Pros et achats — une seule carte avec recherche libre ================= */
+const GSUG=[['paysagiste','Paysagistes'],['entrepreneur de jardins','Entrepreneurs de jardins'],['pépinière','Pépinières'],['jardinerie','Jardineries'],['magasin de bricolage','Bricolage'],['matériaux de construction','Matériaux'],['location de matériel de jardin','Location de matériel'],['élagueur','Élagueurs']];
+function gmSugg(){const L_=[];try{(S.amen||[]).forEach(a=>proFor25(a).slice(0,1).forEach(x=>L_.push(x)))}catch(e){}
+  if((S.demo||[]).some(d=>['terrasse','allee','dalle','abri','mur'].includes(d.type)))L_.push(['entreprise démolition terrassement','Démolition']);
+  if((S.fences||[]).length)L_.push(['poseur de clôtures','Clôtures']);if((S.ponds||[]).length)L_.push(['création mare naturelle','Mares']);
+  return [...new Map([...GSUG,...L_].map(x=>[x[0],x])).values()]}
+renderGmaps=function(){const c=$('#prosMapCard');if(!c)return;const keep=$('#gmQ')?$('#gmQ').value:GM.q;
+  c.innerHTML=`<form class="gmsearch" id="gmForm" role="search"><label for="gmQ" class="vh-sr">Que cherchez-vous ?</label>
+   <input id="gmQ" type="search" value="${esc(keep||'')}" placeholder="Un magasin, une pépinière, un entrepreneur, un nom d’entreprise…" autocomplete="off">
+   <button type="submit" class="pri cta">Rechercher</button></form>
+   <p class="gmwhere small">Autour de <b>${esc(PLACE.commune||(S.lat!=null?'votre terrain':'la Belgique'))}</b></p>
+   <div class="chips gmsug" id="gmCats"><span class="small">Idées :</span>${gmSugg().map(([q,l])=>`<button type="button" data-gq="${esc(q)}" aria-pressed="${GM.q===q}">${esc(l)}</button>`).join('')}</div>
+   ${S.lat==null&&!PLACE.commune?'<p class="empty">Placez d’abord votre terrain sur la carte pour chercher autour de chez vous.</p>':''}
+   <iframe id="gmFrame" class="gmframe gmbig" title="Google Maps : ${esc(GM.q)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="${esc(gmSrc(GM.q))}"></iframe>
+   <p class="small"><a id="gmOpen" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(GM.q+' près de '+gmWhere())}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a> pour les avis, les horaires, l’itinéraire et le téléphone.</p>
+   <p class="note">Résultats de Google Maps, sans classement ni recommandation de Plantañ.ia : comparez les avis et demandez plusieurs devis.</p>`;
+  const f=$('#gmFrame');if(f)f.dataset.where=gmWhere()};
+{const go=q=>{q=(q||'').trim();if(!q)return;GM.q=q;renderGmaps();const i=$('#gmQ');if(i)i.value=q};
+  $('#prosMapCard').addEventListener('submit',e=>{if(e.target.id!=='gmForm')return;e.preventDefault();go($('#gmQ').value)});
+  $('#prosMapCard').addEventListener('click',e=>{const b=e.target.closest('[data-gq]');if(b){e.stopImmediatePropagation();const i=$('#gmQ');if(i)i.value=b.dataset.gq;go(b.dataset.gq)}},true)}
+/* la liste de liens disparaît : on garde seulement la demande de devis, dans sa propre carte */
+{const _rp36=renderPros;renderPros=function(){_rp36();const box=$('#prosBox');if(!box)return;
+  [...box.children].forEach(el=>{if(el.matches('.grid2')||el.matches('.xcard')&&/Spécialistes/.test(el.textContent)||el.tagName==='P'&&/^Lieu du projet/.test(el.textContent))el.remove()});
+  if(!box.querySelector('.devcard')){const w=document.createElement('div');w.className='card devcard';while(box.firstChild)w.appendChild(box.firstChild);box.appendChild(w)}
+  const f=$('#gmFrame');if(!f||f.dataset.where!==gmWhere())renderGmaps()}}
+{const sh=$('#pros .shead');if(sh){const h=sh.querySelector('h2'),s=sh.querySelector('.src');if(h)h.textContent='Trouver un professionnel ou un magasin';if(s)s.textContent='Cherchez ce que vous voulez autour de votre terrain'}}
+renderGmaps();
+
+/* --- relais IA : message clair quand le navigateur bloque la réponse (« Failed to fetch ») --- */
+{const _f36=window.fetch;window.fetch=function(u,o){const url=typeof u==='string'?u:(u&&u.url)||'';const relay=AST&&AST.proxy&&url.indexOf(AST.proxy.replace(/\/+$/,''))===0;
+  const p=_f36.apply(this,arguments);if(!relay)return p;
+  return p.catch(e=>{if(e&&e.name==='AbortError')throw e;const here=location.protocol==='file:'?'la page est ouverte depuis un fichier : le relais n’accepte que le site en ligne':`le relais n’accepte pas encore l’adresse ${location.origin}`;
+    throw new Error(`relais IA injoignable : ${here}. Dans Cloudflare, ALLOWED_ORIGIN doit valoir ${location.protocol==='file:'?'https://arthurtanguy-cell.github.io':location.origin}, puis redéployez. Pour vérifier, ouvrez ${AST.proxy} dans le navigateur`)})}}
+
+/* --- carte : cliquer un élément dessiné pour savoir ce que c'est (même massif, plantes, éléments non cliquables) --- */
+const LINEK36=new Set(['hedges','vines','fences']);
+function geom36(kind,id){if(kind==='bed')return S.bed&&S.bed.ll?{poly:S.bed.ll}:null;const it=(S[kind]||[]).find(x=>String(x.id)===String(id));if(!it)return null;
+  if(it.lat!=null)return{pt:[it.lat,it.lng],r:Math.max(1.2,(it.w||2)/2)};const P=it.pts||it.ll;if(!P||!P.length)return null;
+  if(P.length===1)return{pt:P[0],r:Math.max(1.5,(it.w||it.width||3)/2)};
+  const line=LINEK36.has(kind)||it.kind==='obsLine'||it.geo==='line'||P.length<3;return line?{line:P,w:(it.w||it.width||it.larg||1)/2}:{poly:P}}
+function hits36(lat,lng){let z=19;try{z=map.getZoom()}catch(e){}const mpp=40075016.7*Math.cos(lat*Math.PI/180)/Math.pow(2,(z||19)+8),tol=Math.max(0.4,10*mpp);
+  const mp=mPer(lat),X=p=>[(p[1]-lng)*mp,(p[0]-lat)*111320],out=[];
+  document.querySelectorAll('#itemsList .itlink').forEach(s=>{const k=s.dataset.k,i=s.dataset.i,g=geom36(k,i);if(!g)return;let d=Infinity;
+    if(g.pt){const q=X(g.pt);d=Math.hypot(q[0],q[1])-g.r}
+    else if(g.poly){const Q=g.poly.map(X);let ins=false;for(let a=0,b=Q.length-1;a<Q.length;b=a++){const [xa,ya]=Q[a],[xb,yb]=Q[b];if((ya>0)!==(yb>0)&&0<(xb-xa)*(0-ya)/(yb-ya)+xa)ins=!ins}d=ins?0:Math.min(...Q.map((q,j)=>segD(q,Q[(j+1)%Q.length])))}
+    else if(g.line){const Q=g.line.map(X);d=Math.min(...Q.slice(1).map((q,j)=>segD(Q[j],q)))-g.w}
+    if(d<=tol)out.push({k,i,lab:s.textContent.replace(/^🔒 /,'').trim(),d,small:g.pt?0:g.poly?1:0.5})});
+  return out.sort((a,b)=>(a.d>0)-(b.d>0)||a.small-b.small||a.d-b.d)}
+function segD(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?-(a[0]*dx+a[1]*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(a[0]+t*dx,a[1]+t*dy)}
+{const _sc36=siteClick;siteClick=function(lat,lng){if(S.mode!=='site')return _sc36(lat,lng);const H=hits36(lat,lng);if(!H.length)return _sc36(lat,lng);
+  const ll={lat,lng};if(H.length===1){itemPopup(ll,H[0].k,H[0].i,H[0].lab);return}
+  if(!L.popup)return;const d=document.createElement('div');d.className='hitpop';
+  d.innerHTML=`<b>Ici, il y a :</b><ul>${H.slice(0,6).map((h,j)=>`<li><button type="button" class="linkb" data-h="${j}">${esc(h.lab)}</button></li>`).join('')}</ul>${curPhase()!=='create'?'<button type="button" class="popdel" data-mv="1">Déplacer le point d’étude ici</button>':''}`;
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){const h=H[+b.dataset.h];map.closePopup();setTimeout(()=>itemPopup(ll,h.k,h.i,h.lab),60);return}if(e.target.closest('[data-mv]')){map.closePopup();_sc36(lat,lng)}});
+  L.popup().setLatLng(ll).setContent(d).openOn(map)}}
+/* --- clic sur un élément : petite fiche sur la carte (ce que c'est, taille, existant ou nouveau) --- */
+const KN36={bed:'Massif',hedges:'Haie',lawns:'Pelouse',ponds:'Pièce d’eau',vines:'Vigne',taluses:'Talus',potagers:'Potager',orchards:'Verger',fruits:'Arbre fruitier',trees:'Arbre',fences:'Clôture',paths:'Allée ou chemin',zones:'Zone',amen:'Aménagement',demo:'À retirer ou démolir',boxes:'Jardinière',shapes:'Élément existant',obs:'Élément existant'};
+function item36(kind,id){return kind==='bed'?S.bed:(S[kind]||[]).find(x=>String(x.id)===String(id))}
+function edShow36(){try{const o=$('#immOpen');if(o&&!o.hidden)o.click();const d=$('#imms-items');if(d)d.open=true;const p=$('#itemsPanel');if(p)p.open=true}catch(e){}}
+{const _ip36=itemPopup;itemPopup=function(ll,kind,id,label){const it=item36(kind,id);if(S.mode==='xv_sel'||S.mode==='xf_sel'||!L.popup||!ll||!it)return _ip36(ll,kind,id,label);
+  const lk=document.querySelector(`#itemsList .itlink[data-k="${kind}"][data-i="${id}"]`),name=((lk&&lk.textContent)||label||KN36[kind]||'Élément').replace(/^🔒 /,'').trim();
+  let ex=false,lock=false;try{ex=isExistItem(kind,it);lock=locked(kind,it)}catch(e){}
+  const typ=kind==='obs'&&OBT[it.type]?OBT[it.type].l:kind==='shapes'?(it.kind==='obsLine'?'Mur, clôture ou haie existante':'Bâtiment ou zone existante'):(KN36[kind]||'Élément');
+  const P=kind==='bed'?it.ll:it.pts,m=[];try{if(P&&P.length>2&&(kind==='bed'||!LINEK36.has(kind))&&it.kind!=='obsLine')m.push(`surface ${nf(areaLL(P))} m²`);else if(P&&P.length>1)m.push(`longueur ${nf(lenLL(P),1)} m`)}catch(e){}
+  if(it.h)m.push(`hauteur ${nf(it.h,1)} m`);if(it.w&&(kind==='obs'||kind==='hedges'))m.push(`largeur ${nf(it.w,1)} m`);
+  const tab=typeof KTAB!=='undefined'&&KTAB[kind]?KTAB[kind][1]:'';
+  const d=document.createElement('div');d.className='hitcard';
+  d.innerHTML=`<p class="hc-k">${esc(typ)} · ${ex?'existant':'nouvel aménagement'}</p><b class="hc-n">${esc(name)}</b>${m.length?`<p class="small">${esc(m.join(' · '))}</p>`:''}
+   ${lock?'<p class="small muted">Élément existant verrouillé pendant la création : il compte pour l’ombre et les distances.</p>':''}
+   <div class="hc-b"><button type="button" class="pri" data-hc="ed">${lock?'Voir les réglages':'Détails et réglages'}</button>${tab&&!lock?`<button type="button" data-hc="tab">${esc(tab)}</button>`:''}${lock?'<button type="button" data-hc="ex">Modifier l’existant</button>':'<button type="button" class="popdel" data-hc="del">Supprimer</button>'}</div>`;
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;const a=b.dataset.hc;map.closePopup&&map.closePopup();
+    if(a==='ed'){edShow36();_ip36(ll,kind,id,label)}else if(a==='del')delItem(kind,id);else if(a==='ex'){setPhase('exist');setTimeout(()=>itemPopup(ll,kind,id,label),200)}
+    else if(a==='tab'){const T=KTAB[kind][0];try{applyTabs([...new Set([...curTabs(),T])]);showTab(T,true)}catch(err){}}});
+  L.popup().setLatLng(ll).setContent(d).openOn(map)}}
+window.__p36={hits36};
+
+/* ================= v37 : accueil animé au défilement et apparitions douces ================= */
+const RM37=matchMedia('(prefers-reduced-motion: reduce)');
+function hero37Html(){const np=(typeof PL!=='undefined'&&PL.length)?PL.length:0;
+  const S4=[['Votre terrain, vu du ciel.','Placez-le sur la carte : parcelle, maison et arbres sont repérés pour vous.'],['Le soleil, heure par heure.','L’ombre de la maison et des arbres est calculée pour chaque coin du jardin.'],['Un climat et un sol bien réels.','Pluie, gel, vent et nature du sol viennent des données officielles.'],['Des plantes qui vont s’y plaire.','Un massif composé pour vous, avec son entretien mois par mois.']];
+  const F=[['pluie','30 ans','de relevés météo','Pluie, températures, gel, vent : les normales de votre commune.'],['fraicheur','12 mois','de soleil et d’ombre','La course du soleil et l’ombre portée des bâtiments et des arbres.'],['massif',np?np+' plantes':'Des centaines','choisies selon votre site','Vivaces, graminées, fougères, arbustes et arbres adaptés.'],['entretien','Mois par mois','un entretien clair','Taille, arrosage, paillage : ce qu’il faut faire, et quand.']];
+  return `<div class="h36-track"><div class="h36-stick">
+   <svg class="h36-scene" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="h36sky" x1="0" y1="0" x2="0" y2="1"><stop id="h36s1" offset="0" stop-color="#F3C99A"/><stop id="h36s2" offset="1" stop-color="#F8EBD3"/></linearGradient>
+     <radialGradient id="h36sun"><stop offset="0" stop-color="#FFF4D6"/><stop offset=".55" stop-color="#F6C661"/><stop offset="1" stop-color="#E3A73A" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1200" height="700" fill="url(#h36sky)"/>
+    <g id="h36sunG"><circle r="120" fill="url(#h36sun)" opacity=".55"/><circle r="44" fill="#F7C64F"/></g>
+    <path d="M0 470 C180 400 330 430 480 400 C640 370 760 420 900 390 C1040 362 1130 392 1200 380 V700 H0Z" fill="#B9C9A3" class="h36-l1"/>
+    <path d="M0 520 C200 480 380 505 560 482 C760 458 930 500 1200 470 V700 H0Z" fill="#9DB687" class="h36-l2"/>
+    <g class="h36-l3"><path d="M0 560 C260 540 520 556 760 546 C930 540 1080 552 1200 548 V700 H0Z" fill="#7FA06A"/>
+     <path id="h36plot" d="M300 600 L860 590 L930 668 L230 680 Z" fill="none" stroke="#FFFDF8" stroke-width="3" stroke-dasharray="14 10" pathLength="1000"/>
+     <g id="h36house"><rect x="360" y="470" width="170" height="120" fill="#E9DCC2"/><path d="M345 476 L445 405 L545 476Z" fill="#8C5A3C"/><rect x="420" y="530" width="34" height="60" fill="#6E4A33"/><rect x="380" y="500" width="28" height="24" fill="#AFC8D6"/><rect x="480" y="500" width="28" height="24" fill="#AFC8D6"/></g>
+     <path id="h36hsh" fill="#1F3D2B" opacity=".18"/>
+     <ellipse id="h36tsh" cx="720" cy="588" rx="60" ry="12" fill="#1F3D2B" opacity=".22"/>
+     <g id="h36tree"><rect x="712" y="470" width="16" height="118" rx="4" fill="#6E4A33"/><circle cx="720" cy="450" r="62" fill="#3E7A4A"/><circle cx="680" cy="470" r="40" fill="#4F8C57"/><circle cx="762" cy="468" r="42" fill="#336B40"/></g></g>
+    <g id="h36bed">${Array.from({length:22},(_,i)=>{const x=250+i*30+(i%3)*6,h=26+((i*37)%30),c=['#C96F8A','#8E7CC3','#F2B84B','#E9EEF0','#6FA36A'][i%5];return `<g transform="translate(${x} 640)"><g class="h36-pl" style="--d:${(i%7)*40}ms"><path d="M0 0 C-2 -${h/2} 2 -${h} 0 -${h}" stroke="#4E7F45" stroke-width="3" fill="none"/>${i%4===3?`<path d="M0 0 L-8 -${h+10} M0 0 L0 -${h+16} M0 0 L8 -${h+10}" stroke="#B8B26A" stroke-width="2.5"/>`:`<circle cy="-${h}" r="${7+(i%3)*2}" fill="${c}"/>`}</g></g>`}).join('')}</g>
+    <path d="M0 640 C300 628 640 650 1200 630 V700 H0Z" fill="#5E8752"/>
+   </svg>
+   <div class="h36-txt">${S4.map(([t,d],i)=>`<div class="h36-s" data-i="${i}"><h2>${esc(t)}</h2><p>${esc(d)}</p></div>`).join('')}</div>
+   <div class="h36-top"><p class="h36-k">Plantañ.ia</p><h1 class="h36-h">Le jardin qui vous ressemble,<br>sur votre vrai terrain.</h1><p class="h36-cue"><span>Faites défiler</span><i aria-hidden="true"></i></p></div>
+   <button type="button" class="h36-skip" data-h36="go">Passer l’introduction ↓</button>
+  </div></div>
+  <div class="h36-feats"><div class="in"><h2 class="h36-ft">Tout ce qu’il faut pour bien planter.</h2><div class="h36-grid">${F.map(([k,n,u,d])=>`<article class="h36-f"><span class="h36-fi">${typeof ico==='function'?ico(k,30):''}</span><b>${esc(n)}</b><span class="h36-fu">${esc(u)}</span><p>${esc(d)}</p></article>`).join('')}</div>
+   <div class="h36-cta"><h2>Prêt à commencer ?</h2><p>Quatre étapes, quelques minutes, un projet complet.</p><div class="chips"><button type="button" class="pri cta" data-h36="go">Commencer mon projet</button><button type="button" data-wexp="1">${typeof ico==='function'?ico('bolt',18):''} Projet express en 2 minutes</button></div></div></div></div>`}
+function hero37(){let h=$('#hero36');const fl=[...document.querySelectorAll('#steps li')].find(l=>!l.hidden&&getComputedStyle(l).display!=='none'),first=fl?+fl.querySelector('button').dataset.step:1;const show=WZ.on&&AUD!=='pro'&&WZ.step===first&&!projStarted()&&!SS37.skip;
+  if(!show){if(h)h.hidden=true;return}
+  if(!h){const si=$('#stepIntro');si.insertAdjacentHTML('beforebegin','<section id="hero36" class="hero36" aria-label="Présentation"></section>');h=$('#hero36');h.innerHTML=hero37Html();if(LANG!=='fr')try{setLang(LANG)}catch(e){}
+    h.addEventListener('click',e=>{if(e.target.closest('[data-h36="go"]')){const t=$('#stepIntro');window.scrollTo({top:t.getBoundingClientRect().top+scrollY-stk37()-8,behavior:RM37.matches?'auto':'smooth'})}})}
+  h.hidden=false;h37Scroll()}
+const SS37={skip:false};
+function stk37(){const s=$('#steps');return s&&!s.hidden?s.getBoundingClientRect().height:0}
+const mix37=(a,b,t)=>{const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function h37Scroll(){const h=$('#hero36');if(!h||h.hidden)return;const tr=h.querySelector('.h36-track'),st=h.querySelector('.h36-stick');const top=stk37();st.style.top=top+'px';st.style.height=`calc(100vh - ${top}px)`;
+  const r=tr.getBoundingClientRect(),span=Math.max(1,r.height-(innerHeight-top));let p=RM37.matches?0.5:Math.min(1,Math.max(0,(top-r.top)/span));
+  h.style.setProperty('--p',p.toFixed(3));const sv=h.querySelector('.h36-scene');if(sv){const vb=innerWidth/innerHeight<0.8?'-60 0 1200 700':'0 0 1200 700';if(sv.getAttribute('viewBox')!==vb)sv.setAttribute('viewBox',vb)}
+  /* soleil : se lève à gauche, culmine, se couche à droite */
+  const a=Math.PI*(0.08+0.84*p),sx=600-520*Math.cos(a),sy=560-330*Math.sin(a),el=Math.max(0.12,Math.sin(a));
+  const g=$('#h36sunG');if(g)g.setAttribute('transform',`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+  const s1=$('#h36s1'),s2=$('#h36s2');const noon=Math.sin(Math.PI*p);if(s1){s1.setAttribute('stop-color',mix37('#F2B98A','#9FCBE6',noon));s2.setAttribute('stop-color',mix37('#F8E6CC','#EAF4F2',noon))}
+  /* ombres : opposées au soleil, plus longues quand il est bas */
+  const dir=sx<600?1:-1,L_=Math.min(260,46/el);const ts=$('#h36tsh');if(ts){ts.setAttribute('cx',(720+dir*L_/2).toFixed(1));ts.setAttribute('rx',(30+L_/2).toFixed(1))}
+  const hs=$('#h36hsh');if(hs){const x0=dir>0?530:360,y=590,dx=dir*Math.min(220,60/el);hs.setAttribute('d',`M${x0} ${y} L${x0+dx} ${y+6} L${x0+dx+(dir>0?-6:6)} ${y+22} L${x0} ${y+12}Z`)}
+  const pl=$('#h36plot');if(pl)pl.style.strokeDashoffset=String(Math.round(1000*(1-Math.min(1,p*4))));
+  const q4=Math.max(0,(p-0.1)/0.9)*4;h.querySelectorAll('.h36-s').forEach((e,i)=>{const c=q4-i;let o=RM37.matches?1:Math.max(0,Math.min(1,c<0.5?(c-0.05)/0.3:(1-c)/0.25));if(i===3&&c>=0.5)o=1;if(i===0&&p<0.1)o=0;e.style.opacity=o.toFixed(2);e.style.transform=`translateY(${((1-o)*(c<0.5?24:-24)).toFixed(1)}px)`;e.setAttribute('aria-hidden',o<0.5)});
+  const tp=h.querySelector('.h36-top');if(tp){const o=RM37.matches?1:Math.max(0,1-p*12);tp.style.opacity=o.toFixed(2);tp.style.transform=`translateY(${(-p*120).toFixed(1)}px)`;tp.style.visibility=o<0.02?'hidden':''}
+  h.classList.toggle('h36-grow',p>0.72);
+  if(!RM37.matches){const l1=h.querySelector('.h36-l1'),l2=h.querySelector('.h36-l2');if(l1)l1.style.transform=`translateY(${(p*30).toFixed(1)}px)`;if(l2)l2.style.transform=`translateY(${(p*16).toFixed(1)}px)`}}
+{let q=0;addEventListener('scroll',()=>{if(!q){q=requestAnimationFrame(()=>{q=0;h37Scroll();hdr37()})}},{passive:true});addEventListener('resize',()=>h37Scroll())}
+{const _wa37=wizApply;wizApply=function(){_wa37.apply(this,arguments);try{hero37()}catch(e){}}}
+{const _ic37=itemsChanged;itemsChanged=function(){const r=_ic37.apply(this,arguments);try{if($('#hero36')&&!$('#hero36').hidden&&projStarted())hero37()}catch(e){}return r}}
+/* en-tête : effet verre au défilement */
+function hdr37(){document.body.classList.toggle('scrolled37',scrollY>8)}
+/* apparitions douces : seulement pour ce qui arrive par le bas en défilant (pas de clignotement quand une partie se redessine) */
+const RVSEL37='.band .shead,.band .card,.band .xcard,.rescard,.rs-plants article,.rs-t,.h36-f,.h36-ft,.h36-cta,.toc,.stepnav';
+const IO37='IntersectionObserver' in window?new IntersectionObserver(es=>{let k=0;es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;t.style.transitionDelay=Math.min(240,(k++)*60)+'ms';t.classList.add('rv-in');IO37.unobserve(t);setTimeout(()=>{t.style.transitionDelay='';if(t.querySelector('.rs-t b')||t.matches('.rs-t'))count37(t)},700)})},{rootMargin:'0px 0px -8% 0px',threshold:0.08}):null;
+function scan37(){if(!IO37||RM37.matches)return;document.querySelectorAll(RVSEL37).forEach(el=>{if(el.dataset.rv)return;el.dataset.rv='1';if(el.closest('.rv:not(.rv-in)'))return;const r=el.getBoundingClientRect();if(!r.height||r.top<innerHeight*0.92)return;el.classList.add('rv');IO37.observe(el)})}
+{let q=0;const mo=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;scan37()})});mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});setTimeout(scan37,300)}
+/* chiffres qui défilent dans le résumé des résultats */
+function count37(root){if(RM37.matches)return;(root.matches('.rs-t')?[root.querySelector('b')]:[...root.querySelectorAll('.rs-t b')]).forEach(b=>{if(!b||b.dataset.ct)return;b.dataset.ct='1';const txt=b.textContent,nums=txt.match(/\d[\d\s ]*/g);if(!nums)return;
+  const vals=nums.map(n=>+n.replace(/\D/g,'')),t0=performance.now(),fmt=v=>Math.round(v).toLocaleString('fr-BE');
+  const step=t=>{const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);let i=0;b.textContent=txt.replace(/\d[\d\s ]*/g,m=>{const v=vals[i++];return (k<1?fmt(v*e):m.trimEnd())+(/\s$/.test(m)?' ':'')});if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+try{renderEnvies()}catch(e){}
+window.__p37={hero37,h37Scroll,scan37};
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
