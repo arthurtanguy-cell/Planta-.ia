@@ -732,3 +732,37 @@ body.heroon38 .aiopen{opacity:0;pointer-events:none}.aiopen{transition:opacity .
 @media (prefers-reduced-motion: reduce){.h36-e1{scale:1 1;opacity:1;transition:none}.h36-fruits circle,.h36-grape circle,#h36rain2 path{scale:1!important;transition:none}.h36-e4{opacity:1}.h36-jet,.h36-wave{animation:none}}
 
 @media(max-width:700px){.h36-scene{height:calc(100% - 66px)}.h36-stick{background:linear-gradient(to top,#5E8752 0 67px,transparent 67px)}}
+/* ===== v40 ===== */
+.fblock40{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.fblock40 button{min-height:34px;padding:0 12px;border-radius:999px;font-size:13.5px}
+.round40{margin:4px 0 8px;border-radius:999px;min-height:34px;padding:0 14px;font-size:13.5px}
+/* barre de dessin compacte */
+.drawbar.db40{z-index:1001;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;max-width:min(680px,calc(100% - 24px))}
+.db40-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.db40-sw{width:12px;height:12px;border-radius:4px;display:inline-block;align-self:center}
+.db40-step{color:var(--ink)}.db40-m{margin-left:auto;font-weight:700;color:var(--leaf);font-variant-numeric:tabular-nums}
+.db40-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.db40-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:2px;background:var(--bg);gap:2px}
+.db40-seg button{border:0;border-radius:9px;min-height:32px;padding:0 10px;font-size:13.5px;background:transparent}.db40-seg button[aria-pressed=true]{background:var(--hdr);color:#F6F1E6}
+.db40-cv{display:inline-flex;align-items:center;gap:6px;font-size:13.5px}
+.db40-act{display:inline-flex;gap:6px;margin-left:auto}.db40-act button{min-height:34px;padding:0 12px;font-size:13.5px}
+/* liste des éléments en colonnes */
+.ilcols40{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ilg40{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}.ilg40>h4{margin:0 0 6px;font-family:Fraunces,Georgia,serif;font-size:17px}
+.ilc40 h5{display:flex;align-items:center;justify-content:space-between;margin:8px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.ilc40 h5 span{min-width:22px;text-align:center;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:12px}
+.ilc40 ul{list-style:none;margin:0;padding:0}.ilc40 li:not(.itedli){display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:3px 0}.ilc40 li .itlink{flex:1 1 150px;min-width:0}.ilc40 li button{min-height:28px;padding:0 9px;font-size:12.5px}.ile40{margin:2px 0 6px;color:var(--mute)}
+.ilc40[data-col=demo] h5{color:#B3402A}
+.prop40{margin-top:8px;color:var(--leaf)}
+/* récapitulatif des envies */
+.recap40w{padding:14px max(4vw,16px) 0}.recap40w[hidden]{display:none}
+.recap40{border-radius:22px;padding:20px 22px;border:1px solid var(--line)}.recap40 h3{margin:0 0 4px;font-family:Fraunces,Georgia,serif;font-size:clamp(22px,2.4vw,28px)}.recap40 h4{margin:16px 0 6px}
+.r40w,.r40c{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.r40w li,.r40c li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.r40i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;flex:none;font-weight:700;font-size:14px}
+li.ok .r40i{background:color-mix(in srgb,var(--leaf) 16%,var(--card));color:var(--leaf)}li.todo .r40i{background:var(--card);color:var(--mute);border:1px dashed var(--line)}li.warn .r40i{background:#FBE3C7;color:#9A5B12}
+li.todo{border-style:dashed}li.warn{border-color:#E8C08A;background:color-mix(in srgb,#E3A73A 7%,var(--card))}
+.r40t{display:flex;flex-direction:column;min-width:0;flex:1}.r40t small{color:var(--mute);line-height:1.35}
+.r40b{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.r40b button{min-height:32px;padding:0 10px;font-size:13px;border-radius:999px}
+/* permaculture */
+.pm40{margin-top:14px}.pm40c{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.pm40o input{width:18px;height:18px;accent-color:var(--leaf);flex:none;margin-top:2px}.pm40o{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.pm40o span{display:flex;flex-direction:column}.pm40o small{color:var(--mute)}
+.pm40svg{width:100%;max-width:640px;height:auto;display:block;margin:12px auto;background:#F1EBDD;border-radius:14px}
+.pm40d{margin:10px 0}.pm40d summary{cursor:pointer;font-weight:600}.pm40 h5{margin:12px 0 4px}

@@ -730,7 +730,7 @@ $('#propGo').addEventListener('click',runProps);
 $('#propBox').addEventListener('change',e=>{const i=e.target.dataset.pi;if(i==null||!PROP19)return;PROP19.props[+i].off=!e.target.checked;drawProps()});
 $('#propBox').addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa;
   if(a==='clear'){PROP19=null;drawProps();renderProps();return}if(a==='other'){PSEED++;runProps();return}
-  if(a==='add'&&PROP19){const sel=PROP19.props.filter(p=>!p.off);let n=0;const curve=S.curve;sel.forEach(p=>{setWant(p.w,true);S.curve=['bed','pond','z_pluie'].includes(p.k);setMode(p.k);S.drawPts=p.pts.map(q=>q.slice());try{finishShape();n++}catch(err){console.warn(err)}});S.curve=curve;setMode('site');renderWants();renderMapTools();PROP19=null;drawProps();renderProps();itemsChanged(false);saveNow(true);toast(`${n} aménagement(s) ajouté(s). Cliquez-les dans « Éléments sur la carte » pour les ajuster.`)}});
+  if(a==='add'&&PROP19){const sel=PROP19.props.filter(p=>!p.off);let n=0;const curve=S.curve;sel.forEach(p=>{setWant(p.w,true);S.curve=false;setMode(p.k);S.drawPts=p.pts.map(q=>q.slice());try{finishShape();n++}catch(err){console.warn(err)}});S.curve=curve;setMode('site');renderWants();renderMapTools();PROP19=null;drawProps();renderProps();itemsChanged(false);saveNow(true);toast(`${n} aménagement(s) ajouté(s). Cliquez-les dans « Éléments sur la carte » pour les ajuster.`)}});
 {const _ap19=applyPhase;applyPhase=function(){_ap19();const g=$('#propGo');if(g)g.hidden=curPhase()!=='create';if(curPhase()!=='create'&&PROP19){PROP19=null;drawProps();renderProps()}}}
 applyShade();rebuildToolLists();renderMapTools();
 window.__p19={proposeLayout,openEditor,dupItem,toggleShade,sunHoursAt};

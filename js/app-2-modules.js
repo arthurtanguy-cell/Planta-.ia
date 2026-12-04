@@ -204,7 +204,7 @@ function projectSummary(){
   if(S.ponds.length)w.push('la création d’une mare naturelle');
   if(S.taluses.length)w.push('la stabilisation et la plantation d’un talus');
   if(S.boxes&&S.boxes.length)w.push(`la fourniture et la plantation de jardinières (${S.boxes.length} emplacement${S.boxes.length>1?'s':''})`);
-  if(S.potagers&&(S.potagers.length||S.veg.touched))w.push(`l’aménagement d’un potager ${S.veg.mode==='bac'?'en bacs':S.veg.mode==='serre'?'sous serre':'en pleine terre'}`);
+  if(S.potagers&&(S.potagers.length||S.veg.touched))w.push(`l’aménagement d’un potager ${S.veg.mode==='bac'?'en bacs':S.veg.mode==='serre'?'sous serre':S.veg.mode==='perma'?'en permaculture':'en pleine terre'}`);
   if(S.orchards&&(S.orchards.length||S.orch.touched)){const n=orchPlan().trees.length;if(n)w.push(`la plantation d’un verger de ${n} arbre${n>1?'s':''} fruitier${n>1?'s':''}`)}
   L.push('Madame, Monsieur,','');
   L.push('Je souhaiterais faire réaliser des travaux d’aménagement dans mon jardin et je vous serais reconnaissant(e) de bien vouloir me faire parvenir un devis.','');

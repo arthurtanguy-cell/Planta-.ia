@@ -2454,6 +2454,200 @@ window.__p38={tlist38,help38};
   const sw=$('#h36swim');if(sw)sw.setAttribute('transform',`translate(${(604+((p*3)%1)*90).toFixed(1)} ${(578+Math.sin(p*40)*1.5).toFixed(1)})`)}}
 {const h=$('#hero36');if(h){h.remove();try{hero37()}catch(e){}}}
 
+/* ================= v40 : piscine courbe, aménagements fonctionnels choisis, dessin plus simple, liste en colonnes,
+   propositions plus logiques, résultats fidèles aux envies, potager en permaculture ================= */
+/* --- 1. piscine naturelle en courbes --- */
+const FONC40={a_terrasse:'terrasse',a_allee:'allee',a_piscine:'piscine',fence:'cloture'};
+const FLAB40={terrasse:'la terrasse',allee:'les allées',piscine:'la piscine',cloture:'la clôture'};
+let CURVEPREV40=null;
+function poolNat40(){const E=S.env||{};return E.f_pool==='naturelle'||(S.amen||[]).some(a=>a.kind==='piscine'&&(a.opts||{}).type==='naturelle')}
+/* --- 2. un aménagement fonctionnel ne se dessine que s’il a été choisi --- */
+function foncOk40(m){const w=FONC40[m];return !w||S.want.has(w)}
+function foncBlock40(m){const w=FONC40[m],W=WANTS.find(x=>x[0]===w),lab=W?W[1]:w;const h=$('#maphint');
+  if(h)h.innerHTML=`<span class="fblock40"><b>${esc(lab)} n’est pas dans vos envies.</b> Choisissez-la d’abord pour pouvoir la dessiner. Pour un élément qui existe déjà, utilisez « 1. L’existant ». <button type="button" class="pri" data-fadd40="${esc(m)}">Ajouter « ${esc(lab)} » à mes envies</button></span>`;
+  toast(`${lab} : à choisir d’abord dans « Mes envies ».`);try{$('#mapwrap').scrollIntoView({block:'nearest'})}catch(e){}}
+{const _sm40=setMode;setMode=function(m){if(FONC40[m]&&!foncOk40(m)){foncBlock40(m);try{const t=$('#tool');if(t)t.value=S.mode||'site'}catch(e){}return}
+  const r=_sm40(m);
+  if(m==='a_piscine'&&poolNat40()){if(CURVEPREV40===null)CURVEPREV40=!!S.curve;S.curve=true;const c=$('#curveMode');if(c)c.checked=true;try{updateDrawUI()}catch(e){}toast('Baignade naturelle : tracé en courbes activé. Décochez « Courbes » pour un angle droit.')}
+  else if(m!=='a_piscine'&&CURVEPREV40!==null){S.curve=CURVEPREV40;CURVEPREV40=null;const c=$('#curveMode');if(c)c.checked=S.curve}
+  return r}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fadd40]');if(b){const m=b.dataset.fadd40;setWant(FONC40[m],true);try{renderWants()}catch(err){}try{renderEnvies()}catch(err){}try{tlist38()}catch(err){}try{renderMapTools()}catch(err){}$('#maphint').textContent='';setMode(m);return}
+  const d=e.target.closest('[data-adraw]');if(d&&AK[d.dataset.adraw]&&!S.want.has(AK[d.dataset.adraw].w)){e.preventDefault();e.stopImmediatePropagation();const m='a_'+d.dataset.adraw;
+    if(!d.parentElement.querySelector('.fblock40'))d.insertAdjacentHTML('afterend',`<span class="fblock40 small">À choisir d’abord : <button type="button" class="pri" data-fadd40="${m}">Ajouter à mes envies et dessiner</button></span>`)}},true);
+{const _rmt40=renderMapTools;renderMapTools=function(){_rmt40();document.querySelectorAll('#mapTools [data-mt]').forEach(b=>{if(FONC40[b.dataset.mt]&&!foncOk40(b.dataset.mt))b.remove()})}}
+/* arrondir ou redresser une piscine déjà dessinée */
+{const _rf40=renderFonc;renderFonc=function(){_rf40();document.querySelectorAll('#foncBox [data-aid]').forEach(card=>{const a=(S.amen||[]).find(x=>String(x.id)===card.dataset.aid);if(!a||a.kind!=='piscine'||card.querySelector('[data-round40]'))return;
+  const h=card.querySelector('h4');const btn=`<button type="button" class="round40" data-round40="${a.id}">${a.raw40?'Revenir aux angles droits':'Arrondir la forme du bassin'}</button>`;if(h)h.insertAdjacentHTML('afterend',btn);else card.insertAdjacentHTML('afterbegin',btn)})}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-round40]');if(!b)return;const a=(S.amen||[]).find(x=>String(x.id)===b.dataset.round40);if(!a)return;pushUndo();
+  if(a.raw40){a.pts=a.raw40;delete a.raw40}else{a.raw40=a.pts.map(p=>p.slice());a.pts=mixPath(a.pts,a.pts.map(()=>1),true).pts}
+  itemsChanged(false);renderFonc();saveNow(true);toast(a.raw40?'Bassin arrondi.':'Angles droits rétablis.')});
+
+/* --- 3. dessin plus simple : barre compacte, rectangle et ovale en deux clics, mesure en direct --- */
+S.dm40m={};const dm40=()=>(S.dm40m||{})[S.mode]||'pts';let MOUSE40=null;
+const isArea40=m=>SHAPE_MODES[m]===3,canShape40=m=>(m in SHAPE_MODES)&&m!=='measure';
+function ax40(){try{const A=axes25();if(A&&A.length&&isFinite(A[0]))return A[0]}catch(e){}return 0}
+function rectPts40(a,b){const mp=mPer(a[0]),X=p=>[(p[1]-a[1])*mp,(p[0]-a[0])*111320],Lb=([x,y])=>[a[0]+y/111320,a[1]+x/mp],t=ax40(),c=Math.cos(t),s=Math.sin(t),B=X(b);
+  const u=B[0]*c+B[1]*s,v=-B[0]*s+B[1]*c;return [[0,0],[u,0],[u,v],[0,v]].map(([x,y])=>Lb([x*c-y*s,x*s+y*c]))}
+function ovalPts40(a,b,n){const mp=mPer(a[0]),X=p=>[(p[1]-a[1])*mp,(p[0]-a[0])*111320],Lb=([x,y])=>[a[0]+y/111320,a[1]+x/mp],t=ax40(),c=Math.cos(t),s=Math.sin(t),B=X(b);
+  let ru=Math.abs(B[0]*c+B[1]*s),rv=Math.abs(-B[0]*s+B[1]*c);if(ru<0.3)ru=rv;if(rv<0.3)rv=ru;n=n||36;
+  return Array.from({length:n},(_,k)=>{const w=k/n*2*Math.PI,x=Math.cos(w)*ru,y=Math.sin(w)*rv;return Lb([x*c-y*s,x*s+y*c])})}
+function meas40(P,closed){if(!P||P.length<2)return '';try{if(closed&&P.length>=3){const A=areaLL(P),per=lenLL(P.concat([P[0]]));return `${nf(A,A<10?1:0)} m² · périmètre ${nf(per,1)} m`}return `${nf(lenLL(P),1)} m`}catch(e){return ''}}
+function step40(m,n){const area=isArea40(m),dm=area?dm40():'pts';
+  if(S.free)return n?'Maintenez le clic et tracez ; relâchez pour finir le trait.':'Maintenez le clic sur la carte et tracez la forme.';
+  if(dm==='rect')return n?'Cliquez le coin opposé : le rectangle se ferme tout seul.':'Cliquez un premier coin du rectangle.';
+  if(dm==='oval')return n?'Cliquez le bord : l’ovale se ferme tout seul.':'Cliquez le centre de l’ovale.';
+  if(!area)return n===0?'Cliquez le point de départ.':n===1?'Cliquez le point suivant.':'Cliquez les points suivants, puis « Terminer ».';
+  return n===0?'Cliquez le premier angle.':n<3?`Cliquez l’angle suivant (${3-n} encore au minimum).`:'Cliquez le rond blanc du départ ou « Terminer » pour fermer.'}
+{const _ud40=updateDrawUI;updateDrawUI=function(){_ud40();const bar=$('#drawBar'),m=S.mode;if(!bar||bar.hidden||!canShape40(m))return;const n=S.drawPts.length,area=isArea40(m),need=SHAPE_MODES[m],ok=n>=need;
+  const dm=area?dm40():'pts',seg=(k,lab,tip)=>`<button type="button" data-dm40="${k}" aria-pressed="${!S.free&&dm===k}" title="${tip}">${lab}</button>`;
+  bar.classList.add('db40');
+  bar.innerHTML=`<div class="db40-top"><span class="db40-sw" style="background:${TC[m]||'#e3a018'}"></span><b>${esc(SHORT[m]||'Forme')}</b><span class="db40-step">${esc(step40(m,n))}</span><span class="db40-m" id="db40m">${esc(meas40(S.drawPts,area))}</span></div>
+   <div class="db40-row"><span class="db40-seg" role="group" aria-label="Façon de dessiner">${seg('pts','Points','Cliquez chaque angle')}${area?seg('rect','Rectangle','Deux clics : deux coins opposés')+seg('oval','Ovale','Deux clics : le centre puis le bord'):''}<button type="button" id="freeBtn" aria-pressed="${!!S.free}" title="Tracer en maintenant le clic">Main levée</button><button type="button" id="dimOpen" aria-pressed="${!!S._dimOpen}" title="Saisir les mesures">Mesures</button></span>
+    ${dm==='pts'&&!S.free?`<label class="db40-cv"><input type="checkbox" data-db40="curve"${S.curve?' checked':''}> Courbes</label>`:''}
+    <span class="db40-act"><button type="button" data-db="undo"${n?'':' disabled'} title="Retour arrière">Retirer un point</button><button type="button" data-db="cancel" title="Échap">Annuler</button>${dm==='pts'||S.free?`<button type="button" class="pri" data-db="finish"${ok?'':' disabled'} title="Entrée">Terminer</button>`:''}</span></div>
+   ${S._dimOpen?dimsForm():''}`}}
+$('#drawBar').addEventListener('click',e=>{const b=e.target.closest('[data-dm40]');if(!b)return;e.stopPropagation();S.dm40m[S.mode]=b.dataset.dm40;if(S.free){S.free=false;syncFree()}S.drawPts=[];S.drawFlags=[];drawTemp();updateDrawUI()},true);
+$('#drawBar').addEventListener('change',e=>{if(e.target.dataset.db40==='curve'){S.curve=e.target.checked;const c=$('#curveMode');if(c)c.checked=S.curve;drawTemp()}});
+{const _ad40=addDrawPt;addDrawPt=function(lat,lng){const m=S.mode;if(!isArea40(m)||dm40()==='pts'||S.free)return _ad40(lat,lng);
+  const n=S.drawPts.length;if(n===0){S.drawPts=[[lat,lng]];S.drawFlags=[0];drawTemp();return}
+  const a=S.drawPts[0],b=[lat,lng];if(llDist(a,b)<0.4)return;const P=dm40()==='rect'?rectPts40(a,b):ovalPts40(a,b);
+  if(dm40()==='rect'&&areaLL(P)<0.3){toast('Rectangle trop étroit : cliquez le coin opposé en diagonale.');return}
+  rubber.clearLayers();S.drawPts=P;S.drawFlags=P.map(()=>0);const cv=S.curve;S.curve=false;try{finishShape()}finally{S.curve=cv}}}
+if(map.on)map.on('mousemove',e=>{if(!e.latlng)return;MOUSE40=[e.latlng.lat,e.latlng.lng];const m=S.mode;if(!canShape40(m)||!S.drawPts.length)return;const area=isArea40(m);
+  if(area&&!S.free&&dm40()!=='pts'&&S.drawPts.length===1){rubber.clearLayers();const P=dm40()==='rect'?rectPts40(S.drawPts[0],MOUSE40):ovalPts40(S.drawPts[0],MOUSE40);L.polygon(P,{color:TC[m]||'#e3a018',weight:2,dashArray:'6 6',fillOpacity:.15,interactive:false}).addTo(rubber);const el=$('#db40m');if(el)el.textContent=meas40(P,true);return}
+  const el=$('#db40m');if(el)el.textContent=meas40(S.drawPts.concat([MOUSE40]),area)});
+/* rectangle et ovale aussi pour l’existant et les aménagements : la barre indique toujours l’étape suivante */
+
+/* --- 4. « Éléments sur la carte » : colonne Existant, colonne Aménagement (végétal, fonctionnel) --- */
+function cat40(k,it){if(k==='demo')return'demo';try{if(isExistItem(k,it))return'ex'}catch(e){}if(k==='amen'||k==='fences'||(k==='paths'&&it&&it.nat==='pasjap'))return'fonc';return'veg'}
+{const _ril40=renderItemsList;renderItemsList=function(){_ril40();const el=$('#itemsList');if(!el)return;const ul=el.querySelector(':scope > ul');if(!ul)return;
+  const G={ex:[],demo:[],veg:[],fonc:[]};let cur=null;
+  [...ul.children].forEach(li=>{if(li.classList.contains('itedli')){if(cur)cur.push(li);return}const l=li.querySelector('.itlink');if(!l){const d=li.querySelector('[data-del]'),k=d?d.dataset.del:'';cur=G[k?cat40(k,itemOf(k,d.dataset.id)):'veg'];cur.push(li);return}const it=itemOf(l.dataset.k,l.dataset.i);cur=G[cat40(l.dataset.k,it)];cur.push(li)});
+  const box=(id,t,arr,empty)=>`<div class="ilc40" data-col="${id}"><h5>${t}<span>${arr.filter(li=>!li.classList.contains('itedli')).length}</span></h5><ul data-ul40="${id}"></ul>${arr.length?'':`<p class="small ile40">${empty}</p>`}</div>`;
+  const wrap=document.createElement('div');wrap.className='ilcols40';
+  wrap.innerHTML=`<section class="ilg40"><h4>Existant</h4>${box('ex','Ce qui est déjà là',G.ex,'Rien pour l’instant : dessinez ou détectez la maison, les arbres, les murs…')}${G.demo.length?box('demo','À retirer ou démolir',G.demo,''):''}</section>
+   <section class="ilg40"><h4>Mon aménagement</h4>${box('veg','Végétal',G.veg,'Massif, haie, arbres, potager, mare…')}${box('fonc','Fonctionnel',G.fonc,'Terrasse, allée, piscine, clôture (si choisies dans vos envies).')}</section>`;
+  Object.entries(G).forEach(([k,arr])=>{const u=wrap.querySelector(`[data-ul40="${k}"]`);if(u)arr.forEach(li=>u.appendChild(li))});
+  ul.replaceWith(wrap)}}
+
+/* --- 5. propositions : seulement les envies choisies, dans la limite cadastrale, à distance de l’existant --- */
+{const _pl40=proposeLayout;proposeLayout=function(){const W=S.want,sel=W.size>0,keep={pot:S.potagers,pon:S.ponds,zon:S.zones,bed:S.bed};
+  if(sel){if(!W.has('potager')&&!S.potagers.length)S.potagers=[{id:-1,pts:[]}];if(!W.has('mare')&&!S.ponds.length)S.ponds=[{id:-1,pts:[]}];if(!W.has('foret')&&!(S.zones||[]).some(z=>z.kind==='foret'))S.zones=[...(S.zones||[]),{id:-1,kind:'foret',pts:[]}];if(!W.has('massif')&&!S.bed)S.bed={ll:[],_ph40:1}}
+  let R;try{R=_pl40()}finally{S.potagers=keep.pot;S.ponds=keep.pon;S.zones=keep.zon;S.bed=keep.bed}
+  try{if(R&&R.props)check40(R)}catch(e){console.warn(e)}return R}}
+function check40(R){const D=propDomain();if(!D)return;const gone=x=>{try{return fateOf(x.k,x.it)==='del'}catch(e){return false}};
+  const polys=[],lines=[],pts=[];
+  (S.shapes||[]).forEach(s=>{if(gone({k:'shapes',it:s}))return;if(s.kind==='obsPoly')polys.push({P:s.pts,why:s.nat==='arbu'?'un massif existant':'un bâtiment'});else if(s.kind==='obsLine')lines.push({P:s.pts,b:(s.w||0.4)/2+0.3,why:'un mur ou une haie existante'})});
+  [[S.bed&&S.bed.ll?[S.bed.ll]:[],'le massif'],[(S.ponds||[]).map(x=>x.pts),'la mare'],[(S.potagers||[]).map(x=>x.pts),'le potager'],[(S.orchards||[]).map(x=>x.pts),'le verger'],[(S.zones||[]).map(x=>x.pts),'une zone'],[(S.taluses||[]).map(x=>x.pts),'un talus'],[(S.amen||[]).map(x=>x.pts),'une terrasse, une allée ou une piscine']].forEach(([arr,why])=>arr.forEach(P=>{if(P&&P.length>2)polys.push({P,why})}));
+  (S.paths||[]).forEach(x=>{if(x.pts&&x.pts.length>2)polys.push({P:x.pts,why:x.nat==='terrasse'?'une terrasse existante':'une allée existante',terr:x.nat==='terrasse',strict:1})});(S.hedges||[]).forEach(h=>lines.push({P:h.pts,b:(h.w||1)/2+0.5,why:'une haie'}));(S.fences||[]).forEach(f=>lines.push({P:f.pts,b:0.3,why:'une clôture'}));
+  (S.obs||[]).forEach(o=>{if(gone({k:'obs',it:o}))return;pts.push({p:[o.lat,o.lng],r:o.type==='bat'?(o.w||8)/2:(o.w||4)/2,trunk:0.6,tree:o.type!=='bat',why:o.type==='bat'?'un bâtiment':'la couronne d’un arbre'})});
+  (S.trees||[]).forEach(t=>t.pts&&t.pts[0]&&pts.push({p:t.pts[0],r:2,trunk:0.8,tree:true,why:'un arbre planté'}));
+  const sens=k=>['potager','pond','a_terrasse','a_piscine','terrasse','piscine'].includes(k);
+  const lean=k=>['bed','a_terrasse','terrasse'].includes(k);const badAt=(q,k,acc)=>{if(!inPolyLL(q,D)||distEdge(q,D)<0.2)return'la limite du terrain';for(const o of polys){if(o.terr&&/terrasse/.test(k))continue;const inn=inPolyLL(q,o.P);if(o.strict?inn:lean(k)?(inn&&distEdge(q,o.P)>0.15):(inn||distPtPoly(q,o.P)<0.3))return o.why}for(const l of lines){const bb=lean(k)?Math.min(l.b,0.2):l.b;for(let i=0;i<l.P.length-1;i++)if(distPtPoly(q,[l.P[i],l.P[i+1],l.P[i]])<bb)return l.why}
+    for(const o of pts){const r=o.tree?(sens(k)?o.r:o.trunk):o.r;if(llDist(q,o.p)<r)return o.why}for(const a of acc)if(a.pts.length>2&&(inPolyLL(q,a.pts)||distPtPoly(q,a.pts)<0.5))return'une autre proposition';return null};
+  const sample=P=>{const lat=P.map(p=>p[0]),lng=P.map(p=>p[1]),mp=mPer(lat[0]),out=[];const st=Math.max(0.4,Math.sqrt(areaLL(P))/14);for(let a=Math.min(...lat);a<=Math.max(...lat);a+=st/111320)for(let b=Math.min(...lng);b<=Math.max(...lng);b+=st/mp){const q=[a,b];if(inPolyLL(q,P))out.push(q)}P.forEach(p=>out.push(p));return out};
+  const shrink=(P,f)=>{const c=cen(P);return P.map(p=>[c[0]+(p[0]-c[0])*f,c[1]+(p[1]-c[1])*f])};
+  const acc=[],drop=[];
+  R.props.forEach(pr=>{if(!pr.pts||!pr.pts.length)return;
+    if(pr.pts.length===1){const w=badAt(pr.pts[0],pr.k,acc)||(polys.some(o=>distPtPoly(pr.pts[0],o.P)<2)?'un bâtiment trop proche':null);if(w)drop.push({lab:pr.lab,why:w});else acc.push(pr);return}
+    let P=pr.pts,why=null,ok=false;const A0=areaLL(P);
+    const mp=mPer(P[0][0]);let ax=[1,0],bl=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length],dx=(q[1]-p[1])*mp,dy=(q[0]-p[0])*111320,l=Math.hypot(dx,dy);if(l>bl){bl=l;ax=[dx/l,dy/l]}});
+    const mv=(Q,s)=>Q.map(p=>[p[0]+ax[1]*s/111320,p[1]+ax[0]*s/mp]);const tries=[[1,0]];for(let s=0.5;s<=6;s+=0.5)tries.push([1,s],[1,-s]);[0.9,0.8,0.7,0.6].forEach(f=>{tries.push([f,0]);for(let s=1;s<=4;s+=1)tries.push([f,s],[f,-s])});
+    for(const [f,s] of tries){const Q=mv(f===1?P:shrink(P,f),s);let w=null;for(const q of sample(Q)){w=badAt(q,pr.k,acc);if(w)break}if(!w){if(f<1||s){pr.pts=Q;pr.why=(pr.why||'')+(f<1?` (réduit à ${nf(areaLL(Q))} m² pour rester à distance de l’existant)`:` (décalé de ${nf(Math.abs(s),1)} m pour éviter l’existant)`)}ok=true;break}why=why||w}
+    if(ok&&areaLL(pr.pts)>=Math.min(A0*0.45,A0-1))acc.push(pr);else drop.push({lab:pr.lab,why:why||'la place disponible'})});
+  R.props=acc;R.drop40=drop}
+{const _rp40=renderProps;renderProps=function(){_rp40();const box=$('#propBox');if(!box||box.hidden||!PROP19)return;
+  const d=PROP19.drop40||[],D=propDomain();box.insertAdjacentHTML('beforeend',`<p class="small prop40">✔ Vérifié : chaque proposition reste ${D?'dans la limite du terrain':'sur le terrain'} et à distance des bâtiments, des couronnes d’arbres, des haies, des murs et de ce qui est déjà dessiné.${d.length?` Non proposé faute de place : ${d.map(x=>`${esc(x.lab)} (gêné par ${esc(x.why)})`).join(', ')}.`:''}</p>`)}}
+
+/* --- 6. « Mes résultats » fidèles aux envies : récapitulatif, statut de chaque envie, contrôles --- */
+const WST40={massif:[()=>S.bed&&S.bed.ll?`${nf(areaLL(S.bed.ll))} m² dessinés`:'','bed','massif'],potager:[()=>S.potagers.length?`${nf(S.potagers.reduce((a,p)=>a+areaLL(p.pts),0))} m² · ${(VMODE[S.veg.mode]||'').toLowerCase()}`:'','potager','potager'],
+ verger:[()=>S.orchards.length?`${S.orchards.length} verger(s)`:'','orchard','verger'],fruit:[()=>S.fruits.length+S.vines.length?`${S.fruits.length} fruitier(s)${S.vines.length?', vigne':''}`:'','fruit','amenagements'],
+ haie:[()=>S.hedges.length?`${nf(S.hedges.reduce((a,h)=>a+lenLL(h.pts),0))} m de haie`:'','hedge','amenagements'],mare:[()=>S.ponds.length?`${nf(S.ponds.reduce((a,p)=>a+areaLL(p.pts),0))} m²`:'','pond','amenagements'],
+ pelouse:[()=>S.lawns.length||S.lawnManual?`${nf(S.lawns.reduce((a,p)=>a+areaLL(p.pts),0)||S.lawnManual)} m²`:'','lawn','pelouse'],talus:[()=>S.taluses.length?`${S.taluses.length} talus`:'','talus','amenagements'],
+ cloture:[()=>(S.fences||[]).length?`${nf(S.fences.reduce((a,f)=>a+lenLL(f.pts),0))} m`:'','fence','cloture'],jardinieres:[()=>(S.boxes||[]).length?`${S.boxes.length} emplacement(s)`:'',null,'jardinieres'],
+ arbre:[()=>S.trees.length?`${S.trees.length} arbre(s)`:'','tree','arbres'],foret:[()=>(S.zones||[]).some(z=>z.kind==='foret')?'dessinée':'','z_foret','zones'],pluie:[()=>(S.zones||[]).some(z=>z.kind==='pluie')?'dessiné':'','z_pluie','zones'],
+ noue:[()=>(S.zones||[]).some(z=>z.kind==='noue')?'dessinée':'','z_noue','zones'],fraicheur:[()=>(S.zones||[]).some(z=>z.kind==='fraicheur')?'dessiné':'','z_fraicheur','zones'],
+ terrasse:[()=>(S.amen||[]).some(a=>a.kind==='terrasse')?'dessinée':'','a_terrasse','fonct'],allee:[()=>(S.amen||[]).some(a=>a.kind==='allee')?'dessinée':'','a_allee','fonct'],piscine:[()=>(S.amen||[]).some(a=>a.kind==='piscine')?'dessinée':'','a_piscine','fonct'],
+ entretien:[()=>'plan d’entretien prêt',null,'entretien'],arrosage:[()=>'conseils et matériel',null,'arrosage'],diy:[()=>'étapes et matériel',null,'diy'],eau:[()=>'citerne calculée',null,'eau']};
+function recap40Html(){const E=S.env||{},W=[...S.want];if(!W.length)return'';let T=null,H=0;try{const L=budgetLines();if(L.length)T=budgetTotals(L)}catch(e){}try{H=maintPlan().reduce((a,x)=>a+x.hrs,0)}catch(e){}
+  const rows=W.map(k=>{const w=WANTS.find(x=>x[0]===k),d=WST40[k];if(!w||!d)return'';const st=d[0]();
+    return `<li class="${st?'ok':'todo'}"><span class="r40i" aria-hidden="true">${st?'✓':'○'}</span><span class="r40t"><b>${esc(w[1])}</b><small>${st?esc(st):'pas encore placé sur le terrain'}</small></span><span class="r40b">${st?(d[2]&&document.getElementById(d[2])?`<button type="button" data-r40go="${d[2]}">Voir</button>`:''):`${d[1]?`<button type="button" class="pri" data-r40prop="${k}">Proposer un emplacement</button><button type="button" data-r40draw="${d[1]}">Dessiner</button>`:(d[2]?`<button type="button" data-r40go="${d[2]}">Voir</button>`:'')}`}</span></li>`}).join('');
+  const chk=[];const sty=STY[S.style]?STY[S.style].l||STY[S.style].n||S.style:'';
+  if(E.amb&&E.amb!=='auto'){const ok=S.style===envStyle();chk.push([ok,`Ambiance « ${envLab('amb',E.amb)} »`,ok?'appliquée au massif':`le massif utilise actuellement un autre style${sty?` (${sty})`:''}`,ok?'':'<button type="button" data-r40sty="1">Revenir à mon ambiance</button>'])}
+  if(E.care){const lim={low:15,mid:40,high:1e9}[E.care]||1e9,over=H>lim;chk.push([!over,`Entretien : ${envLab('care',E.care).toLowerCase()}`,`≈ ${nf(Math.max(1,Math.round(H)))} h par an${over?` : plus que prévu (repère : ${lim} h). Paillez épais, plantez plus serré, préférez une prairie fleurie à la pelouse.`:''}`,''])}
+  if((E.who||[]).includes('kids')||(E.who||[]).includes('pets'))chk.push([true,(E.who.includes('kids')?'Jeunes enfants':'Animaux'),'plantes toxiques écartées des compositions'+(S.ponds.length&&E.who.includes('kids')?' ; la mare doit être sécurisée (grille ou clôture)':''),'']);
+  if((E.who||[]).includes('bio'))chk.push([true,'Oiseaux, abeilles et papillons','plantes mellifères et à baies privilégiées','']);
+  if((E.who||[]).includes('senior')){const ok=!wantOn('potager')||S.veg.mode==='bac';chk.push([ok,'Se baisser difficilement',ok?'allées larges et plantes faciles d’accès':'un potager en bacs surélevés serait plus confortable',ok?'':'<button type="button" data-r40bac="1">Passer le potager en bacs</button>'])}
+  if(E.water){chk.push([true,`Arrosage : ${envLab('water',E.water).toLowerCase()}`,E.water==='none'?'plantes économes en eau ; arrosage seulement le premier été':E.water==='auto'?'arrosage automatique détaillé dans les résultats':'arrosage au pied, le matin','']);}
+  if(E.budget&&E.budget!=='?'&&T){const lim={s:500,m:3000,l:1e9}[E.budget],v=E.diy==='pro'?T.pro:T.diy,over=v[0]>lim;let adv='';
+    if(over){const pct=Math.max(5,Math.round(lim/Math.max(1,v[0])*100)),n=Math.min(5,Math.ceil(v[0]/lim));adv=` Votre budget couvre environ ${pct} % de l’estimation basse : réalisez le projet en ${n} saisons (par exemple le massif d’abord, le reste ensuite) ou réduisez les surfaces. Les jeunes plants, les divisions et les boutures de vivaces font aussi baisser la facture.`}
+    chk.push([!over,`Budget : ${envLab('budget',E.budget).toLowerCase()}`,`estimation ${E.diy==='pro'?'par un professionnel':'en le faisant vous-même'} : ${rg(v)}${over?' : au-dessus de votre budget.'+adv:''}`,''])}
+  const nTodo=W.filter(k=>WST40[k]&&!WST40[k][0]()).length;
+  return `<div class="card recap40" id="recap40"><div class="r40h"><h3>Vos envies, et ce que nous en avons fait</h3><p class="small">${nTodo?`${nTodo} envie${nTodo>1?'s':''} pas encore placée${nTodo>1?'s':''} sur votre terrain : le site peut leur trouver un emplacement.`:'Toutes vos envies sont placées sur le terrain.'} <button type="button" class="linkb" data-r40env="1">Modifier mes envies</button></p></div>
+   <ul class="r40w">${rows}</ul>${chk.length?`<h4>Vos choix pris en compte</h4><ul class="r40c">${chk.map(([ok,t,d,b])=>`<li class="${ok?'ok':'warn'}"><span class="r40i" aria-hidden="true">${ok?'✓':'!'}</span><span class="r40t"><b>${esc(t)}</b><small>${esc(d)}</small></span>${b?`<span class="r40b">${b}</span>`:''}</li>`).join('')}</ul>`:''}</div>`}
+function recap40(){let el=$('#recap40w');const show=WZ.on&&WZ.step===4&&projStarted()&&S.want.size>0;
+  if(!el){const si=$('#stepIntro');if(!si)return;si.insertAdjacentHTML('afterend','<div class="in recap40w" id="recap40w"></div>');el=$('#recap40w')}
+  el.hidden=!show;if(show)el.innerHTML=recap40Html()}
+{const _wa40=wizApply;wizApply=function(){_wa40.apply(this,arguments);try{recap40()}catch(e){console.warn(e)}}}
+{const _rc40=renderCompo;renderCompo=function(){const r=_rc40.apply(this,arguments);try{if(WZ.on&&WZ.step===4)recap40()}catch(e){}return r}}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-r40prop],[data-r40draw],[data-r40go],[data-r40sty],[data-r40bac],[data-r40env]');if(!t||!t.closest('#recap40'))return;
+  if(t.dataset.r40env){wizGo(2);return}
+  if(t.dataset.r40go){const s=document.getElementById(t.dataset.r40go);if(s)s.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.r40sty){applyStyle(envStyle());renderCompo();toast('Le massif reprend l’ambiance choisie dans vos envies.');return}
+  if(t.dataset.r40bac){S.veg.mode='bac';S.env.f_veg='bac';try{renderVeg()}catch(err){}recap40();toast('Potager en bacs surélevés.');return}
+  if(t.dataset.r40draw){wizGo(1);setTimeout(()=>{try{setPhase('create')}catch(err){}setMode(t.dataset.r40draw);try{$('#mapwrap').scrollIntoView({block:'center',behavior:'smooth'})}catch(err){}},120);return}
+  if(t.dataset.r40prop){wizGo(1);setTimeout(()=>{try{setPhase('create')}catch(err){}try{runProps()}catch(err){console.warn(err)}try{$('#propBox').scrollIntoView({block:'center',behavior:'smooth'})}catch(err){}},150)}});
+
+/* --- 7. potager en permaculture : jardin mandala, buttes, spirale aromatique, principes --- */
+VMODE.perma='En permaculture (mandala, buttes, spirale aromatique)';
+S.veg.pm=Object.assign({mandala:1,butte:1,spirale:1},S.veg.pm||{});
+function pmLayout40(A){const pm=S.veg.pm||{},o={beds:[],note:[],sup:[],cult:0};let left=A;
+  const Dsp=A>=40?3:2.4;if(pm.spirale){o.sp={D:Dsp,A:Math.PI*(Dsp/2)**2,H:Dsp>=3?1:0.8}}
+  if(pm.mandala&&A>=16){const D=Math.min(14,Math.max(5,Math.sqrt(A*(pm.butte?0.62:0.95)/0.785))),R=D/2,rc=pm.spirale?Dsp/2:0.9,ring=[];let r=rc+0.5;
+    while(R-r>=0.7){const w=Math.min(1.2,R-r);ring.push([r,r+w]);r+=w+0.5}
+    const petals=D>=8?8:6;o.md={D,petals,rings:ring.length,rc,center:pm.spirale?'spirale':'mare'};ring.forEach(([a,b],ri)=>{const Ar=Math.PI*(b*b-a*a)*0.86;for(let k=0;k<petals;k++)o.beds.push({name:`Mandala, ${ring.length>1?(ri?'anneau extérieur':'anneau intérieur'):'anneau'}, pétale ${k+1}`,a:Ar/petals})});left-=Math.PI*R*R}
+  else if(pm.spirale)left-=o.sp.A+1;
+  if(pm.butte){if(left>=6){const Lb=Math.max(3,Math.min(10,Math.round(Math.sqrt(Math.max(9,left))))),n=Math.max(1,Math.floor(left*0.85/((1.2+0.6)*Lb)));o.bt={n,L:Lb,H:0.8};for(let i=0;i<n;i++)o.beds.push({name:`Butte ${i+1} (${Lb} m)`,a:1.6*Lb})}else o.note.push(`Pas assez de place pour une butte (il faut ≈ ${nf(Math.max(1,6-left))} m² de plus) : agrandissez le potager ou retirez le mandala.`)}
+  if(pm.mandala&&A<16)o.note.push('Le jardin mandala demande au moins 16 m² : des planches permanentes sont proposées à la place.');
+  if(!o.beds.length){const Lp=Math.max(2,Math.round(Math.sqrt(Math.max(4,left)))),n=Math.max(2,Math.floor(Math.max(4,left)*0.75/(1.2*Lp)));for(let i=0;i<n;i++)o.beds.push({name:`Planche permanente ${i+1}`,a:1.2*Lp})}
+  o.beds.forEach((b,i)=>b.g=VGO[i%4]);o.cult=o.beds.reduce((s,b)=>s+b.a,0);return o}
+{const _vp40=vegPlan;vegPlan=function(){if(S.veg.mode!=='perma')return _vp40();const v=S.veg;v.mode='pleine';let base;try{base=_vp40()}finally{v.mode='perma'}
+  const A=vegArea(),Lo=pmLayout40(A),out={A,crops:base.crops,beds:Lo.beds,parts:[],perma:Lo,cult:Lo.cult};
+  out.unit=[Lo.md?`jardin mandala de ${nf(Lo.md.D,1)} m (${Lo.md.rings} anneau${Lo.md.rings>1?'x':''} de ${Lo.md.petals} pétales en trou de serrure)`:'',Lo.bt?`${Lo.bt.n} butte${Lo.bt.n>1?'s':''} de culture de ${Lo.bt.L} m`:'',Lo.sp?`spirale aromatique de ${nf(Lo.sp.D,1)} m`:''].filter(Boolean).join(', ')||'planches permanentes paillées';
+  const gArea={};out.beds.forEach(b=>gArea[b.g]=(gArea[b.g]||0)+b.a);
+  for(const g of VGO){const cs=out.crops.filter(x=>x.g===g);if(!cs.length||!gArea[g])continue;const a=gArea[g]/cs.length;cs.forEach(x=>{const dens=1e4/(x.er*x.el)*1.15,q=Math.max(1,Math.round(a*dens));out.parts.push({x,g,a,q,row:a/(x.er/100),seed:x.sd.length>0&&!x.pl.length})})}
+  return out}}
+{const _vs40=vegSupplies;vegSupplies=function(P){const o=_vs40(P);if(S.veg.mode!=='perma'||!P.perma)return o;const Lo=P.perma;
+  if(Lo.bt){const V=Lo.bt.n*Lo.bt.L*(1.2+0.4)/2*Lo.bt.H;o.push(['Buttes : bois mort et bûches',`${nf(V*0.35,1)} m³`,'au cœur de la butte (feuillus non traités ; pas de résineux ni de noyer)'],['Buttes : branchages',`${nf(V*0.15,1)} m³`,'deuxième couche, pour l’aération'],['Buttes : feuilles, tontes, paille',`${nf(V*0.15,1)} m³`,'matière verte et brune'],['Buttes : fumier composté ou compost',`${nf(V*0.15,1)} m³`,'nourrit la vie du sol'],['Buttes : terre végétale',`${nf(V*0.2,1)} m³`,'en surface, 15 à 20 cm, ou la terre décaissée'])}
+  if(Lo.md){const Ab=Lo.beds.filter(b=>/Mandala/.test(b.name)).reduce((s,b)=>s+b.a,0),Ap=Math.PI*(Lo.md.D/2)**2-Ab;o.push(['Mandala : carton brun sans encre',`${nf(Ab*1.1)} m²`,'posé au sol sous les planches : il étouffe l’herbe sans bêcher'],['Mandala : compost',`${nf(Ab*0.08,1)} m³`,'8 cm sur le carton'],['Mandala : BRF ou copeaux pour les allées',`${nf(Ap*0.08,1)} m³`,'allées de 50 cm, 8 cm d’épaisseur'])}
+  if(Lo.sp)o.push(['Spirale : pierres sèches',`${nf(Lo.sp.D*Lo.sp.D*0.22,1)} t`,`muret en colimaçon de ${nf(Lo.sp.H,1)} m de haut au centre`],['Spirale : gravier et sable',`${nf(Lo.sp.A*0.08,1)} m³`,'en haut, pour les aromatiques du sud'],['Spirale : terre et compost',`${nf(Lo.sp.A*0.25,1)} m³`,'mélange plus riche vers le bas']);
+  o.push(['Paillage permanent (paille, BRF, feuilles)',`${nf(P.cult*0.1,1)} m³`,'10 cm, renouvelé 2 fois par an : le sol n’est jamais nu'],['Engrais verts (phacélie, moutarde, trèfle)',`${Math.max(1,Math.ceil(P.cult/40))} sachet(s)`,'semés dès qu’une planche se libère']);return o}}
+function pmSvg40(Lo){const W=540,H=250;let g='';const cx=Lo.bt?150:W/2,cy=H/2;
+  if(Lo.md){const R=105,rc=Lo.sp?34:22;g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#E9DFC9"/>`;const n=Lo.md.petals;for(let k=0;k<n;k++){const a0=k/n*2*Math.PI+0.12,a1=(k+1)/n*2*Math.PI-0.12,ri=rc+10,ro=R-4,P=(r,a)=>`${(cx+r*Math.cos(a)).toFixed(1)} ${(cy+r*Math.sin(a)).toFixed(1)}`;
+    g+=`<path d="M${P(ri,a0)} L${P(ro,a0)} A${ro} ${ro} 0 0 1 ${P(ro,a1)} L${P(ri,a1)} A${ri} ${ri} 0 0 0 ${P(ri,a0)}Z" fill="${['#8DBA6B','#6FA35B','#B9C86A','#A3C47E'][k%4]}"/>`;const am=(a0+a1)/2;g+=`<path d="M${P(ri+4,am)} L${P(ro-26,am)}" stroke="#E9DFC9" stroke-width="9" stroke-linecap="round"/>`}
+    g+=Lo.sp?'':`<circle cx="${cx}" cy="${cy}" r="${rc}" fill="#7FB3CF"/><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="10" fill="#1F3D2B">mare</text>`;g+=`<text x="${cx}" y="${cy+R+16}" text-anchor="middle" font-size="12" fill="#1F3D2B">Jardin mandala (${nf(Lo.md.D,1)} m)</text>`}
+  if(Lo.sp){const sx=Lo.md?cx:(Lo.bt?110:W/2),sy=cy,r0=Lo.md?30:48;let d='';for(let t=0;t<=4.2*Math.PI;t+=0.15){const r=r0*(1-t/(4.6*Math.PI));d+=`${t?'L':'M'}${(sx+r*Math.cos(t)).toFixed(1)} ${(sy+r*Math.sin(t)).toFixed(1)}`}
+    g+=`<circle cx="${sx}" cy="${sy}" r="${r0+3}" fill="#D9C8A5"/><path d="${d}" stroke="#8C7B63" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="${sx+r0+6}" cy="${sy+8}" r="7" fill="#7FB3CF"/>${Lo.md?'':`<text x="${sx}" y="${sy+r0+18}" text-anchor="middle" font-size="12" fill="#1F3D2B">Spirale aromatique</text>`}`}
+  if(Lo.bt){const n=Math.min(Lo.bt.n,6),x0=Lo.md||Lo.sp?300:60,w=W-x0-20,h=Math.min(26,(H-60)/n-10);for(let i=0;i<n;i++){const y=30+i*(h+12);g+=`<rect x="${x0}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="#8A6A45"/><rect x="${x0+4}" y="${y+3}" width="${w-8}" height="${h-8}" rx="${(h-8)/2}" fill="#7FAA5E"/>`}g+=`<text x="${x0+w/2}" y="${H-10}" text-anchor="middle" font-size="12" fill="#1F3D2B">${Lo.bt.n} butte${Lo.bt.n>1?'s':''} de ${Lo.bt.L} m${Lo.bt.n>6?' (6 dessinées)':''}</text>`}
+  return `<svg class="pm40svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plan schématique du potager en permaculture">${g}</svg>`}
+const PMPRIN40=[['Observer et interagir','une saison d’observation (soleil, vent, eau) avant les grands travaux'],['Capter et stocker l’énergie','eau de pluie, chaleur des murs et des pierres, biomasse'],['Obtenir une production','le jardin doit nourrir dès la première année'],['S’autoréguler','auxiliaires plutôt que traitements, on corrige ce qui ne marche pas'],['Valoriser le renouvelable','feuilles, tontes, BRF, fumier, plantes engrais'],['Ne rien gaspiller','tout ce qui sort du jardin y revient en compost'],['Du général au détail','penser zones et flux avant de choisir les légumes'],['Associer plutôt que séparer','guildes et cultures associées'],['Petit et lent','commencer petit, agrandir ce qui réussit'],['La diversité','plusieurs variétés, des fleurs, des vivaces'],['Valoriser les bordures','lisières, mares et haies fourmillent de vie'],['S’adapter au changement','semences reproductibles, variétés rustiques']];
+const PMGUILD40=[['Les trois sœurs','maïs (tuteur), haricot à rames (azote), courge (couvre le sol)'],['Tomate','basilic, œillet d’Inde, capucine, persil'],['Carotte','poireau, oignon, ciboulette (ils se protègent des mouches)'],['Chou','céleri, aneth, capucine (piège à pucerons), sauge'],['Fraisier','ail, épinard, bourrache'],['Pied d’un fruitier','consoude, ciboulette, trèfle, capucine, jonquilles']];
+const PMVIV40='Rhubarbe, artichaut, asperge, oseille, ciboulette, livèche, poireau perpétuel, chou de Daubenton, topinambour, fraisiers, framboisiers, cassissiers, groseilliers, consoude (engrais vert vivace)';
+const PMSPI40=[['En haut, sec et chaud','thym, romarin, sauge, origan, lavande, sarriette'],['Au milieu','ciboulette, persil, coriandre, estragon, basilic (en été)'],['En bas, frais et humide','menthe, mélisse, oseille, cresson, angélique, au bord d’une petite mare']];
+{const _rv40=renderVeg;renderVeg=function(){_rv40();const el=$('#vegBox');if(!el||S.veg.mode!=='perma')return;const P=vegPlan(),Lo=P.perma||{},pm=S.veg.pm;let hd=0;try{const hs=S.shapes.filter(s=>s.kind==='obsPoly'&&s.nat==='bat');if(hs.length&&S.potagers.length)hd=llDist(cen(S.potagers[0].pts),cen(hs.sort((a,b)=>areaLL(b.pts)-areaLL(a.pts))[0].pts))}catch(e){}
+  const card=`<div class="card pm40"><h4>Potager en permaculture</h4><p class="small">On imite la forêt : sol toujours couvert, jamais retourné, cultures associées, vivaces comestibles et eau gardée sur place. Choisissez les structures à intégrer :</p>
+   <div class="chips pm40c">${[['mandala','Jardin mandala','planches rondes en « trou de serrure » autour d’un centre (mare ou spirale)'],['butte','Buttes de culture','buttes sur bois mort (hügelkultur) : réserve d’eau et de nutriments pendant 5 à 10 ans'],['spirale','Spirale aromatique','muret de pierres en colimaçon : du sec en haut à l’humide en bas']].map(([k,l,d])=>`<label class="pm40o"><input type="checkbox" data-vpm="${k}"${pm[k]?' checked':''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')}</div>
+   ${pmSvg40(Lo)}${(Lo.note||[]).map(n=>`<p class="small koo">${esc(n)}</p>`).join('')}<p class="small">Organisation : <b>${esc(P.unit)}</b> · ${nf(P.cult,1)} m² cultivés sur ${nf(P.A,1)} m².${hd?` Le potager est à ${nf(hd)} m de la maison${hd>25?' : en permaculture, on le rapproche de la cuisine (zone 1) pour y passer souvent.':' : bien placé en zone 1, près de la cuisine.'}`:''}</p>
+   <details class="pm40d"><summary>Les 3 éthiques et les 12 principes</summary><p><b>Prendre soin de la Terre, prendre soin des humains, partager équitablement les surplus.</b></p><ol>${PMPRIN40.map(([t,d])=>`<li><b>${t}</b> : ${d}</li>`).join('')}</ol></details>
+   <div class="grid2"><div><h5>Guildes conseillées</h5><ul>${PMGUILD40.map(([t,d])=>`<li><b>${t}</b> : ${d}</li>`).join('')}</ul></div><div>${Lo.sp?`<h5>Spirale aromatique</h5><ul>${PMSPI40.map(([t,d])=>`<li><b>${t}</b> : ${d}</li>`).join('')}</ul>`:''}<h5>Vivaces comestibles à ajouter</h5><p class="small">${PMVIV40}.</p></div></div>
+   <h5>Pratiques</h5><ul class="small"><li><b>Zonage</b> : potager et aromatiques près de la maison (zone 1), verger et poulailler plus loin (zones 2 et 3), haie sauvage en limite (zone 4).</li><li><b>Sol jamais nu</b> : paillage de 10 cm, engrais verts l’hiver ; on ne bêche pas, on aère à la grelinette si besoin.</li><li><b>Lasagnes</b> : carton, matières vertes et brunes en couches, compost en surface : on peut planter tout de suite.</li><li><b>Eau</b> : récupérez l’eau du toit (citerne), une petite mare attire grenouilles et oiseaux qui mangent les limaces.</li><li><b>Auxiliaires</b> : fleurs mellifères, hôtel à insectes, haie fruitière et tas de bois pour les hérissons.</li><li><b>Compost</b> au cœur du potager, et semences reproductibles gardées d’une année sur l’autre.</li></ul></div>`;
+  const first=el.querySelector('.card');if(first)first.insertAdjacentHTML('afterend',card);else el.insertAdjacentHTML('afterbegin',card);
+  const lists=el.querySelectorAll(':scope > ul');const tips=lists[lists.length-1];if(tips)tips.innerHTML=['Démarrez par une seule structure la première année, puis agrandissez ce qui réussit.','Plantez serré et mélangé : pas de rangs d’un seul légume, des fleurs partout.','Arrosez peu mais profondément : le paillage et les buttes gardent l’humidité.'].map(t=>`<li>${esc(t)}</li>`).join('')}}
+$('#vegBox').addEventListener('change',e=>{const k=e.target.dataset.vpm;if(!k)return;S.veg.pm={...S.veg.pm,[k]:e.target.checked?1:0};S.veg.touched=1;renderVeg();try{saveNow(true)}catch(err){}});
+{const _ser40=serialize;serialize=function(){const d=_ser40();try{d.set.vpm=S.veg.pm}catch(e){}return d}}
+{const _rs40=restoreSettings;restoreSettings=function(t){_rs40(t);if(t&&t.vpm)S.veg.pm=Object.assign({mandala:1,butte:1,spirale:1},t.vpm)}}
+
+window.__p40={check40,recap40,pmLayout40,cat40};
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
