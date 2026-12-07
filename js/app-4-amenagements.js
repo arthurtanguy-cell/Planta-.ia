@@ -2648,6 +2648,386 @@ $('#vegBox').addEventListener('change',e=>{const k=e.target.dataset.vpm;if(!k)re
 {const _rs40=restoreSettings;restoreSettings=function(t){_rs40(t);if(t&&t.vpm)S.veg.pm=Object.assign({mandala:1,butte:1,spirale:1},t.vpm)}}
 
 window.__p40={check40,recap40,pmLayout40,cat40};
+/* ================= v41 : adresse d’abord, envies en deux parties, murs de soutènement, végétal lié au fonctionnel,
+   principes du paysage, étapes animées, atelier de dessin avec calques ================= */
+/* --- 1. l’adresse d’abord : le plan ne s’affiche qu’une fois le terrain situé --- */
+const GATEOFF41=(()=>{try{return localStorage.getItem('plantania:gate41')==='off'}catch(e){return false}})();
+S.siteOk=false;
+function gate41(){const on=!GATEOFF41&&!S.siteOk;document.body.classList.toggle('gate41',on);const g=$('#addrGate');if(g)g.hidden=!on;
+  if(!on){try{setTimeout(()=>map.invalidateSize&&map.invalidateSize(),60)}catch(e){}}}
+function gateOpen41(how){S.siteOk=true;gate41();try{saveNow(true)}catch(e){}if(how==='click'){const h=$('#maphint');if(h)h.textContent='Cliquez sur la carte à l’endroit de votre jardin : le point d’étude s’y placera.';try{SITELOCK=false;applySite()}catch(e){}}
+  try{$('#carte').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+{const c=$('#carte .in');if(c){const sh=c.querySelector('.shead');const html=`<div class="card gate41c" id="addrGate" hidden><p class="qk">Pour commencer</p><h3>Où se trouve votre jardin ?</h3>
+  <p class="small">Tapez l’adresse : la carte s’ouvre dessus, avec la parcelle cadastrale, le relief, le sol et le climat de l’endroit.</p>
+  <form class="gate41f" id="gateForm" autocomplete="off"><label for="gateQ" class="vh-sr">Adresse du jardin</label><input id="gateQ" type="search" placeholder="Rue, numéro, commune" autocomplete="off"><button type="submit" class="pri cta">Voir mon terrain</button></form>
+  <div class="gate41o"><button type="button" id="gateGeo">${typeof ico==='function'?ico('create',18):''} Utiliser ma position</button><button type="button" class="linkb" id="gateClick">Pas d’adresse précise ? Placer le point moi-même sur la carte</button></div><p class="small gate41m" id="gateMsg" aria-live="polite"></p></div>`;
+  if(sh)sh.insertAdjacentHTML('afterend',html);else c.insertAdjacentHTML('afterbegin',html)}}
+try{addrSuggest($('#gateQ'),r=>{setSite(r.lat,r.lon,true);gateOpen41('addr')})}catch(e){console.warn(e)}
+$('#gateForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('#gateQ').value.trim();if(q.length<3){$('#gateMsg').textContent='Tapez au moins une rue et une commune.';return}$('#gateMsg').textContent='Recherche de l’adresse…';
+  try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=fr&lat=50.6&lon=4.6`);const j=await r.json();const f=(j.features||[])[0];if(!f)throw 0;const [lo,la]=f.geometry.coordinates;setSite(la,lo,true);gateOpen41('addr')}
+  catch(err){try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q=${encodeURIComponent(q)}`);const j=await r.json();if(!j[0])throw 0;setSite(+j[0].lat,+j[0].lon,true);gateOpen41('addr')}catch(e2){$('#gateMsg').textContent='Adresse introuvable : vérifiez l’orthographe, ou placez le point vous-même sur la carte.'}}});
+$('#gateGeo').addEventListener('click',()=>{if(!navigator.geolocation){$('#gateMsg').textContent='Votre navigateur ne donne pas la position.';return}$('#gateMsg').textContent='Localisation en cours…';
+  navigator.geolocation.getCurrentPosition(p=>{setSite(p.coords.latitude,p.coords.longitude,true);gateOpen41('geo')},()=>{$('#gateMsg').textContent='Position refusée ou introuvable : tapez l’adresse.'},{enableHighAccuracy:true,timeout:15000})});
+$('#gateClick').addEventListener('click',()=>gateOpen41('click'));
+{const _ss41=setSite;setSite=function(lat,lon,fly,keep){const r=_ss41.apply(this,arguments);if(fly===true&&window.__pboot&&!S.siteOk){S.siteOk=true;gate41()}return r}}
+{const _rst41=restoreState;restoreState=function(d){_rst41(d);try{const D=d&&d.draw||{};const any=Object.values(D).some(v=>Array.isArray(v)?v.length:v&&typeof v==='object'&&Object.keys(v).length);S.siteOk=!!(d&&d.set&&d.set.siteOk)||!!(d&&d.site&&any)}catch(e){}gate41()}}
+{const _ser41=serialize;serialize=function(){const d=_ser41();try{d.set.siteOk=!!S.siteOk}catch(e){}return d}}
+{const _np41=newProject;newProject=function(){_np41();S.siteOk=false;gate41()}}
+setTimeout(gate41,0);
+/* --- 2. Mes envies : aménagement végétal / aménagement fonctionnel --- */
+const FONCW41=new Set(['terrasse','allee','piscine','cloture','soutenement']),SERVW41=new Set(['entretien','arrosage','diy','eau']);
+{const _re41=renderEnvies;renderEnvies=function(){_re41();const q=$('#enviesBox .q-want .envo');if(!q||q.dataset.g41)return;q.dataset.g41='1';const bs=[...q.querySelectorAll('[data-eq=want]')];if(!bs.length)return;
+  const G={veg:[],fonc:[],serv:[]};bs.forEach(b=>{const k=b.dataset.ev;(FONCW41.has(k)?G.fonc:SERVW41.has(k)?G.serv:G.veg).push(b)});
+  const mk=(id,t,d,arr)=>{if(!arr.length)return null;const s=document.createElement('div');s.className='wg41';s.innerHTML=`<h5>${t}<small>${d}</small></h5><div class="envo wgo41"></div>`;arr.forEach(b=>s.querySelector('.wgo41').appendChild(b));return s};
+  const parts=[mk('veg','Aménagement végétal','massifs, haies, arbres, potager, mare, prairie…',G.veg),mk('fonc','Aménagement fonctionnel','terrasse, allées, piscine, clôture, murs de soutènement…',G.fonc),mk('serv','Services et conseils','entretien, arrosage, eau de pluie, faire soi-même',G.serv)].filter(Boolean);
+  q.replaceWith(...parts)}}
+try{renderEnvies()}catch(e){}
+
+/* --- 3. murs de soutènement jusqu’à 2 m : types, poussée des terres, stabilité, règles de l’art --- */
+LISTS.push('walls41');EDIT_K.push(['walls41',0]);S.walls41=S.walls41||[];
+WANTS.push(['soutenement','Un mur de soutènement','Retenir une butte, un talus ou une terrasse en hauteur (jusqu’à 2 m)','a_mur']);
+{const o=ENVQ[0].o,i=o.findIndex(x=>x[0]==='piscine');o.splice(i<0?o.length:i+1,0,['soutenement','Un mur de soutènement (jusqu’à 2 m)'])}
+ENVF.push({w:['soutenement'],k:'f_soutH',q:'Quelle hauteur de terre faut-il retenir ?',o:()=>[['50','Jusqu’à 0,5 m'],['100','De 0,5 à 1 m'],['150','De 1 à 1,5 m'],['200','De 1,5 à 2 m']]},
+ {w:['soutenement'],k:'f_soutA',q:'Comment accède-t-on à l’endroit du mur ?',o:()=>[['main','À pied seulement (passage étroit, escalier)'],['mini','Une mini-pelle passe (passage d’au moins 1 m)'],['camion','Un camion peut s’approcher (grue, toupie à béton)']]});
+SHAPE_MODES.a_mur=2;TC.a_mur='#8c6a4a';SHORT.a_mur='Mur de soutènement';HINT.a_mur='Mur de soutènement : cliquez le début du mur, puis chaque changement de direction, puis « Terminer ». Ensuite, indiquez de quel côté se trouve la terre à retenir.';DRAWTXT.a_mur='Cliquez le tracé du mur';TOOLWANT.a_mur='soutenement';
+{const i=TOOLS.findIndex(t=>t[0]==='a_piscine');TOOLS.splice(i<0?TOOLS.length:i+1,0,['a_mur','Mur de soutènement (ligne)','line'])}
+FONC40.a_mur='soutenement';TG38.fonc.push('a_mur');try{LINEK36.add('walls41')}catch(e){}try{KN36.walls41='Mur de soutènement'}catch(e){}
+try{rebuildToolLists()}catch(e){}
+/* sols : angle de frottement φ (°), poids volumique γ (kN/m³) */
+const SOIL41={s:{l:'sableux',phi:32,g:18,mu:0.55},l:{l:'limoneux',phi:28,g:19,mu:0.5},a:{l:'argileux',phi:22,g:19,mu:0.4},r:{l:'remblai graveleux',phi:35,g:19,mu:0.6}};
+const SURCH41={none:[0,'Rien au-dessus (pelouse, massif)'],pieton:[2.5,'Passage à pied, jardin'],terr:[5,'Terrasse, mobilier, petit abri'],car:[10,'Allée carrossable, voiture, parking']};
+const ACC41={main:'À pied seulement',mini:'Mini-pelle (passage ≥ 1 m)',camion:'Camion (grue, toupie)'};
+/* types : H max (m), accès mini, place derrière (× H), poids du mur (kN/m³), aspect, perméable, prix €/m² de face [particulier, pro] */
+const WT41={
+ Lpre:{l:'Éléments en L en béton préfabriqué',H:2,acc:'camion',back:0.6,look:'contemporain',perm:0,cost:[300,550],grav:0,
+  d:'Éléments en L posés côte à côte : rapide, très solide, aspect net. Il faut un camion-grue ou une mini-pelle de levage (éléments de 300 kg à 1,5 t) et de la place derrière pour le talon.',
+  f:'Semelle de propreté en béton maigre (10 à 15 cm) sur 20 cm de gravier compacté, parfaitement de niveau ; talon du L côté terre.',ch:'Aucun chaperon nécessaire ; couvertine possible pour la finition.'},
+ Lcoule:{l:'Mur en L en béton armé coulé sur place',H:2,acc:'mini',back:0.6,look:'contemporain',perm:0,cost:[400,700],grav:0,
+  d:'Voile en béton armé sur une semelle avec talon : pour les formes courbes ou sur mesure. Coffrage, ferraillage et béton (toupie ou bétonnière). Au-delà de 1 m, les armatures sont calculées par un bureau d’études.',
+  f:'Semelle hors gel : fond de fouille à 60–80 cm, béton de propreté, semelle ferraillée de 25 cm ; voile de 20 cm minimum.',ch:'Chaperon débordant de 3 à 5 cm avec goutte d’eau (larmier), ou couvertine en pierre.'},
+ poids:{l:'Mur-poids en blocs béton remplis ou maçonnés',H:1.5,acc:'mini',back:0.3,look:'mineral',perm:0,cost:[250,450],grav:22,
+  d:'Le poids du mur retient la terre : blocs à bancher remplis de béton (ferraillés au-delà de 1 m) ou maçonnerie épaisse, puis parement (enduit, pierre).',
+  f:'Semelle hors gel en béton (60–80 cm de profondeur), plus large que le mur de 15 cm de chaque côté.',ch:'Chaperon en béton ou en pierre, débordant, avec larmier, pour que l’eau ne coule pas sur le parement.'},
+ gabion:{l:'Gabions (paniers de pierres)',H:2,acc:'main',back:0.4,look:'naturel',perm:1,cost:[200,380],grav:16.5,
+  d:'Paniers en acier galvanisé remplis de pierres : drainants, souples (tolèrent de petits tassements), montables sans grosse machine. Au-delà de 1 m, les rangs sont décalés vers la terre (fruit).',
+  f:'Assise de 20 cm de grave compactée, de niveau, légèrement inclinée vers la terre (6°) ; premier rang enterré de 10 à 20 cm.',ch:'Dernier rang rempli de pierres plus fines ou couvert d’une lisse en bois ou en acier.'},
+ pierre:{l:'Mur en pierre sèche',H:1.5,acc:'main',back:0.5,look:'naturel',perm:1,cost:[350,700],grav:20,
+  d:'Pierres posées sans mortier, avec un fruit (inclinaison) de 10 à 20 % : drainant, très durable, refuge pour la faune. Long à monter ; au-delà de 1,5 m, confiez-le à un murailler.',
+  f:'Fouille jusqu’au sol ferme (20 à 40 cm), grosses pierres de fondation posées en boutisse, légèrement inclinées vers la terre.',ch:'Couronnement de grosses pierres posées de chant ou de dalles, bien calées, pour tenir le haut du mur.'},
+ blocs:{l:'Blocs auto-bloquants (à emboîtement)',H:2,acc:'main',back:0.7,look:'mineral',perm:1,cost:[180,350],grav:21,
+  d:'Blocs en béton qui s’emboîtent avec un recul à chaque rang. Sans armature jusqu’à environ 1 m ; au-delà, nappes de géogrilles dans le remblai (longueur ≈ 0,7 × hauteur).',
+  f:'Tranchée de 60 cm de large, 15 à 20 cm de grave compactée, lit de pose de 3 cm parfaitement réglé ; premier rang enterré.',ch:'Couvertines (chaperons) collées avec une colle souple extérieure.'},
+ vegetal:{l:'Bacs béton végétalisables en gradins',H:2,acc:'mini',back:0.6,look:'vegetal',perm:1,cost:[220,400],grav:18,
+  d:'Éléments creux posés en gradins et remplis de terre : le mur devient un massif vertical (plantes retombantes, aromatiques).',
+  f:'Comme les blocs : grave compactée, premier rang de niveau et enterré.',ch:'Le dernier gradin est planté : pas de chaperon.'},
+ rondins:{l:'Rondins ou traverses en bois',H:1,acc:'main',back:0.2,look:'naturel',perm:1,cost:[120,250],grav:0,
+  d:'Rondins jointifs ou madriers entre poteaux : simple et chaleureux pour les petites hauteurs. Bois de classe 4 (chêne, robinier, pin traité) ; jamais de traverses SNCF à la créosote.',
+  f:'Poteaux enterrés d’au moins la même longueur que la hauteur hors sol, sur un lit de gravier pour l’écoulement de l’eau.',ch:'Lisse de recouvrement en bois, en pente pour évacuer l’eau.'},
+ caisson:{l:'Mur caisson en bois (cribwall)',H:2,acc:'main',back:0.7,look:'vegetal',perm:1,cost:[180,350],grav:17,
+  d:'Casiers en bois croisés, remplis de pierres et de terre, plantés au fil des rangs : génie végétal costaud, intègre bien la pente.',
+  f:'Base de grave compactée, premier lit de longrines enterré, inclinaison vers la terre de 10° environ.',ch:'Rang supérieur planté (arbustes, couvre-sols).'},
+ fascine:{l:'Fascines de saule vivant (génie végétal)',H:0.8,acc:'main',back:0.3,look:'vegetal',perm:1,cost:[60,150],grav:0,
+  d:'Fagots de saule tressés derrière des pieux : ils prennent racine et tiennent la pente. Pour des marches de 30 à 60 cm, surtout sur sol frais. Pose en hiver, quand le saule dort.',
+  f:'Pieux de 1 à 1,5 m enfoncés aux deux tiers tous les 60 à 80 cm.',ch:'Pas de chaperon : la végétation couvre la fascine.'},
+ palplanche:{l:'Palplanches (acier, composite ou bois)',H:1.5,acc:'mini',back:0,look:'contemporain',perm:0,cost:[200,450],grav:0,
+  d:'Planches enfoncées dans le sol, sans creuser : idéal en limite de propriété ou en berge de mare. Elles doivent être enfoncées de 1,5 à 2 fois la hauteur hors sol ; en acier, il faut une machine (vibrofonceuse).',
+  f:'Pas de fondation : la fiche (partie enfoncée) tient le mur.',ch:'Profil de couronnement (lisse) vissé sur le haut.'},
+ enroch:{l:'Enrochement (gros blocs de pierre)',H:2,acc:'camion',back:0.5,look:'naturel',perm:1,cost:[180,380],grav:17,
+  d:'Gros blocs posés à la pelle avec une pince : très stable, naturel, planté dans les joints. Il faut un camion et une pelle de 5 t minimum.',
+  f:'Premier rang de gros blocs encastré de 30 à 50 cm, sur géotextile ; fruit d’au moins 1 pour 3.',ch:'Blocs plats en partie haute, joints garnis de terre et plantés.'},
+ talus:{l:'Talus planté (sans mur)',H:2,acc:'main',back:2,look:'vegetal',perm:1,cost:[60,150],grav:0,
+  d:'Si la place le permet, une simple pente de 1 pour 2 (50 %) plantée de couvre-sols et d’arbustes, avec une toile anti-érosion, remplace le mur pour bien moins cher.',
+  f:'Terre compactée par couches, pente régulière, toile en coco ou jute biodégradable.',ch:'Pas de chaperon : la pente est plantée.'}};
+const W41DEF=()=>{const E=S.env||{};return{H:E.f_soutH?(+E.f_soutH)/100:1,type:'auto',acc:E.f_soutA||'mini',q:'pieton',wet:0,space:'ok',look:'auto',side:'L',sol:'auto'}};
+function soil41(o){const k=o.sol&&o.sol!=='auto'?o.sol:(()=>{try{return cond().sol}catch(e){return'l'}})();return SOIL41[k]||SOIL41.l}
+function push41(o){const s=soil41(o),H=Math.min(2,Math.max(0.2,+o.H||1)),Ka=Math.pow(Math.tan((45-s.phi/2)*Math.PI/180),2),q=SURCH41[o.q||'pieton'][0];
+  const Ps=0.5*s.g*H*H*Ka,Pq=q*Ka*H,P=Ps+Pq,M=Ps*H/3+Pq*H/2,Pw=o.wet?0.5*10*H*H:0;return{H,Ka,Ps,Pq,P,M,Pw,s,q}}
+/* mur-poids : largeur de base minimale pour glissement ≥ 1,5 et renversement ≥ 2 (section trapézoïdale, sommet ≥ 0,4 m) */
+function grav41(t,o,pp){const T=WT41[t];if(!T.grav)return null;const H=pp.H,P=pp.P+pp.Pw,M=pp.M+pp.Pw*H/3,mu=pp.s.mu;let best=null;
+  for(let B=0.4;B<=1.6*H+0.6;B+=0.05){const b=Math.max(0.4,Math.min(B,t==='gabion'?B-(H>1?0.5:0):B*0.45));const A=(B+b)/2*H,W=T.grav*A;const xc=(b*b+b*B+B*B)/(3*(B+b))+0;const Mr=W*(B-xc);
+    const Fg=mu*W/P,Fr=Mr/Math.max(0.01,M);if(Fg>=1.5&&Fr>=2){best={B,b,W,Fg,Fr,A};break}}
+  return best}
+function rank41(o){const pp=push41(o),H=pp.H,acc=['main','mini','camion'].indexOf(o.acc||'mini');const out=[];
+  Object.entries(WT41).forEach(([k,T])=>{const why=[],warn=[];let sc=50;if(H>T.H+1e-9)return;const need=['main','mini','camion'].indexOf(T.acc);if(need>acc){if(k==='palplanche'&&H<=1){warn.push('en composite ou en bois, posées à la masse')}else return}
+    if(o.space==='peu'&&T.back>0.5)return;if(o.space==='peu'&&k==='talus')return;if(k==='talus'&&o.space!=='large')return;
+    if(o.wet&&T.perm){sc+=12;why.push('drainant : l’eau passe à travers')}if(o.wet&&!T.perm)warn.push('drainage très soigné obligatoire (sol humide)');
+    if(o.look&&o.look!=='auto'){if(T.look===o.look){sc+=15;why.push('correspond à l’aspect souhaité')}else sc-=5}
+    if(H<=0.6&&['rondins','fascine','pierre','blocs','gabion'].includes(k)){sc+=10;why.push('simple pour une petite hauteur')}
+    if(H>1.2&&['Lpre','Lcoule','gabion','enroch','blocs','caisson'].includes(k)){sc+=10;why.push('adapté aux grandes hauteurs')}
+    if(H>1.2&&['rondins','fascine'].includes(k))return;
+    if(o.q==='car'&&['rondins','fascine','vegetal','talus','caisson'].includes(k))return;if(o.q==='car'&&['Lpre','Lcoule'].includes(k)){sc+=10;why.push('supporte la charge d’un véhicule')}
+    if(acc===0&&['gabion','pierre','blocs','caisson','rondins','fascine'].includes(k)){sc+=8;why.push('faisable sans engin')}
+    sc-=T.cost[0]/40;if(H>0.85*T.H){sc-=15;warn.push('à la limite de sa hauteur possible')}if(o.space==='peu'&&['palplanche','poids','gabion'].includes(k)){sc+=10;why.push('peu de place nécessaire derrière')}
+    out.push({k,T,sc,why,warn})});
+  out.sort((a,b)=>b.sc-a.sc);return{pp,list:out}}
+function dims41(t,o,pp){const H=pp.H,T=WT41[t],g=grav41(t,o,pp);let B=null,b=null,fd=0.3,note=[];
+  if(t==='Lpre'||t==='Lcoule'){B=Math.max(0.5,Math.round((0.55*H+0.1)*20)/20);b=0.2;fd=t==='Lcoule'?0.7:0.35;note.push(`semelle de ${nf(B,2)} m de large, voile de 20 cm`)}
+  else if(g){B=Math.round(g.B*20)/20;b=Math.round(g.b*20)/20;fd=t==='poids'?0.7:t==='pierre'||t==='enroch'?0.35:0.25;note.push(`base de ${nf(B,2)} m, sommet de ${nf(b,2)} m`,`stabilité : glissement × ${nf(g.Fg,1)}, renversement × ${nf(g.Fr,1)}`)}
+  else if(t==='palplanche'){const D=Math.max(1.5*H,0.8);note.push(`fiche (partie enfoncée) d’au moins ${nf(D,1)} m : palplanches de ${nf(H+D,1)} m`);B=0.05;b=0.05;fd=D}
+  else if(t==='rondins'){note.push(`poteaux enterrés d’au moins ${nf(Math.max(0.6,H),1)} m`);B=0.15;b=0.15;fd=Math.max(0.6,H)}
+  else if(t==='fascine'){const n=Math.ceil(H/0.5);note.push(`${n} rang${n>1?'s':''} de fascines de 50 cm maximum, en gradins`);B=0.3;b=0.3;fd=0.6}
+  else if(t==='talus'){B=2*H;b=0;note.push(`pente de 1 pour 2 : ${nf(2*H,1)} m d’emprise horizontale`)}
+  if(t==='blocs'&&H>1)note.push(`géogrilles tous les 2 à 3 rangs, longueur ${nf(Math.max(0.7*H,1),1)} m dans le remblai`);
+  if(t==='gabion'&&H>1)note.push('rangs décalés de 20 à 50 cm vers la terre');return{B,b,fd,note}}
+function qty41(t,o,pp,L){const H=pp.H,D=dims41(t,o,pp),A=L*H,q=[];const gr=L*0.3*H,geo=L*(H+0.6)*1.1;
+  if(t==='Lpre'){q.push(['Éléments en L',`${Math.ceil(L/1)} (1 m de large, ${nf(H,2)} m de haut)`],['Béton maigre',`${nf(L*D.B*0.12,1)} m³`])}
+  if(t==='Lcoule'){const v=L*(0.2*H+D.B*0.25);q.push(['Béton (C25/30)',`${nf(v,1)} m³`],['Acier (ordre de grandeur)',`${Math.round(v*80)} kg`],['Coffrage',`${nf(2*A,0)} m²`])}
+  if(t==='poids'){q.push(['Blocs à bancher (20 cm)',`${Math.ceil(A*10*Math.max(1,(D.B+D.b)/2/0.2))}`],['Béton de remplissage et semelle',`${nf(L*((D.B+D.b)/2*H*0.6+(D.B+0.3)*0.3),1)} m³`])}
+  if(t==='gabion'){const v=L*(D.B+D.b)/2*H;q.push(['Gabions (paniers 1 × 1 × 0,5 m ou équivalent)',`${Math.ceil(v/0.5)}`],['Pierres de remplissage (calibre 80/150)',`${nf(v*1.65,1)} t`])}
+  if(t==='pierre'){const v=L*(D.B+D.b)/2*H;q.push(['Pierres (dont garnissage)',`${nf(v*1.9,1)} t`])}
+  if(t==='blocs'||t==='vegetal'){q.push([t==='blocs'?'Blocs':'Bacs végétalisables',`${Math.ceil(A*(t==='blocs'?10:5))}`]);if(t==='blocs'&&H>1)q.push(['Géogrilles',`${nf(L*Math.max(0.7*H,1)*Math.floor(H/0.45),0)} m²`])}
+  if(t==='rondins'){q.push(['Rondins jointifs Ø 12–15 cm',`${Math.ceil(L/0.14)} de ${nf(H+Math.max(0.6,H),1)} m`])}
+  if(t==='caisson'){q.push(['Longrines et traverses en bois',`${nf(L*H*6,0)} m`],['Remplissage pierres et terre',`${nf(L*0.7*H*H*0.9,1)} m³`])}
+  if(t==='fascine'){const n=Math.ceil(H/0.5);q.push(['Pieux (1,2 à 1,5 m)',`${(Math.ceil(L/0.7)+1)*n}`],['Fagots de saule vivant',`${nf(L*n,0)} m`])}
+  if(t==='palplanche'){q.push(['Palplanches (50 cm de large)',`${Math.ceil(L/0.5)} de ${nf(H+Math.max(1.5*H,0.8),1)} m`])}
+  if(t==='enroch'){const v=L*(D.B+D.b)/2*H;q.push(['Blocs de pierre (300 à 1 500 kg)',`${nf(v*1.7,1)} t`])}
+  if(t==='talus'){q.push(['Toile anti-érosion (coco ou jute)',`${nf(L*Math.hypot(H,2*H)*1.1,0)} m²`],['Plantes couvre-sol et arbustes',`${Math.ceil(L*Math.hypot(H,2*H)*4)}`])}
+  if(!['talus','fascine','palplanche'].includes(t))q.push(['Gravier drainant 20/40 derrière le mur',`${nf(gr,1)} m³`],['Géotextile',`${nf(geo,0)} m²`],['Drain agricole Ø 100 perforé',`${Math.ceil(L+2)} m`]);
+  const c=WT41[t].cost,cost=[Math.round(c[0]*A/10)*10,Math.round(c[1]*A/10)*10];return{q,cost,A}}
+function svg41(t,o,pp){const W=420,Hp=260,sc=Math.min(80,150/pp.H),gx=150,gy=200,H=pp.H*sc,D=dims41(t,o,pp),B=(D.B||0.3)*sc,b=(D.b||0.3)*sc,fd=Math.min(1.2,D.fd||0.3)*sc;let wall='';
+  const back=gx;/* face du mur côté bas à gauche, terre à droite */
+  if(t==='Lpre'||t==='Lcoule')wall=`<path d="M${gx} ${gy-H} h${0.2*sc} v${H+fd-0.25*sc} h${B-0.2*sc} v${0.25*sc} h${-B-0.15*sc} v${-0.25*sc} h${0.15*sc} Z" fill="#B9BCBF" stroke="#6F7C84"/>`;
+  else if(t==='talus')wall=`<path d="M${gx} ${gy} L${gx+2*H} ${gy-H}" stroke="#6FA35B" stroke-width="5"/>`;
+  else if(t==='palplanche'||t==='rondins')wall=`<rect x="${gx}" y="${gy-H}" width="${Math.max(5,0.08*sc)}" height="${H+fd}" fill="${t==='rondins'?'#8C5A3C':'#6F7C84'}"/>`;
+  else if(t==='fascine'){const n=Math.ceil(pp.H/0.5);for(let i=0;i<n;i++){const y=gy-(i+1)*H/n,x=gx+i*0.35*sc;wall+=`<rect x="${x}" y="${y}" width="${0.3*sc}" height="${H/n}" rx="6" fill="#9A7B4F"/><path d="M${x+4} ${y-6} v${H/n+0.6*sc}" stroke="#6E4A33" stroke-width="3"/>`}}
+  else if(t==='gabion'){const n=Math.ceil(pp.H/0.5);for(let i=0;i<n;i++){const w=B-(B-b)*i/Math.max(1,n-1),y=gy-(i+1)*H/n;wall+=`<rect x="${gx+(B-w)}" y="${y}" width="${w}" height="${H/n}" fill="#C9C2B4" stroke="#6F7C84"/>`}}
+  else wall=`<path d="M${gx} ${gy} L${gx+(B-b)} ${gy-H} h${b} L${gx+B} ${gy+fd*0.4} h${-B} Z" fill="${t==='pierre'||t==='enroch'?'#C9B79A':'#C2C4C6'}" stroke="#7d6a52"/>`;
+  const dx41=(t==='Lpre'||t==='Lcoule')?gx+0.2*sc+2:gx+Math.max(B,b)+2;const dr=['talus','fascine','palplanche'].includes(t)?'':`<path d="M${dx41} ${gy-H+6} h${0.3*sc} V${gy-2} h${-0.3*sc}Z" fill="url(#gr41)"/><circle cx="${dx41+0.16*sc}" cy="${gy-8}" r="6" fill="#fff" stroke="#3F6B8A" stroke-width="2"/>`;
+  const Pmax=pp.P,arrow=`<g stroke="#B3402A" fill="#B3402A"><path d="M${W-40} ${gy-H} L${W-40} ${gy} L${W-40-Math.min(70,20+Pmax*3)} ${gy}Z" fill="rgba(179,64,42,.15)"/>${[0.33,0.66,0.95].map(f=>`<path d="M${W-40} ${gy-H+f*H} h${-Math.min(70,20+Pmax*3)*f+6}" stroke-width="2"/><path d="M${W-40-Math.min(70,20+Pmax*3)*f+6} ${gy-H+f*H-4} l-6 4 l6 4Z" stroke="none"/>`).join('')}</g><text x="${W-40}" y="${gy-H-8}" text-anchor="end" font-size="12" fill="#B3402A">poussée ≈ ${nf(pp.P+pp.Pw,1)} kN par mètre</text>`;
+  return `<svg class="s41svg" viewBox="0 0 ${W} ${Hp}" role="img" aria-label="Coupe du mur de soutènement"><defs><pattern id="gr41" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2" fill="#B8B2A3"/><circle cx="7" cy="7" r="1.6" fill="#A39C8C"/></pattern></defs>
+   <rect x="0" y="${gy}" width="${W}" height="${Hp-gy}" fill="#B6905F"/><path d="M${gx} ${gy-H} H${W}" stroke="#6FA35B" stroke-width="5"/><rect x="${gx}" y="${gy-H}" width="${W-gx}" height="${H}" fill="#C9A274"/><path d="M0 ${gy} H${gx}" stroke="#6FA35B" stroke-width="5"/>
+   ${dr}${wall}${arrow}<g font-size="12" fill="#1F2A22"><path d="M${gx-18} ${gy} V${gy-H}" stroke="#1F2A22"/><path d="M${gx-24} ${gy} h12 M${gx-24} ${gy-H} h12" stroke="#1F2A22"/><text x="${gx-28}" y="${gy-H/2+4}" text-anchor="end">${nf(pp.H,2)} m</text>
+   ${D.B&&!['talus','palplanche','rondins','fascine'].includes(t)?`<text x="${gx+B/2}" y="${gy+fd+16>Hp-4?Hp-6:gy+fd+16}" text-anchor="middle">base ${nf(D.B,2)} m</text>`:''}<text x="${W-46}" y="${gy-H+H/2}" text-anchor="end" font-size="11" fill="#5A3A2A">terre retenue</text></g></svg>`}
+const RULES41=[['Drainer, toujours','L’eau est l’ennemie n° 1 d’un mur : 30 cm de gravier 20/40 sur toute la hauteur derrière le mur, séparé de la terre par un géotextile, et un drain perforé Ø 100 au pied, en pente de 1 % vers un exutoire (noue, citerne, puits perdu). Un mur plein reçoit en plus des barbacanes (trous d’évacuation) tous les 2 à 3 m.'],
+ ['Une assise solide','On ne pose jamais un mur sur de la terre végétale : fouille jusqu’au sol ferme, grave compactée par couches, fondation hors gel (60 à 80 cm) pour les murs rigides en béton ou maçonnés.'],
+ ['Un fruit vers la terre','Les murs-poids (pierre sèche, gabions, blocs, enrochement) s’inclinent légèrement vers la terre : 10 à 20 % pour la pierre sèche, 6° pour les gabions.'],
+ ['Remblayer par couches','Le remblai derrière le mur est compacté par couches de 20 à 30 cm, à la plaque vibrante légère près du mur (jamais au rouleau lourd contre le mur).'],
+ ['Protéger le haut','Un chaperon débordant avec larmier (ou un couronnement de pierres) empêche l’eau de s’infiltrer dans le mur et de salir le parement.'],
+ ['Penser aux charges','Une terrasse, un abri ou une voiture près du haut du mur ajoutent de la poussée : gardez au moins la hauteur du mur de distance, ou dimensionnez en conséquence.'],
+ ['Sécurité et règles','Au-delà de 1 m de dénivelé, prévoyez une protection contre les chutes (garde-corps, haie). Faites valider par un bureau d’études tout mur de plus de 1,2 m, ou tout mur qui porte une charge (voiture, construction). Un mur de soutènement ou une modification du relief peut demander un permis : renseignez-vous à la commune. En limite de propriété, l’eau du drain doit rester chez vous.']];
+function wallName41(w,i){return `Mur de soutènement ${i+1}`}
+function card41(w,i){const o=w.opts,R=rank41(o),pp=R.pp,best=R.list[0],t=o.type!=='auto'&&WT41[o.type]?o.type:(best?best.k:'gabion'),T=WT41[t],L=lenLL(w.pts),Dm=dims41(t,o,pp),Q=qty41(t,o,pp,L),diy=['gabion','pierre','blocs','rondins','fascine','caisson','talus','vegetal'].includes(t);
+  const sel=(f,opts,cur)=>`<select data-w41="${w.id}" data-f="${f}">${opts.map(([v,l])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  return `<div class="card s41" data-wid="${w.id}"><h4>${esc(wallName41(w,i))} · ${nf(L,1)} m de long</h4>
+   <div class="s41g"><label>Hauteur de terre à retenir ${sel('H',[0.3,0.5,0.75,1,1.25,1.5,1.75,2].map(h=>[h,nf(h,2)+' m']),o.H)}</label>
+    <label>Accès au chantier ${sel('acc',Object.entries(ACC41),o.acc)}</label>
+    <label>Au-dessus du mur ${sel('q',Object.entries(SURCH41).map(([k,v])=>[k,v[1]]),o.q)}</label>
+    <label>Sol ${sel('sol',[['auto',`Auto (${soil41({sol:'auto'}).l})`],...Object.entries(SOIL41).map(([k,v])=>[k,v.l[0].toUpperCase()+v.l.slice(1)])],o.sol||'auto')}</label>
+    <label>Place derrière le mur ${sel('space',[['ok','Normale (on peut creuser)'],['peu','Très peu (limite, bâtiment)'],['large','Beaucoup (un talus est possible)']],o.space)}</label>
+    <label>Aspect souhaité ${sel('look',[['auto','Peu importe'],['naturel','Naturel (pierre, bois)'],['mineral','Minéral'],['contemporain','Contemporain (béton, acier)'],['vegetal','Végétalisé']],o.look)}</label>
+    <label class="chk"><input type="checkbox" data-w41="${w.id}" data-f="wet"${o.wet?' checked':''}> Sol souvent humide ou source</label>
+    <label>Côté de la terre ${sel('side',[['L','À gauche du tracé'],['R','À droite du tracé']],o.side||'L')}</label></div>
+   <p class="s41p"><b>Poussée des terres</b> (méthode de Rankine) : sol ${pp.s.l}, φ = ${pp.s.phi}°, γ = ${pp.s.g} kN/m³, coefficient de poussée Ka = ${nf(pp.Ka,2)} ; poussée de la terre ${nf(pp.Ps,1)} kN/m${pp.q?` + charge ${nf(pp.Pq,1)} kN/m`:''} = <b>${nf(pp.P,1)} kN par mètre de mur</b>, appliquée vers le tiers inférieur.${o.wet?` Si l’eau ne s’évacue pas, elle ajoute ${nf(pp.Pw,1)} kN/m : le drainage est vital.`:''}</p>
+   <h5>Nos propositions pour ${nf(pp.H,2)} m de haut, accès « ${esc(ACC41[o.acc]||'')} »</h5>
+   <ol class="s41r">${R.list.slice(0,4).map((x,j)=>`<li class="${x.k===t?'on':''}"><button type="button" data-w41="${w.id}" data-pick41="${x.k}" aria-pressed="${x.k===t}"><b>${esc(x.T.l)}</b><small>${esc([...x.why,...x.warn].join(' · ')||x.T.d.split(/[:.] /)[0])}</small><span>${x.T.cost[0]}–${x.T.cost[1]} €/m²</span></button></li>`).join('')}</ol>${R.list.length?'':'<p class="koo">Aucune solution ne convient avec ces contraintes : élargissez l’accès ou faites appel à un bureau d’études.</p>'}
+   <div class="s41d"><div>${svg41(t,o,pp)}</div><div><h5>${esc(T.l)}</h5><p class="small">${esc(T.d)}</p><ul class="small"><li><b>Dimensions</b> : ${esc(Dm.note.join(' ; ')||'selon le fabricant')}</li><li><b>Assise</b> : ${esc(T.f)}</li><li><b>Haut du mur</b> : ${esc(T.ch)}</li>${['talus','fascine','palplanche'].includes(t)?'':'<li><b>Drainage</b> : gravier 20/40 sur 30 cm, géotextile, drain Ø 100 au pied vers un exutoire.</li>'}</ul></div></div>
+   <h5>Quantités pour ${nf(L,1)} m (${nf(Q.A,1)} m² de face)</h5><ul class="small s41q">${Q.q.map(([a,b])=>`<li>${esc(a)} : <b>${esc(b)}</b></li>`).join('')}</ul>
+   <p class="small">Budget indicatif posé par un professionnel : <b>${Q.cost[0].toLocaleString('fr-BE')} – ${Q.cost[1].toLocaleString('fr-BE')} €</b>${diy?` ; en le faisant vous-même, comptez environ 40 à 50 % de ce montant (fournitures et location)`:''}. Ordre de grandeur 2026, à confirmer par devis.</p>
+   ${pp.H>1.2||o.q==='car'?'<p class="koo">Hauteur ou charge importante : faites valider le dimensionnement par un bureau d’études avant les travaux.</p>':''}${pp.H>1?'<p class="small">Plus de 1 m de dénivelé : prévoyez un garde-corps ou une haie en haut du mur.</p>':''}</div>`}
+function sout41Html(){const W=S.walls41||[];if(!W.length&&!S.want.has('soutenement'))return'';
+  return `<div class="card s41w" id="sout41"><h4>Murs de soutènement</h4><p class="small">Jusqu’à 2 m de hauteur. Dessinez le mur sur la carte (outil « Mur de soutènement »), indiquez la hauteur et l’accès : le site calcule la poussée des terres et propose le type de mur adapté, avec les règles de réalisation.</p>
+   ${W.length?W.map(card41).join(''):`<button type="button" class="pri" data-w41draw="1">Dessiner un mur sur la carte</button>`}
+   <details class="s41rules"><summary>Les règles de l’art d’un mur de soutènement</summary><ul>${RULES41.map(([t,d])=>`<li><b>${t}</b> : ${d}</li>`).join('')}</ul></details></div>`}
+{const _rf41=renderFonc;renderFonc=function(){_rf41();const b=$('#foncBox');if(!b)return;const o=b.querySelector('#sout41');if(o)o.remove();const h=sout41Html();if(h)b.insertAdjacentHTML('beforeend',h)}}
+$('#foncBox').addEventListener('change',e=>{const el=e.target.closest('[data-w41]');if(!el||el.dataset.pick41)return;const w=(S.walls41||[]).find(x=>String(x.id)===el.dataset.w41);if(!w)return;const f=el.dataset.f;
+  w.opts[f]=el.type==='checkbox'?(el.checked?1:0):(f==='H'?+el.value:el.value);if(f!=='type')w.opts.type=w.opts.type||'auto';itemsChanged(false);renderFonc();saveNow(true)});
+$('#foncBox').addEventListener('click',e=>{const p=e.target.closest('[data-pick41]');if(p){const w=(S.walls41||[]).find(x=>String(x.id)===p.dataset.w41);if(w){w.opts.type=p.dataset.pick41;renderFonc();saveNow(true)}return}
+  if(e.target.closest('[data-w41draw]')){try{wizGo&&WZ.on&&wizGo(1)}catch(err){}setTimeout(()=>{try{setPhase('create')}catch(err){}setMode('a_mur')},120)}});
+{const _fs41=finishShape;finishShape=function(){if(S.mode!=='a_mur')return _fs41();if(S.drawPts.length<2){$('#maphint').textContent='Il faut au moins 2 points.';return}pushUndo();
+  const id=++itemId,w={id,pts:S.drawPts.slice(),opts:W41DEF()};S.walls41.push(w);S.drawPts=[];S.drawFlags=[];try{rubber.clearLayers()}catch(e){}setMode('site');itemsChanged(false);renderFonc();
+  toast(`Mur de soutènement ajouté : ${nf(lenLL(w.pts),1)} m. Hauteur, accès et type de mur dans l’onglet « Terrasse, allées, piscine ».`);try{wizApply()}catch(e){}}}
+{const _di41=drawItems;drawItems=function(){_di41();(S.walls41||[]).forEach((w,i)=>{try{const l=hook(L.polyline(w.pts,{color:'#6E4A33',weight:6,opacity:.95}),'walls41',w.id);l.addTo(itemsLayer);
+  const mp=mPer(w.pts[0][0]),sd=(w.opts.side||'L')==='L'?1:-1;for(let j=0;j<w.pts.length-1;j++){const a=w.pts[j],b=w.pts[j+1],dx=(b[1]-a[1])*mp,dy=(b[0]-a[0])*111320,Lg=Math.hypot(dx,dy)||1,nx=-dy/Lg*sd,ny=dx/Lg*sd;const n=Math.max(1,Math.floor(Lg/1.2));
+   for(let k=0;k<=n;k++){const f=k/n,p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];L.polyline([p,[p[0]+ny*0.6/111320,p[1]+nx*0.6/mp]],{color:'#6E4A33',weight:2,interactive:false}).addTo(itemsLayer)}}}catch(e){}})}}
+{const _ril41=renderItemsList;renderItemsList=function(){_ril41();const u=document.querySelector('#itemsList [data-ul40="fonc"]');if(!u)return;(S.walls41||[]).forEach((w,i)=>{u.insertAdjacentHTML('beforeend',`<li><span class="sw line" style="background:#6E4A33"></span><span class="itlink" data-k="walls41" data-i="${w.id}" role="button" tabindex="0">${esc(wallName41(w,i))} · ${nf(lenLL(w.pts),1)} m · ${nf(w.opts.H,2)} m de haut</span><button type="button" data-del="walls41" data-id="${w.id}">Supprimer</button></li>`)});
+  const c=u.closest('.ilc40');if(c&&(S.walls41||[]).length){const e=c.querySelector('.ile40');if(e)e.remove();const s=c.querySelector('h5 span');if(s)s.textContent=u.querySelectorAll('.itlink').length}}}
+{const _oe41=openEditor;openEditor=function(k,id){if(k!=='walls41')return _oe41.apply(this,arguments);try{if(WZ.on&&WZ.step!==4)wizGo(4)}catch(e){}setTimeout(()=>{try{applyTabs([...new Set([...curTabs(),'fonct'])])}catch(e){}renderFonc();const c=document.querySelector(`#sout41 [data-wid="${id}"]`);if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('flash41');setTimeout(()=>c.classList.remove('flash41'),1600)}},150)}}
+{const _ss41b=stepSecs;stepSecs=function(n){const s=_ss41b(n);if(n===4&&((S.walls41||[]).length||S.want.has('soutenement'))&&!s.includes('fonct')){const i=s.indexOf('machines');i>=0?s.splice(i,0,'fonct'):s.push('fonct')}return s}}
+try{WST40.soutenement=[()=>(S.walls41||[]).length?`${S.walls41.length} mur(s), ${nf(S.walls41.reduce((a,w)=>a+lenLL(w.pts),0),1)} m`:'','a_mur','fonct']}catch(e){}
+{const _bl41=budgetLines;budgetLines=function(){const L_=_bl41();const W=S.walls41||[];if(!W.length)return L_;let lo=0,hi=0,dl=0,dh=0,A=0;
+  W.forEach(w=>{const o=w.opts,R=rank41(o),t=o.type!=='auto'&&WT41[o.type]?o.type:(R.list[0]?R.list[0].k:'gabion'),Q=qty41(t,o,R.pp,lenLL(w.pts));lo+=Q.cost[0];hi+=Q.cost[1];A+=Q.A;const diy=['gabion','pierre','blocs','rondins','fascine','caisson','talus','vegetal'].includes(t);dl+=diy?Q.cost[0]*0.45:Q.cost[0];dh+=diy?Q.cost[1]*0.5:Q.cost[1]});
+  const h=A*3;L_.push({k:'sout41',t:'Murs de soutènement',sup:[0,0],vat:21,qtxt:`${W.length} mur(s), ${nf(A,1)} m² de face`,rent:[0,0],hDiy:h,hPro:h/1.8,fix:{diy:[dl,dh],pro:[lo,hi],lab:[lo*0.5,hi*0.5]}});return L_}}
+
+/* --- 4. propositions végétales qui accompagnent le fonctionnel (terrasse, piscine, allée, mur) --- */
+function edges41(P){const out=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];out.push([a,b])}return out}
+function strip41(a,b,P,gap,dep){const mp=mPer(a[0]),dx=(b[1]-a[1])*mp,dy=(b[0]-a[0])*111320,Lg=Math.hypot(dx,dy)||1;let nx=-dy/Lg,ny=dx/Lg;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  if(P&&P.length>2&&inPolyLL([m[0]+ny*0.2/111320,m[1]+nx*0.2/mp],P)){nx=-nx;ny=-ny}const o=(p,d)=>[p[0]+ny*d/111320,p[1]+nx*d/mp];const cut=Math.min(0.15,0.05*Lg);
+  const a2=[a[0]+(b[0]-a[0])*cut,a[1]+(b[1]-a[1])*cut],b2=[b[0]+(a[0]-b[0])*cut,b[1]+(a[1]-b[1])*cut];return{pts:[o(a2,gap),o(b2,gap),o(b2,gap+dep),o(a2,gap+dep)],len:Lg*(1-2*cut),n:[nx,ny]}}
+function nearBld41(p){return S.shapes.some(s=>s.kind==='obsPoly'&&s.nat!=='arbu'&&s.nat!=='viv'&&distPtPoly(p,s.pts)<1.2)}
+{const _pl41=proposeLayout;proposeLayout=function(){const R=_pl41();try{if(!R||!R.props)return R;const prevDrop=R.drop40||[];const W=S.want,wanted=k=>W.has(k);
+  const F=[...(S.amen||[]).map(a=>({kind:a.kind,pts:a.pts})),...R.props.filter(p=>/^a_(terrasse|piscine|allee)$/.test(p.k)).map(p=>({kind:p.k.slice(2),pts:p.pts,prop:1})),...(S.walls41||[]).map(w=>({kind:'mur',pts:w.pts,side:w.opts.side}))];
+  if(!F.length)return R;const add=[];const hasBed=!!S.bed||R.props.some(p=>p.k==='bed');
+  const order=['terrasse','piscine','mur','allee'];F.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind));
+  /* un massif qui accompagne l’aménagement le plus vécu (terrasse d’abord) */
+  if(!S.bed){for(const f of F){let best=null;
+    if(f.kind==='mur'){const a=f.pts[0],b=f.pts[f.pts.length-1];const s=strip41(a,b,null,0.3,1);if((f.side||'L')==='R'){s.pts=strip41(b,a,null,0.3,1).pts}best={s,why:'en haut du mur : plantes retombantes qui adoucissent le mur et retiennent la terre'}}
+    else{const E=edges41(f.pts).map(([a,b])=>({a,b,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]})).filter(e=>!nearBld41(e.m));const gap=f.kind==='piscine'?1.2:f.kind==='allee'?0:0.1,dep=f.kind==='allee'?0.8:f.kind==='piscine'?1.2:1.5;
+     E.forEach(e=>{const s=strip41(e.a,e.b,f.pts,gap,dep);if(s.len>=2&&(!best||s.len>best.s.len))best={s,why:f.kind==='terrasse'?'il habille la terrasse et crée un seuil entre l’espace de vie et le jardin':f.kind==='piscine'?'à 1,2 m du bassin (plage libre) : graminées et vivaces qui perdent peu de feuilles, sans épines ni baies':'bordure qui guide le pas le long de l’allée'}})}
+    if(best){const P=best.s.pts,lab=f.kind==='terrasse'?'Massif le long de la terrasse':f.kind==='piscine'?'Massif près de la piscine':f.kind==='mur'?'Massif en haut du mur de soutènement':'Massif en bordure d’allée';
+      const i=R.props.findIndex(p=>p.k==='bed');const pr={k:'bed',w:'massif',lab:lab+(wanted('massif')?'':' (suggestion)'),pts:P,why:`${nf(areaLL(P))} m² ; ${best.why}`,off:!wanted('massif'),link41:f.kind};if(i>=0)R.props.splice(i,1,pr);else add.push(pr);break}}}
+  /* piscine : haie brise-vue du côté opposé à la maison */
+  F.filter(f=>f.kind==='piscine').forEach(f=>{const E=edges41(f.pts).map(([a,b])=>({a,b,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}));let far=null,fd=-1;const hs=S.shapes.filter(s=>s.kind==='obsPoly'&&s.nat==='bat');
+    E.forEach(e=>{const d=hs.length?Math.min(...hs.map(h=>distPtPoly(e.m,h.pts))):0;const l=llDist(e.a,e.b);if(l>=2&&d>fd){fd=d;far=e}});if(!far)return;const s=strip41(far.a,far.b,f.pts,2.2,0);
+    add.push({k:'hedge',w:'haie',lab:'Haie brise-vue derrière la piscine'+(wanted('haie')?'':' (suggestion)'),pts:[s.pts[0],s.pts[1]],why:'persistante et taillée, à 2 m du bord : intimité et abri du vent, sans feuilles dans l’eau',off:!wanted('haie')})});
+  /* terrasse : un arbre d’ombrage au sud-ouest, pour l’après-midi */
+  if(!S.trees.length&&!R.props.some(p=>p.k==='tree')){const t=F.find(f=>f.kind==='terrasse');if(t){const c=cen(t.pts),mp=mPer(c[0]);let r=0;t.pts.forEach(p=>{r=Math.max(r,llDist(c,p))});const d=r+3.5,p=[c[0]-0.7*d/111320,c[1]-0.7*d/mp];
+    add.push({k:'tree',w:'arbre',lab:'Arbre d’ombrage pour la terrasse'+(wanted('arbre')?'':' (suggestion)'),pts:[p],why:'au sud-ouest, il ombrage la terrasse l’après-midi en été ; caduc, il laisse passer le soleil en hiver',off:!wanted('arbre')})}}
+  if(add.length){R.props.push(...add);check40(R);R.drop40=prevDrop.concat(R.drop40||[])}}catch(e){console.warn(e)}return R}}
+{const _rp41=renderProps;renderProps=function(){_rp41();const box=$('#propBox');if(!box||!PROP19||box.hidden)return;if(PROP19.props.some(p=>/\(suggestion\)/.test(p.lab))&&!box.querySelector('.prop41'))box.insertAdjacentHTML('beforeend','<p class="small prop41">Les « suggestions » accompagnent votre terrasse, votre piscine ou vos allées mais ne font pas partie de vos envies : cochez-les si elles vous plaisent.</p>')}}
+
+/* --- 5. principes de l’architecture du paysage : bibliothèque et regard du paysagiste sur le projet --- */
+const PAY41=[
+ ['Composition','Unité','Un jardin réussi se lit comme un tout : peu de matériaux (2 ou 3), une palette de couleurs, des formes qui se répondent.'],
+ ['Composition','Rythme et répétition','Répéter 3 à 5 plantes clés en groupes impairs (3, 5, 7) crée un rythme et évite l’effet « catalogue ».'],
+ ['Composition','Équilibre','Équilibrer les masses de part et d’autre d’un axe, en symétrie (formel) ou en asymétrie (naturel).'],
+ ['Composition','Proportion et échelle','Les éléments sont à l’échelle de la maison et des personnes : terrasse de 2,5 m² par personne, massif aussi profond que la hauteur de ses plus grandes plantes, arbre en rapport avec la façade.'],
+ ['Composition','Contraste','Opposer les textures (feuillage fin / large), les formes (boules / verticales) et les valeurs (clair / sombre) pour animer sans surcharger.'],
+ ['Composition','Hiérarchie et point focal','Un point d’appel (arbre isolé, bassin, sculpture, banc) attire le regard et structure la vue depuis la maison.'],
+ ['Composition','Simplicité','Moins mais mieux : des grandes masses simples plutôt que de nombreux petits éléments.'],
+ ['Espace','Pleins et vides','Alterner masses plantées (pleins) et espaces ouverts (vides : pelouse, prairie, terrasse) ; viser environ un tiers à la moitié de surfaces plantées.'],
+ ['Espace','Ouverture et fermeture','Fermer les vues indésirables (vis-à-vis), cadrer les belles vues, garder des respirations.'],
+ ['Espace','Seuils et transitions','Marquer le passage entre espaces : un massif autour de la terrasse, une arche, un changement de sol.'],
+ ['Espace','Axes et perspectives','Prolonger les axes de la maison (portes, fenêtres) dans le jardin ; placer un point focal au bout d’un axe.'],
+ ['Espace','Emprunt de paysage','Intégrer la vue lointaine (arbres voisins, campagne) en laissant des ouvertures dans les haies.'],
+ ['Usages','Zonage','Organiser par usages : accueil, vie (terrasse), jeux, potager, service (compost, abri), espaces sauvages en fond de jardin.'],
+ ['Usages','Circulations','Allées de 0,9 m pour une personne, 1,2 m pour deux, 1,5 m pour un fauteuil ; relier la maison aux lieux utilisés souvent.'],
+ ['Usages','Ergonomie','Marches confortables : 2 hauteurs + 1 giron ≈ 63 cm (formule de Blondel) ; pentes d’allée inférieures à 5 % si possible.'],
+ ['Usages','Intimité et confort','Abriter la terrasse du vent et des regards, garder du soleil et de l’ombre selon l’heure.'],
+ ['Vivant','La bonne plante au bon endroit','Choisir selon le sol, l’exposition et le climat plutôt que corriger le lieu : moins d’entretien, moins d’eau.'],
+ ['Vivant','Strates','Arbres, arbustes, vivaces et couvre-sols superposés : plus de vie, sol couvert, effet naturel.'],
+ ['Vivant','Quatre saisons','Floraisons étalées, feuillages d’automne, écorces, graminées et persistants pour l’hiver.'],
+ ['Vivant','Biodiversité','Plantes indigènes et mellifères, haie champêtre, point d’eau, tas de bois : le jardin devient un refuge.'],
+ ['Vivant','L’eau à la parcelle','Infiltrer et garder l’eau de pluie sur place : noue, jardin de pluie, citerne, revêtements perméables.'],
+ ['Vivant','Sol vivant','Ne pas laisser le sol nu : paillage, couvre-sols, compost ; éviter de tasser et de retourner.'],
+ ['Contexte','Esprit du lieu','Partir de ce qui existe : relief, arbres, murs anciens, architecture de la maison, matériaux de la région.'],
+ ['Contexte','Durabilité','Matériaux locaux et durables, entretien prévu dès la conception, croissance des plantes anticipée (taille adulte).']];
+function look41(){const R=[];const has=(k)=>S.want.has(k);let A=0;try{const D=propDomain();if(D)A=areaLL(D)}catch(e){}
+  const bld=S.shapes.filter(s=>s.kind==='obsPoly'&&s.nat==='bat');const amen=S.amen||[],terr=amen.filter(a=>a.kind==='terrasse'),all=amen.filter(a=>a.kind==='allee');
+  const pl=(S.bed&&S.bed.ll?areaLL(S.bed.ll):0)+S.potagers.reduce((a,p)=>a+areaLL(p.pts),0)+S.orchards.reduce((a,p)=>a+areaLL(p.pts),0)+(S.zones||[]).reduce((a,z)=>a+areaLL(z.pts),0)+S.hedges.reduce((a,h)=>a+lenLL(h.pts)*(h.w||1.2),0)+S.trees.length*12+S.shapes.filter(s=>s.kind==='obsPoly'&&(s.nat==='arbu'||s.nat==='viv')).reduce((a,s)=>a+areaLL(s.pts),0);
+  const free=A?Math.max(1,A-bld.reduce((a,b)=>a+areaLL(b.pts),0)):0;
+  if(terr.length){const t=terr[0],d=bld.length?Math.min(...bld.map(b=>distPtPoly(cen(t.pts),b.pts))):99,a=areaLL(t.pts);R.push([d<4?'ok':'warn','Zonage','Espace de vie',d<4?`la terrasse prolonge la maison (${nf(a)} m²)`:`la terrasse est à ${nf(d)} m de la maison : prévoyez une allée confortable pour y aller, ou rapprochez-la`]);
+    R.push([a>=12?'ok':'warn','Proportion et échelle','Taille de la terrasse',a>=12?`${nf(a)} m² : une table de 4 à 6 personnes et ses chaises tiennent à l’aise (≈ 2,5 m² par personne)`:`${nf(a)} m² : juste pour 2 personnes ; comptez 12 m² pour une table de 4`]);
+    try{const h=amSun(cen(t.pts));if(isFinite(h)&&h>=0&&h<=16)R.push([h>=5?'ok':'info','Intimité et confort','Soleil sur la terrasse',h>=5?`≈ ${nf(h,1)} h de soleil par jour en saison : pensez à un coin d’ombre (arbre, pergola, voile)`:`≈ ${nf(h,1)} h de soleil : terrasse fraîche, idéale en été ; un second coin au soleil peut servir au printemps`])}catch(e){}}
+  else if(has('terrasse'))R.push(['warn','Zonage','Espace de vie','la terrasse souhaitée n’est pas encore placée : idéalement contre la façade la plus ensoleillée, en prolongement du séjour']);
+  all.forEach((a,i)=>{const P=a.pts;let Lg=0;P.forEach(p=>P.forEach(q=>{Lg=Math.max(Lg,llDist(p,q))}));const w=areaLL(P)/Math.max(1,Lg);R.push([w>=1.1?'ok':w>=0.85?'info':'warn','Circulations',`Largeur de l’allée ${i+1}`,`≈ ${nf(w,1)} m : ${w>=1.1?'deux personnes s’y croisent':w>=0.85?'confortable pour une personne ; 1,2 m pour marcher à deux':'trop étroite : 0,9 m minimum pour une personne'}`])});
+  if(free){const r=pl/free;R.push([r>=0.25&&r<=0.7?'ok':'info','Pleins et vides','Équilibre planté / ouvert',`≈ ${Math.round(r*100)} % du terrain libre est planté. ${r<0.25?'Le jardin manque de masses végétales : ajoutez un massif, une haie ou des arbres pour structurer l’espace.':r>0.7?'Peu d’espaces ouverts : gardez une pelouse, une prairie ou une terrasse pour respirer.':'Bon équilibre entre masses plantées et espaces ouverts.'}`])}
+  const st=[S.trees.length||S.obs.some(o=>o.type!=='bat')?1:0,S.hedges.length||S.shapes.some(s=>s.nat==='arbu')?1:0,S.bed?1:0,S.lawns.length||(S.zones||[]).length?1:0].reduce((a,b)=>a+b,0);
+  R.push([st>=3?'ok':'info','Strates','Étages de végétation',st>=3?'arbres, arbustes et vivaces sont présents : un jardin riche et vivant':'ajoutez un étage manquant (un arbre, une haie ou des couvre-sols) pour un effet plus naturel et plus de biodiversité']);
+  try{const rows=((typeof lastCompo!=='undefined'&&lastCompo)||{}).rows||[];if(rows.length&&S.bed){const a=areaLL(S.bed.ll),n=new Set(rows.map(r=>r.p.n)).size,ideal=Math.round(Math.min(15,5+a/5));R.push([n<=ideal*1.4?'ok':'warn','Rythme et répétition','Nombre d’espèces du massif',n<=ideal*1.4?`${n} espèces pour ${nf(a)} m² : assez répétées pour un ensemble lisible`:`${n} espèces pour ${nf(a)} m² : c’est beaucoup ; gardez 3 à 5 plantes clés répétées en groupes impairs (environ ${ideal} espèces)`]);
+    const M=new Set();rows.forEach(r=>{const f=r.p.f;if(f&&f.length===2){for(let m=f[0];m!==((f[1])%12)+1;m=m%12+1){M.add(m);if(M.size>12)break}}});R.push([M.size>=7?'ok':'info','Quatre saisons','Floraisons',`fleurs ${M.size} mois sur 12${M.size<7?' : ajoutez des floraisons de printemps (bulbes) ou d’automne (asters, graminées)':''}`])}}catch(e){}
+  const foc=S.trees.length||S.ponds.length||S.obs.some(o=>o.type!=='bat'&&(o.h||0)>=6);R.push([foc?'ok':'info','Hiérarchie et point focal','Point d’appel',foc?'un arbre ou un point d’eau attire le regard : placez-le dans l’axe d’une fenêtre ou de la terrasse':'aucun point d’appel : un arbre isolé, un bassin ou un banc au bout d’une perspective structurerait la vue']);
+  try{const D=propDomain();if(D){let per=0,cov=0;D.forEach((p,i)=>{const q=D[(i+1)%D.length],l=llDist(p,q),n=Math.max(1,Math.round(l/2));for(let k=0;k<n;k++){const m=[p[0]+(q[0]-p[0])*(k+.5)/n,p[1]+(q[1]-p[1])*(k+.5)/n];per++;const near=S.hedges.some(h=>h.pts.some((x,j)=>j&&distPtPoly(m,[h.pts[j-1],x,h.pts[j-1]])<2))||(S.fences||[]).some(h=>h.pts.some((x,j)=>j&&distPtPoly(m,[h.pts[j-1],x,h.pts[j-1]])<2))||S.shapes.some(s=>(s.kind==='obsLine'||s.nat==='bat')&&distPtPoly(m,s.pts.length>2?s.pts:[s.pts[0],s.pts[1],s.pts[0]])<2);if(near)cov++}});const r=cov/per;
+    R.push([r>=0.5?'ok':r>=0.25?'info':'warn','Ouverture et fermeture','Limites du terrain',`≈ ${Math.round(r*100)} % des limites sont fermées (haie, clôture, mur, bâtiment). ${r<0.5?'Pour l’intimité, une haie champêtre ou une clôture plantée sur les côtés exposés aux regards.':'Gardez une ouverture vers une belle vue si elle existe (emprunt de paysage).'}`])}}catch(e){}
+  const imp=terr.reduce((a,t)=>a+areaLL(t.pts),0)+all.reduce((a,t)=>a+areaLL(t.pts),0)+bld.reduce((a,b)=>a+areaLL(b.pts),0),inf=(S.zones||[]).some(z=>z.kind==='pluie'||z.kind==='noue')||S.ponds.length||has('eau');
+  if(imp>20)R.push([inf?'ok':'warn','L’eau à la parcelle','Eau de pluie',inf?`${nf(imp)} m² de toits et revêtements ; l’eau est gardée sur place (noue, jardin de pluie, mare ou citerne)`:`${nf(imp)} m² de toits et revêtements imperméables : prévoyez une citerne, une noue ou un jardin de pluie`]);
+  const bio=[S.hedges.some(h=>h.type!=='thuya'),S.ponds.length>0,(S.zones||[]).length>0,S.lawns.some(l=>/prair/i.test(l.type||''))].filter(Boolean).length;R.push([bio>=2?'ok':'info','Biodiversité','Refuges pour la faune',bio>=2?'haie, eau ou prairie : votre jardin accueille oiseaux, insectes et hérissons':'une haie champêtre, une mare ou un coin de prairie fleurie feraient du jardin un refuge']);
+  S.trees.forEach((t,i)=>{try{const d=bld.length?Math.min(...bld.map(b=>distPtPoly(t.pts[0],b.pts))):99;if(d<5)R.push(['warn','Proportion et échelle',`Arbre ${i+1}`,`à ${nf(d,1)} m d’un bâtiment : à l’âge adulte, sa couronne touchera la façade ; préférez un petit arbre ou éloignez-le`])}catch(e){}});
+  (S.walls41||[]).forEach((w,i)=>{if(w.opts.H>1)R.push(['info','Ergonomie',`Mur de soutènement ${i+1}`,`${nf(w.opts.H,2)} m de dénivelé : garde-corps ou haie en haut, et un escalier (2 hauteurs + 1 giron ≈ 63 cm) pour relier les deux niveaux`])});
+  return R}
+function look41Html(){const R=look41();if(!R.length)return'';const n={ok:0,warn:0,info:0};R.forEach(r=>n[r[0]]++);
+  return `<div class="card look41" id="look41"><h3>Le regard du paysagiste</h3><p class="small">Votre projet relu avec les principes de l’architecture du paysage : ${n.ok} point${n.ok>1?'s':''} solide${n.ok>1?'s':''}${n.warn?`, ${n.warn} à revoir`:''}${n.info?`, ${n.info} idée${n.info>1?'s':''}`:''}.</p>
+   <ul class="r40c">${R.map(([s,pr,t,d])=>`<li class="${s==='ok'?'ok':s==='warn'?'warn':'todo'}"><span class="r40i" aria-hidden="true">${s==='ok'?'✓':s==='warn'?'!':'i'}</span><span class="r40t"><b>${esc(t)}</b><small>${esc(d)}</small><em class="pr41">${esc(pr)}</em></span></li>`).join('')}</ul>
+   <details class="pay41"><summary>Les principes de l’architecture du paysage utilisés par le site</summary>${[...new Set(PAY41.map(p=>p[0]))].map(c=>`<h5>${c}</h5><ul>${PAY41.filter(p=>p[0]===c).map(p=>`<li><b>${p[1]}</b> : ${p[2]}</li>`).join('')}</ul>`).join('')}</details></div>`}
+{const _r41=recap40;recap40=function(){_r41();const el=$('#recap40w');if(!el||el.hidden)return;try{el.insertAdjacentHTML('beforeend',look41Html())}catch(e){console.warn(e)}}}
+function lookPro41(){if(WZ.on)return;const b=document.querySelector('#synthese .in');if(!b)return;const o=b.querySelector('#look41');if(o)o.remove();if(!projStarted())return;try{b.insertAdjacentHTML('beforeend',look41Html())}catch(e){}}
+{const _ic41=itemsChanged;itemsChanged=function(){const r=_ic41.apply(this,arguments);try{lookPro41()}catch(e){}return r}}
+/* l’assistant IA connaît aussi ces principes et l’analyse du projet */
+{const _ac41=askClaude;askClaude=function(system,content,max){try{if(typeof system==='string'&&/^Tu es (l'assistant de Plantañ\.ia|paysagiste|jardinier-paysagiste)/.test(system)){const L_=look41().map(r=>`- ${r[1]} / ${r[2]} : ${r[3]}`).join('\n');
+  system+=`\n\nAppuie tes conseils sur les principes de l’architecture du paysage (composition : unité, rythme, équilibre, proportion, contraste, point focal, simplicité ; espace : pleins et vides, ouverture/fermeture, seuils, axes, emprunt de paysage ; usages : zonage, circulations 0,9/1,2/1,5 m, ergonomie 2h+g≈63 cm, intimité ; vivant : bonne plante au bon endroit, strates, 4 saisons, biodiversité, eau à la parcelle, sol vivant ; contexte : esprit du lieu, durabilité). Cite le principe quand tu donnes un conseil.${L_?`\nAnalyse actuelle du projet :\n${L_}`:''}`}}catch(e){}return _ac41.call(this,system,content,max)}}
+
+/* --- 6. chaque étape s’ouvre comme l’accueil : grand titre, illustration, apparition au défilement --- */
+const SH41={
+ 1:['Votre terrain, vu de près','Situez-le, dessinez ce qui existe puis votre projet : soleil, ombres, sol et climat se calculent tout seuls.','plan'],
+ 2:['Vos envies','Dites-nous ce qui vous ferait plaisir au jardin : le site s’occupe du reste.','fleurs'],
+ 3:['Votre aménagement','Dessinez vos massifs, haies, terrasse ou mare, ou laissez le site vous faire des propositions.','plan'],
+ 4:['Votre jardin, composé pour vous','Plantes, plans, budget et entretien, à partir de vos envies et de votre terrain.','massif'],
+ 5:['Votre projet en main','Rapport, liste d’achats, professionnels et magasins : tout pour passer à l’action.','outils']};
+function shSvg41(k){const sky='<rect width="320" height="200" rx="18" fill="#F3E7CF"/><circle class="sh41-sun" cx="250" cy="50" r="22" fill="#F2C64E"/>';
+  if(k==='plan')return `<svg viewBox="0 0 320 200" aria-hidden="true">${sky}<g class="sh41-l2"><path d="M40 170 L70 70 L270 60 L290 165Z" fill="#B9C9A3" stroke="#FFFDF8" stroke-width="3" stroke-dasharray="10 7"/><rect x="120" y="85" width="70" height="45" fill="#E9DCC2" stroke="#8C5A3C" stroke-width="2"/><path d="M190 130 l30 25" stroke="#1F3D2B" stroke-width="3" opacity=".25"/><circle cx="230" cy="100" r="22" fill="#4F8C57"/><path d="M80 150 C120 140 160 158 200 150" stroke="#C96F8A" stroke-width="9" stroke-linecap="round"/><circle cx="96" cy="100" r="12" fill="#78ADC7"/></g><g class="sh41-l1"><path d="M70 40 l12 -4 l6 10Z" fill="#B3402A"/><path d="M76 38 v28" stroke="#B3402A" stroke-width="2"/></g></svg>`;
+  if(k==='fleurs')return `<svg viewBox="0 0 320 200" aria-hidden="true">${sky}<path d="M0 160 C100 140 220 170 320 150 V200 H0Z" fill="#7FA06A"/><g class="sh41-l2">${[40,75,110,150,190,230,270].map((x,i)=>`<path d="M${x} 170 q-4 -40 2 -${60+(i%3)*15}" stroke="#4E7F45" stroke-width="3" fill="none"/><circle cx="${x+2}" cy="${110-(i%3)*15}" r="${10+(i%2)*4}" fill="${['#C96F8A','#8E7CC3','#F2B84B','#E9EEF0'][i%4]}"/>`).join('')}</g><g class="sh41-l1"><path d="M200 70 C190 60 180 72 200 74 C220 72 210 60 200 70Z" fill="#E3A73A"/></g></svg>`;
+  if(k==='massif')return `<svg viewBox="0 0 320 200" aria-hidden="true">${sky}<path d="M0 150 C100 130 220 160 320 140 V200 H0Z" fill="#7FA06A"/><g class="sh41-l2"><ellipse cx="160" cy="160" rx="130" ry="26" fill="#9A7B4F" opacity=".35"/>${Array.from({length:14},(_,i)=>{const x=40+i*18,h=30+((i*37)%40);return `<path d="M${x} 160 q-3 -${h/2} 1 -${h}" stroke="#4E7F45" stroke-width="3" fill="none"/>${i%4===3?`<path d="M${x} 160 l-8 -${h+10} M${x} 160 l0 -${h+16} M${x} 160 l8 -${h+10}" stroke="#B8B26A" stroke-width="2.4"/>`:`<circle cx="${x}" cy="${160-h}" r="${8+(i%3)*2}" fill="${['#C96F8A','#8E7CC3','#F2B84B','#E9EEF0','#D9536F'][i%5]}"/>`}`}).join('')}<circle cx="262" cy="96" r="28" fill="#4F8C57"/><rect x="258" y="110" width="8" height="40" fill="#6E4A33"/></g></svg>`;
+  return `<svg viewBox="0 0 320 200" aria-hidden="true">${sky}<path d="M0 160 C100 140 220 170 320 150 V200 H0Z" fill="#7FA06A"/><g class="sh41-l2"><rect x="70" y="45" width="110" height="140" rx="10" fill="#FFFDF8" stroke="#1F3D2B" stroke-width="3"/><rect x="100" y="36" width="50" height="18" rx="6" fill="#E3A73A"/>${[75,100,125,150].map((y,i)=>`<path d="M88 ${y} l7 7 l12 -14" stroke="#2D6A3D" stroke-width="4" fill="none"/><path d="M118 ${y} h${44-(i%2)*12}" stroke="#C9C2B4" stroke-width="5" stroke-linecap="round"/>`).join('')}<path d="M225 60 v100" stroke="#8C5A3C" stroke-width="6"/><path d="M210 160 q15 30 30 0Z" fill="#9AA7AE"/></g></svg>`}
+function sh41(){let el=$('#sh41');const step=WZ.on?WZ.step:0,h36=$('#hero36'),heroOn=h36&&!h36.hidden;const D=SH41[step];const show=WZ.on&&D&&!heroOn;
+  if(!el){const si=$('#stepIntro');if(!si)return;si.insertAdjacentHTML('beforebegin','<section class="sh41" id="sh41" aria-label="Présentation de l’étape"></section>');el=$('#sh41')}
+  el.hidden=!show;if(!show)return;const O=wzOrder(),p=O.indexOf(step)+1;
+  el.innerHTML=`<div class="in sh41in"><div class="sh41t"><h2>${esc(D[0])}</h2><p class="sh41d">${esc(D[1])}</p></div><div class="sh41i">${shSvg41(D[2])}</div></div>`;
+  el.classList.remove('sh41go');void el.offsetWidth;el.classList.add('sh41go');if(LANG!=='fr')try{setLang(LANG)}catch(e){}sh41Scroll()}
+function sh41Scroll(){const el=$('#sh41');if(!el||el.hidden||RM37.matches)return;const r=el.getBoundingClientRect(),p=Math.max(-1,Math.min(1,-r.top/Math.max(1,r.height)));el.style.setProperty('--sp',p.toFixed(3))}
+{const _wa41=wizApply;wizApply=function(){_wa41.apply(this,arguments);try{sh41()}catch(e){console.warn(e)}}}
+{let q=0;addEventListener('scroll',()=>{if(!q)q=requestAnimationFrame(()=>{q=0;sh41Scroll()})},{passive:true})}
+setTimeout(()=>{try{sh41()}catch(e){}},0);
+/* titres de section : apparition plus marquée */
+
+/* --- 7. atelier de dessin : outils détachés du plan, calques, propriétés, barre d’état --- */
+const REDO41=[];
+{const _pu41=pushUndo;pushUndo=function(){_pu41();if(!restoring)REDO41.length=0}}
+{const _un41=undo;undo=function(){if(UNDO.length)REDO41.push(snapDrawings());_un41();at41Sync()}}
+function redo41(){const s=REDO41.pop();if(!s){toast('Rien à rétablir');return}UNDO.push(snapDrawings());restoreDrawings(s);toast('Action rétablie');at41Sync()}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();redo41()}});
+const LAY41=[['cad','Limites cadastrales','grp'],['ombres','Ombres portées','shade'],['ex','Existant','cat'],['veg','Aménagement végétal','cat'],['fonc','Aménagement fonctionnel','cat'],['demo','Démolition','cat'],['prop','Propositions','grp'],['det','Détection de l’existant','grp'],['plan','Plan importé','grp'],['grille','Grille de 1 et 5 m','grid']];
+const LV41={hid:new Set(['grille']),lock:new Set()};
+const GRP41=()=>({cad:parcelLayer,prop:propLayer,det:detLayer,plan:planLayer});
+const grid41=L.layerGroup?L.layerGroup():null;
+function gridDraw41(){if(!grid41)return;grid41.clearLayers();if(LV41.hid.has('grille')||S.lat==null)return;try{const b=map.getBounds(),z=map.getZoom(),st=z>=20?1:z>=18?5:10,mp=mPer(S.lat);
+  const s0=b.getSouth(),n0=b.getNorth(),w0=b.getWest(),e0=b.getEast(),dy=st/111320,dx=st/mp;let k=0;
+  for(let la=S.lat+Math.floor((s0-S.lat)/dy)*dy;la<=n0&&k<400;la+=dy,k++){const i=Math.round((la-S.lat)/dy);L.polyline([[la,w0],[la,e0]],{color:'#ffffff',weight:i%5===0?1.2:0.5,opacity:i%5===0?.55:.3,interactive:false}).addTo(grid41)}
+  for(let lo=S.lon+Math.floor((w0-S.lon)/dx)*dx;lo<=e0&&k<800;lo+=dx,k++){const i=Math.round((lo-S.lon)/dx);L.polyline([[s0,lo],[n0,lo]],{color:'#ffffff',weight:i%5===0?1.2:0.5,opacity:i%5===0?.55:.3,interactive:false}).addTo(grid41)}}catch(e){}}
+try{grid41&&grid41.addTo(map);map.on&&map.on('moveend zoomend',gridDraw41)}catch(e){}
+{const _di41b=drawItems;drawItems=function(){const H=LV41.hid,cats=['ex','veg','fonc','demo'].filter(c=>H.has(c));if(!cats.length)return _di41b.apply(this,arguments);
+  const keep={},ks=[...LISTS,'fruits'];ks.forEach(k=>{keep[k]=S[k];if(Array.isArray(S[k]))S[k]=S[k].filter(it=>!H.has(cat40(k,it)))});try{return _di41b.apply(this,arguments)}finally{ks.forEach(k=>{S[k]=keep[k]})}}}
+function layApply41(){const H=LV41.hid,G=GRP41();Object.entries(G).forEach(([k,g])=>{try{if(!g)return;if(H.has(k))map.removeLayer(g);else if(!map.hasLayer||!map.hasLayer(g))g.addTo(map)}catch(e){}});
+  try{toggleShade(!H.has('ombres'))}catch(e){}
+  try{[bedLayer,plantLayer].forEach(g=>{if(H.has('veg'))map.removeLayer(g);else if(!map.hasLayer||!map.hasLayer(g))g.addTo(map)})}catch(e){}
+  try{S.obs.forEach(o=>{[o.circle,o.marker].forEach(l=>{if(!l)return;if(H.has('ex'))map.removeLayer(l);else if(!map.hasLayer||!map.hasLayer(l))l.addTo(map)})})}catch(e){}
+  try{drawItems()}catch(e){}gridDraw41();at41Lay()}
+const catOfMode41=m=>TG38.exist.includes(m)?'ex':TG38.fonc.includes(m)?'fonc':TG38.demo.includes(m)?'demo':TG38.veg.includes(m)||/^z_/.test(m)?'veg':null;
+{const _sm41=setMode;setMode=function(m){const c=catOfMode41(m);if(c&&LV41.lock.has(c)){toast(`Le calque « ${LAY41.find(x=>x[0]===c)[1]} » est verrouillé : déverrouillez-le pour dessiner.`);return}if(c&&LV41.hid.has(c)){LV41.hid.delete(c);layApply41()}const r=_sm41(m);at41Sync();return r}}
+{const _ip41=itemPopup;itemPopup=function(ll,kind,id,label){let it=null;try{it=item36(kind,id)}catch(e){}const c=kind==='obs'?'ex':cat40(kind,it);if(LV41.lock.has(c)){toast(`Calque « ${LAY41.find(x=>x[0]===c)[1]} » verrouillé.`);return}return _ip41.apply(this,arguments)}}
+{const _dl41=delItem;delItem=function(kind,id){let it=null;try{it=item36(kind,id)}catch(e){}const c=kind==='obs'?'ex':kind==='bed'?'veg':cat40(kind,it);if(LV41.lock.has(c)){toast('Calque verrouillé : rien n’a été supprimé.');return}return _dl41.apply(this,arguments)}}
+try{const _h41=hits36;hits36=function(lat,lng){return _h41(lat,lng).filter(h=>{let it=null;try{it=item36(h.k,h.i)}catch(e){}const c=h.k==='obs'?'ex':h.k==='bed'?'veg':cat40(h.k,it);return !LV41.lock.has(c)&&!LV41.hid.has(c)})}}catch(e){}
+/* l’atelier */
+document.body.insertAdjacentHTML('beforeend',`<div class="at41" id="at41" hidden role="dialog" aria-modal="true" aria-label="Atelier de dessin">
+ <header class="at41h"><div class="at41ti"><b>Atelier de dessin</b><span id="at41pn"></span></div>
+  <div class="at41hb" role="toolbar" aria-label="Commandes"><button type="button" data-a41="undo" title="Annuler (Ctrl+Z)">↶ Annuler</button><button type="button" data-a41="redo" title="Rétablir (Ctrl+Y)">↷ Rétablir</button><span class="at41sep"></span>
+   <label class="at41tg"><input type="checkbox" data-a41t="snap"> Aimanter</label><label class="at41tg"><input type="checkbox" data-a41t="curve"> Courbes</label><label class="at41tg"><input type="checkbox" data-a41t="grid"> Grille</label><span class="at41sep"></span>
+   <button type="button" data-a41="measure" title="Mesurer une distance">Mesurer</button><button type="button" data-a41="props" title="Proposer des aménagements">Propositions</button><button type="button" data-a41="side" class="at41mob">Calques</button><button type="button" data-a41="help">Aide</button><button type="button" class="pri" data-a41="close">Fermer l’atelier</button></div></header>
+ <nav class="at41t" id="at41t" aria-label="Outils de dessin"></nav>
+ <main class="at41c" id="at41c"></main>
+ <aside class="at41s" aria-label="Calques et éléments"><div class="at41tabs" role="tablist"><button type="button" role="tab" data-a41tab="lay" aria-selected="true">Calques</button><button type="button" role="tab" data-a41tab="items" aria-selected="false">Éléments et propriétés</button></div>
+  <div class="at41p" id="at41lay"></div><div class="at41p" id="at41items" hidden></div></aside>
+ <footer class="at41f"><span class="at41m" id="at41mode"></span><span class="at41hint" id="at41hint"></span><span class="at41xy" id="at41xy"></span></footer></div>`);
+const AT41={on:false,moved:[],imm:null};
+function at41Tools(){const nav=$('#at41t');if(!nav)return;const T=new Map(TOOLS.filter(t=>t[0]!=='g').map(t=>[t[0],t]));const pub=WZ.on&&AUD!=='pro',wants=S.want.size>0;
+  const okW=v=>{if(FONC40[v])return foncOk40(v);const k=TOOLWANT[v];return !pub||!wants||!k||S.want.has(k)};const demoOn=S.pmode==='modify'||S.pmode==='redo'||(!pub&&!S.pmode);
+  const btn=v=>{const t=T.get(v);if(!t)return'';const c=catOfMode41(v),lk=c&&LV41.lock.has(c);return `<button type="button" data-at41v="${v}" aria-pressed="${S.mode===v}"${lk?' disabled title="Calque verrouillé"':''}>${swatch(t[0],t[2])}<span>${esc((SHORT[v]||t[1]).replace(/ \((forme|ligne|point)\)$/,''))}</span></button>`};
+  const grp=(t,arr)=>{const h=arr.map(btn).join('');return h?`<div class="at41g"><h6>${t}</h6>${h}</div>`:''};
+  nav.innerHTML=grp('Sélection',['site'])+grp('1. Existant',TG38.exist)+grp('2. Végétal',TG38.veg.filter(okW))+grp('2. Fonctionnel',TG38.fonc.filter(okW))+(demoOn?grp('3. Démolition',TG38.demo):'')+grp('Outils',['measure','erase'])}
+function at41Lay(){const el=$('#at41lay');if(!el)return;el.innerHTML=`<p class="small">Œil : afficher ou masquer. Cadenas : protéger un calque contre les modifications.</p><ul class="at41ly">${LAY41.map(([k,l,t])=>{const vis=!LV41.hid.has(k),lk=LV41.lock.has(k);return `<li><button type="button" class="at41eye" data-l41v="${k}" aria-pressed="${vis}" title="${vis?'Masquer':'Afficher'}">${vis?'👁':'—'}</button><span>${esc(l)}</span>${t==='cat'?`<button type="button" class="at41lk" data-l41l="${k}" aria-pressed="${lk}" title="${lk?'Déverrouiller':'Verrouiller'}">${lk?'🔒':'🔓'}</button>`:''}</li>`}).join('')}</ul>
+  <p class="small"><button type="button" class="linkb" data-a41="base">Changer le fond de carte (photo, plan, relief…)</button></p>`}
+function at41Sync(){if(!AT41.on)return;document.body.classList.toggle('at41nodb',!((S.mode in SHAPE_MODES)&&S.mode!=='measure'));try{at41Tools()}catch(e){}const m=S.mode,t=(TOOLS.find(x=>x[0]===m)||[])[1]||'';$('#at41mode').textContent=SHORT[m]||t||'Sélection';
+  let h='';try{h=(m in SHAPE_MODES&&m!=='measure')?step40(m,S.drawPts.length):(HINT[m]||'Cliquez un élément pour voir ce que c’est ; choisissez un outil à gauche pour dessiner.')}catch(e){}$('#at41hint').textContent=h;
+  ['snap','curve'].forEach(k=>{const i=document.querySelector(`[data-a41t="${k}"]`),src=k==='snap'?$('#snapMode'):$('#curveMode');if(i&&src)i.checked=src.checked});const g=document.querySelector('[data-a41t="grid"]');if(g)g.checked=!LV41.hid.has('grille');
+  const u=document.querySelector('[data-a41="undo"]'),r=document.querySelector('[data-a41="redo"]');if(u)u.disabled=!UNDO.length;if(r)r.disabled=!REDO41.length;$('#at41pn').textContent=PRJ.name||''}
+function at41Move(el,dest){if(!el||!dest)return;AT41.moved.push([el,el.parentNode,el.nextSibling]);dest.appendChild(el)}
+function at41Open(){if(AT41.on)return;if(!S.siteOk&&!GATEOFF41){toast('Indiquez d’abord l’adresse du jardin.');return}AT41.on=true;AT41.imm=IMM;if(IMM){IMM=false;try{immApply()}catch(e){}}
+  at41Move($('#mapwrap'),$('#at41c'));at41Move($('#itemsPanel'),$('#at41items'));at41Move($('#propBox'),$('#at41items'));
+  $('#at41').hidden=false;document.body.classList.add('atelier41');at41Lay();at41Sync();setTimeout(()=>{try{map.invalidateSize()}catch(e){}gridDraw41()},80);
+  const ip=$('#itemsPanel');if(ip)ip.open=true;const f=$('#at41 [data-a41="close"]');if(f)f.focus()}
+function at41Close(){if(!AT41.on)return;AT41.on=false;AT41.moved.slice().reverse().forEach(([el,p,n])=>{try{p.insertBefore(el,n&&n.parentNode===p?n:null)}catch(e){p.appendChild(el)}});AT41.moved=[];
+  $('#at41').hidden=true;document.body.classList.remove('atelier41');if(AT41.imm){IMM=true;try{immApply()}catch(e){}}setTimeout(()=>{try{map.invalidateSize()}catch(e){}},80);const b=$('#at41open');if(b)b.focus()}
+$('#at41').addEventListener('click',e=>{const v=e.target.closest('[data-at41v]');if(v){const m=v.dataset.at41v,c=catOfMode41(m);try{if(c==='ex'&&curPhase()!=='exist')setPhase('exist');else if(c&&c!=='ex'&&curPhase()!=='create')setPhase('create')}catch(err){}setMode(m);at41Sync();return}
+  const a=e.target.closest('[data-a41]');if(a){const k=a.dataset.a41;if(k==='close')at41Close();else if(k==='undo')undo();else if(k==='redo')redo41();else if(k==='measure')setMode('measure');else if(k==='props'){try{if(curPhase()!=='create')setPhase('create');runProps();document.querySelector('[data-a41tab="items"]').click()}catch(err){}}
+   else if(k==='side'){document.body.classList.toggle('at41side');setTimeout(()=>{try{map.invalidateSize()}catch(e){}},60)}else if(k==='help'){try{help38()}catch(err){}}else if(k==='base'){const l=$('#layers');if(l){if(l.tagName==='DETAILS')l.open=true;l.scrollIntoView({block:'nearest'})}}at41Sync();return}
+  const tb=e.target.closest('[data-a41tab]');if(tb){document.querySelectorAll('[data-a41tab]').forEach(b=>b.setAttribute('aria-selected',String(b===tb)));$('#at41lay').hidden=tb.dataset.a41tab!=='lay';$('#at41items').hidden=tb.dataset.a41tab!=='items';return}
+  const ly=e.target.closest('[data-l41v]');if(ly){const k=ly.dataset.l41v;LV41.hid.has(k)?LV41.hid.delete(k):LV41.hid.add(k);layApply41();return}
+  const lk=e.target.closest('[data-l41l]');if(lk){const k=lk.dataset.l41l;LV41.lock.has(k)?LV41.lock.delete(k):LV41.lock.add(k);at41Lay();at41Tools()}});
+$('#at41').addEventListener('change',e=>{const k=e.target.dataset.a41t;if(!k)return;if(k==='grid'){e.target.checked?LV41.hid.delete('grille'):LV41.hid.add('grille');layApply41();return}const src=k==='snap'?$('#snapMode'):$('#curveMode');if(src){src.checked=e.target.checked;src.dispatchEvent(new Event('change',{bubbles:true}))}if(k==='curve')S.curve=e.target.checked});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AT41.on&&!S.drawPts.length&&!e.target.closest('input,textarea,select'))at41Close()});
+try{map.on&&map.on('mousemove',e=>{if(!AT41.on||!e.latlng)return;let t=`${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;try{if(S.lat!=null){const d=llDist([S.lat,S.lon],[e.latlng.lat,e.latlng.lng]);t+=` · ${nf(d,1)} m du point d’étude`}}catch(err){}$('#at41xy').textContent=t})}catch(e){}
+{const _ud41=updateDrawUI;updateDrawUI=function(){_ud41();at41Sync()}}
+{const w=$('#mapwrap');if(w)w.insertAdjacentHTML('beforeend','<button type="button" class="at41open" id="at41open" title="Ouvrir l’atelier de dessin en plein écran">⤢ Atelier de dessin</button>');$('#at41open').addEventListener('click',e=>{e.stopPropagation();AT41.on?at41Close():at41Open()});try{L.DomEvent&&L.DomEvent.disableClickPropagation($('#at41open'))}catch(e){}}
+window.__p41={gate41,rank41,push41,dims41,qty41,look41,at41Open,at41Close,LV41,layApply41,redo41,sh41};
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
