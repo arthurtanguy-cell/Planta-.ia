@@ -1,4 +1,4 @@
-// Plantañ.ia — serveur relais pour l'assistant Claude (Cloudflare Worker, offre gratuite)
+// Plantania — serveur relais pour l'assistant Claude (Cloudflare Worker, offre gratuite)
 // La clé API reste secrète côté serveur : elle n'apparaît jamais dans la page.
 //
 // Mise en place (environ 10 minutes) :
@@ -9,7 +9,7 @@
 //      ALLOWED_ORIGIN     (type Text)    = l'adresse de votre site, ex. https://votre-pseudo.github.io
 //                                           (le chemin /Planta-.ia/ éventuel est ignoré)
 //    Pour vérifier : ouvrez l'adresse du Worker dans le navigateur, il affiche son état (sans montrer la clé).
-// 4. Dans Plantañ.ia : assistant → ⚙ → « Claude via un serveur relais » → collez l'adresse du Worker.
+// 4. Dans Plantania : assistant → ⚙ → « Claude via un serveur relais » → collez l'adresse du Worker.
 // 5. Dans la console Anthropic, fixez une limite de dépense mensuelle sur la clé.
 //
 // Rendus réalistes par IA (facultatif, payant) :

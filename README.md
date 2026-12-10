@@ -1,2 +1,2 @@
 # Planta-.ia
-Plantañ.ia
+Plantania

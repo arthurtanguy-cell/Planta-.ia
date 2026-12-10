@@ -1,4 +1,4 @@
-/* Plantañ.ia : traduction, potager, verger, rapport, clôtures, primes, budget, outils (v4 à v14) */
+/* Plantania : traduction, potager, verger, rapport, clôtures, primes, budget, outils (v4 à v14) */
 /* ================= Traduction v4 : segments, nombres, API du navigateur ================= */
 const TRX={nl:new Map(),en:new Map()};
 const TR_NUM=/\d+(?:[,.   ]\d+)*/g;
@@ -92,7 +92,7 @@ function siteContext(){
     styles_disponibles:Object.fromEntries(Object.entries(STY).map(([k2,v])=>[k2,v.l])),
     plantes_disponibles:PL.map(p=>p.l)};
 }
-const AI_SYSTEM=`Tu es l'assistant de Plantañ.ia, une application belge d'agronomie et d'architecture du paysage pour particuliers. Tu aides la personne à décrire et affiner son projet de jardin à partir des données du site fournies (climat, sol, exposition, parcelle). Réponds dans la langue de la personne, de façon concrète et concise (8 à 15 lignes maximum), en respectant les principes agronomiques, la législation belge (distances de plantation, Code civil art. 3.133) et la biodiversité (espèces indigènes, aucune espèce exotique envahissante). Si une information manque (surface, usage, entretien souhaité, enfants ou animaux, budget), pose au plus 2 questions.
+const AI_SYSTEM=`Tu es l'assistant de Plantania, une application belge d'agronomie et d'architecture du paysage pour particuliers. Tu aides la personne à décrire et affiner son projet de jardin à partir des données du site fournies (climat, sol, exposition, parcelle). Réponds dans la langue de la personne, de façon concrète et concise (8 à 15 lignes maximum), en respectant les principes agronomiques, la législation belge (distances de plantation, Code civil art. 3.133) et la biodiversité (espèces indigènes, aucune espèce exotique envahissante). Si une information manque (surface, usage, entretien souhaité, enfants ou animaux, budget), pose au plus 2 questions.
 Termine TOUJOURS ta réponse par une ligne qui commence exactement par ACTIONS: suivie d'un objet JSON sur une seule ligne, avec seulement les clés utiles parmi : "style" (une clé de styles_disponibles), "surface" (m², nombre), "couleurs" (liste parmi blanc, rose, rouge, orange, jaune, bleu, violet, blond, vert), "hauteur_max" (m), "exposition" ("s","m","o"), "humidite" ("d","f","h"), "pelouse" ("fam","orn","eco","golf"), "onglets" (liste parmi carte, climat, sol, soleil, plantes, massif, amenagements, machines, export). Exemple : ACTIONS: {"style":"eco","surface":20,"couleurs":["bleu","blanc"]}`;
 function applyActions(a){
   const done=[];if(!a||typeof a!=='object')return done;
@@ -238,7 +238,7 @@ function renderPros(){
     <ul><li><a href="https://www.ecoconso.be" target="_blank" rel="noopener">Écoconso : liste de pépinières de plantes indigènes ou bio en Belgique</a></li>
      ${wal||!PLACE.region?'<li><a href="https://yesweplant.wallonie.be" target="_blank" rel="noopener">Yes We Plant (Wallonie) : subventions pour planter haies, vergers et alignements</a></li>':''}
      <li>Compost : renseignez-vous auprès de votre parc à conteneurs ou de votre intercommunale de gestion des déchets, qui en proposent souvent à prix réduit.</li></ul>
-    <p class="note">${Object.values(PARTNERS.shops).some(Boolean)?'Certains liens sont des liens partenaires : Plantañ.ia peut percevoir une commission, sans surcoût pour vous.':'Les recherches s’ouvrent sur une carte, autour de votre lieu de projet.'}</p></div>
+    <p class="note">${Object.values(PARTNERS.shops).some(Boolean)?'Certains liens sont des liens partenaires : Plantania peut percevoir une commission, sans surcoût pour vous.':'Les recherches s’ouvrent sur une carte, autour de votre lieu de projet.'}</p></div>
   </div>
   <h4>Demande de devis prête à envoyer</h4>
   <p class="note">« Envoyer avec le rapport » joint le rapport Word à votre e-mail quand l’appareil le permet (téléphone, tablette, Windows, Mac) ; sinon, le rapport est téléchargé et votre messagerie s’ouvre : il suffit d’y glisser le fichier.</p>
@@ -301,13 +301,13 @@ async function collectReport(){
 }
 const RE=x=>xe(x);
 function reportHtml(R){
-  const page=(inner,cls)=>`<section class="pg ${cls||''}">${inner}<footer><img src="data:image/png;base64,${LOGO}" alt=""><span>${RE(R.cli.title||'Projet de jardin')} · Plantañ.ia</span></footer></section>`;
+  const page=(inner,cls)=>`<section class="pg ${cls||''}">${inner}<footer><img src="data:image/png;base64,${LOGO}" alt=""><span>${RE(R.cli.title||'Projet de jardin')} · Plantania</span></footer></section>`;
   const H=t=>`<h2>${RE(t)}</h2>`;
   const kv=rows=>`<table class="kv">${rows.map(r=>`<tr><th>${RE(r[0])}</th><td>${RE(r[1])}</td></tr>`).join('')}</table>`;
   const tbl=(head,rows)=>`<table class="tb"><thead><tr>${head.map(h=>`<th>${RE(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${RE(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const out=[];
-  out.push(`<section class="pg cover"><img class="clogo" src="data:image/png;base64,${LOGO}" alt="Plantañ.ia"><div class="ctitle"><h1>${RE((R.cli.title||'Projet de jardin').toUpperCase())}</h1><p>Rapport de site et palette végétale</p></div>
-   <div class="cfoot"><div>Plantañ.ia<br>Rapport généré le ${RE(R.date)}${R.compo?'<br>'+RE(R.compo.style):''}</div><div class="cli">${R.cli.name?RE(R.cli.name)+'<br>':''}${R.cli.addr?RE(R.cli.addr)+'<br>':''}${R.cli.city?RE(R.cli.city):(!R.cli.name&&R.place.commune?RE(R.place.commune):'')}</div></div></section>`);
+  out.push(`<section class="pg cover"><img class="clogo" src="data:image/png;base64,${LOGO}" alt="Plantania"><div class="ctitle"><h1>${RE((R.cli.title||'Projet de jardin').toUpperCase())}</h1><p>Rapport de site et palette végétale</p></div>
+   <div class="cfoot"><div>Plantania<br>Rapport généré le ${RE(R.date)}${R.compo?'<br>'+RE(R.compo.style):''}</div><div class="cli">${R.cli.name?RE(R.cli.name)+'<br>':''}${R.cli.addr?RE(R.cli.addr)+'<br>':''}${R.cli.city?RE(R.cli.city):(!R.cli.name&&R.place.commune?RE(R.place.commune):'')}</div></div></section>`);
   out.push(page(`${H('LE SITE')}<div class="cols"><div>${R.site.kpis.length?'<h3>Climat</h3>'+kv(R.site.kpis):''}${R.site.soil.length?'<h3>Sol</h3>'+kv(R.site.soil):''}<h3>Conditions retenues</h3>${kv(R.site.cond)}</div><div>${R.site.ombro?`<img class="fig" src="${R.site.ombro.data}">`:''}<p class="small">${RE(R.site.dry)}</p>${R.site.sunpath?`<img class="fig" src="${R.site.sunpath.data}">`:''}</div></div>`));
   const secPages=(list)=>{for(const sec of list){let cur=sec.intro?`<p class="sub">${RE(sec.intro)}</p>`:'',used=sec.intro?2:0,cont=false;const CAP=17,wt=r=>Math.max(1,Math.ceil(r.join(' ').length/150));
     const flush=()=>{out.push(page(`${H(sec.title+(cont?' (suite)':''))}${cur}`,'secp'));cur='';used=0;cont=true};
@@ -329,7 +329,7 @@ function reportHtml(R){
   if(R.cal.length)out.push(page(`${H('ENTRETIEN, MOIS PAR MOIS')}<div class="cal">${R.cal.map(m=>`<div><h4>${RE(m.m)}</h4><ul>${m.t.map(t=>`<li>${RE(t)}</li>`).join('')}</ul></div>`).join('')}</div>`,'calp'));
   if(R.extras.length)out.push(page(`${H('HAIES, FRUITIERS, PELOUSE, EAU ET TALUS')}${tbl(['Élément','Description'],R.extras)}${R.pond?R.pond.map(D=>`<h3>Pièce d’eau : étapes</h3><ol class="small">${POND_STEPS.map(t=>`<li>${RE(t.replace('{d}',nf(D.dmax,1)))}</li>`).join('')}</ol><h3>Protéger la faune et la flore</h3><ul class="small">${POND_FAUNA.map(t=>`<li>${RE(t)}</li>`).join('')}</ul>`).join(''):''}`));
   out.push(page(`${H('MATÉRIEL D’ENTRETIEN ET SOURCES')}${tbl(['Matériel','Pour','Conseil'],R.mach)}<p class="small">Sources : climat Open-Meteo (ERA5, Copernicus) ; sols CNSW (SPW) et Bodemkaart (DOV) ; cadastre SPF Finances, SPW, Digitaal Vlaanderen ; relief LiDAR SPW et DHMV ; distances de plantation : Code civil belge, art. 3.133 ; photos iNaturalist et Wikimedia Commons. Les quantités et conseils sont des estimations à vérifier sur place.</p>`));
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${RE(R.cli.title||'Projet de jardin')} — Plantañ.ia</title>
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${RE(R.cli.title||'Projet de jardin')} — Plantania</title>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font:10.5pt/1.45 Jost,'Century Gothic',Futura,Arial,sans-serif;color:#1d241f;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg{width:297mm;height:210mm;padding:15mm 18mm 16mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}
@@ -375,7 +375,7 @@ async function exportDocx(opt){
   // page de garde
   body+=para(pic(b64u8(docLogo()[0]),'png',Math.round(4.2*360000),Math.round(4.2*360000*docLogo()[1])));
   body+=para('','<w:spacing w:before="1800"/>')+para(run((R.cli.title||'Projet de jardin').toUpperCase(),{u:1,sz:64}),'<w:jc w:val="center"/>')+para(run('Rapport de site et palette végétale',{sz:26,c:'56665B'}),'<w:jc w:val="center"/><w:spacing w:after="2200"/>');
-  const left=[...(proOn()?proLines():['Plantañ.ia']),'Rapport généré le '+R.date,R.compo?R.compo.style:''].filter(Boolean),right=[R.cli.name,R.cli.addr,R.cli.city||(!R.cli.name?R.place.commune:''),R.cli.phone,R.cli.email].filter(Boolean);
+  const left=[...(proOn()?proLines():['Plantania']),'Rapport généré le '+R.date,R.compo?R.compo.style:''].filter(Boolean),right=[R.cli.name,R.cli.addr,R.cli.city||(!R.cli.name?R.place.commune:''),R.cli.phone,R.cli.email].filter(Boolean);
   body+=`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="${W/2}"/><w:gridCol w:w="${W/2}"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="${W/2}" w:type="dxa"/></w:tcPr>${left.map(t=>para(run(t,{sz:24}))).join('')}</w:tc><w:tc><w:tcPr><w:tcW w:w="${W/2}" w:type="dxa"/></w:tcPr>${(right.length?right:['']).map(t=>para(run(t,{sz:24}),'<w:ind w:left="3600"/>')).join('')}</w:tc></w:tr></w:tbl>`+brk;
   // site
   if(!R.noSite){body+=H('LE SITE');
@@ -404,7 +404,7 @@ async function exportDocx(opt){
   body+=(R.mach.length?H('MATÉRIEL D’ENTRETIEN ET SOURCES')+table(['Matériel','Pour','Conseil'],R.mach,[4000,3800,7038]):H('SOURCES'))+para(run('Sources : climat Open-Meteo (ERA5, Copernicus) ; sols CNSW (SPW) et Bodemkaart (DOV) ; cadastre SPF Finances, SPW, Digitaal Vlaanderen ; relief LiDAR SPW et DHMV ; distances de plantation : Code civil belge, art. 3.133 ; photos iNaturalist et Wikimedia Commons. Les quantités et conseils sont des estimations à vérifier sur place.',{sz:16,c:'56665B'}),'<w:spacing w:before="200"/>');
   const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rIdFoot"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="900" w:right="1000" w:bottom="900" w:left="1000" w:header="400" w:footer="400" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>`;
-  const foot=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${W}"/></w:tabs></w:pPr><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="7A857D"/></w:rPr><w:t xml:space="preserve">${xe(R.cli.title||'Projet de jardin')} · Plantañ.ia</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="7A857D"/></w:rPr><w:tab/><w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:r></w:p></w:ftr>`;
+  const foot=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${W}"/></w:tabs></w:pPr><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="7A857D"/></w:rPr><w:t xml:space="preserve">${xe(R.cli.title||'Projet de jardin')} · Plantania</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="7A857D"/></w:rPr><w:tab/><w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:r></w:p></w:ftr>`;
   const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Century Gothic" w:hAnsi="Century Gothic" w:cs="Arial" w:eastAsia="Century Gothic"/><w:sz w:val="20"/><w:color w:val="1D241F"/><w:lang w:val="fr-BE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="300"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:sz w:val="34"/></w:rPr></w:style></w:styles>`;
   const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
   const files=[{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
@@ -426,7 +426,7 @@ function fbText(){const ctx=$('#fbCtx').checked?`\n\n— Infos techniques —\nN
 $('#fbCopy').addEventListener('click',()=>navigator.clipboard.writeText(fbText()).then(()=>$('#fbMsg').textContent='Avis copié : collez-le dans un message.',()=>$('#fbMsg').textContent='Copie refusée par le navigateur.'));
 $('#fbForm').addEventListener('submit',async e=>{e.preventDefault();const t=fbText();
   if(FEEDBACK.endpoint){try{const r=await fetch(FEEDBACK.endpoint,{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({note:fbNote,plu:$('#fbGood').value,probleme:$('#fbBad').value,idees:$('#fbIdea').value,email:$('#fbMail').value,message:t})});if(!r.ok)throw 0;$('#fbMsg').textContent='Merci ! Votre avis a bien été envoyé.';$('#fbForm').reset();fbNote=0;return}catch(err){}}
-  if(FEEDBACK.email){location.href=`mailto:${FEEDBACK.email}?subject=${encodeURIComponent('Avis sur Plantañ.ia')}&body=${encodeURIComponent(t.slice(0,1800))}`;$('#fbMsg').textContent='Votre messagerie s’ouvre avec votre avis : il ne reste qu’à l’envoyer. Merci !';return}
+  if(FEEDBACK.email){location.href=`mailto:${FEEDBACK.email}?subject=${encodeURIComponent('Avis sur Plantania')}&body=${encodeURIComponent(t.slice(0,1800))}`;$('#fbMsg').textContent='Votre messagerie s’ouvre avec votre avis : il ne reste qu’à l’envoyer. Merci !';return}
   $('#fbMsg').textContent='L’envoi direct n’est pas encore configuré : cliquez sur « Copier » et envoyez votre avis par message à la personne qui vous a partagé le site.';
 });
 /* ---------- Taille de la carte, remise à zéro ---------- */
@@ -999,7 +999,7 @@ function openProject(id){try{const d=JSON.parse(localStorage.getItem('plantania:
 function newProject(){saveNow(true);const n=Object.keys(pIdx()).length+1;PRJ.id='p'+Date.now().toString(36);PRJ.name='Projet '+n;$('#projName').value=PRJ.name;
   const site=S.lat!=null?[S.lat,S.lon]:null;resetProject();S.custom=[];S.pick='auto';S.want=new Set(['massif']);if(site){S.lat=null;setSite(site[0],site[1],true)}syncUI();renderV4();lastSaved='';saveNow(true);wizGo(1);toast(`Nouveau projet « ${PRJ.name} »`)}
 function exportProject(){saveNow(true);const d=serialize();if(S.plan&&PLANIMG)d.set.planImg=PLANIMG;const b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'});download(b,(PRJ.name||'projet').replace(/[^\wÀ-ÿ -]+/g,'').trim().replace(/\s+/g,'-')+'.plantania.json');toast('Fichier du projet téléchargé')}
-function importProject(file){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||d.v!==1||!d.draw)throw 0;saveNow(true);PRJ.id='p'+Date.now().toString(36);PRJ.name=d.name||file.name.replace(/\.plantania\.json$|\.json$/,'');$('#projName').value=PRJ.name;restoreState(d);lastSaved='';saveNow(true);renderProjDlg();toast(`Projet « ${PRJ.name} » importé`)}catch(e){toast('Ce fichier n’est pas un projet Plantañ.ia')}};fr.readAsText(file)}
+function importProject(file){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!d||d.v!==1||!d.draw)throw 0;saveNow(true);PRJ.id='p'+Date.now().toString(36);PRJ.name=d.name||file.name.replace(/\.plantania\.json$|\.json$/,'');$('#projName').value=PRJ.name;restoreState(d);lastSaved='';saveNow(true);renderProjDlg();toast(`Projet « ${PRJ.name} » importé`)}catch(e){toast('Ce fichier n’est pas un projet Plantania')}};fr.readAsText(file)}
 function renderProjDlg(){const ix=pIdx(),ids=Object.keys(ix).sort((a,b)=>ix[b].updated-ix[a].updated);
   $('#projList').innerHTML=ids.length?ids.map(id=>`<li${id===PRJ.id?' class="cur"':''}><div><b>${esc(ix[id].name)}</b><small>${id===PRJ.id?'Projet ouvert · ':''}modifié le ${new Date(ix[id].updated).toLocaleString('fr-BE',{dateStyle:'short',timeStyle:'short'})}</small></div><span>${id===PRJ.id?'':`<button type="button" data-po="${id}">Ouvrir</button>`}<button type="button" data-pd="${id}">Dupliquer</button><button type="button" data-px="${id}">Supprimer</button></span></li>`).join(''):'<li>Aucun projet enregistré.</li>'}
 $('#projDlg').addEventListener('click',e=>{const t=e.target;
@@ -1463,7 +1463,7 @@ function projectChoices(){const rows=[],r=S.lastCompo;
   if(S.fences&&S.fences.length)rows.push(['Clôtures',S.fences.map(f=>`${nf(lenLL(f.pts),1)} m, ${FM[f.model].l.toLowerCase()}, ${nf(f.h,2)} m`).join(' ; ')]);
   const o=S.ovr||{},oc=[];if(WL[o.eau])oc.push('humidité : '+WL[o.eau].toLowerCase());if(o.ph&&o.ph!=='auto')oc.push('pH ≈ '+String(o.ph).replace('.',','));if(EXL[o.expo])oc.push('exposition : '+EXL[o.expo].toLowerCase());if(oc.length)rows.push(['Conditions corrigées',oc.join(', ')]);
   return rows}
-{const _vs8=v4Sections;v4Sections=function(){const o=_vs8();o.unshift({top:1,title:'VOTRE PROJET',intro:'Récapitulatif des choix faits dans Plantañ.ia au moment de la création du rapport.',tables:[{head:['Choix','Détail'],rows:projectChoices(),w:[3600,11238]}]});return o}}
+{const _vs8=v4Sections;v4Sections=function(){const o=_vs8();o.unshift({top:1,title:'VOTRE PROJET',intro:'Récapitulatif des choix faits dans Plantania au moment de la création du rapport.',tables:[{head:['Choix','Détail'],rows:projectChoices(),w:[3600,11238]}]});return o}}
 
 /* appel IA commun (Claude) : relais ou clé du navigateur */
 async function askClaude(system,content,max){if(AST.mode==='local')throw new Error('activez Claude dans les réglages de l’assistant (⚙)');
@@ -2254,7 +2254,7 @@ function renderGmaps(){const c=$('#prosMapCard');if(!c)return;const extra=[...GC
    <div class="chips" id="gmCats">${extra.map(([q,l])=>`<button type="button" data-gq="${esc(q)}" aria-pressed="${GM.q===q}">${esc(l)}</button>`).join('')}</div>
    ${S.lat==null?'<p class="empty">Placez d’abord votre terrain sur la carte.</p>':`<iframe id="gmFrame" class="gmframe" title="Google Maps : ${esc(GM.q)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="${esc(gmSrc(GM.q))}"></iframe>
    <p class="small"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(GM.q+' près de '+gmWhere())}" target="_blank" rel="noopener">Ouvrir cette recherche dans Google Maps</a> (avis, horaires, itinéraires, appel).</p>`}
-   <p class="note">Résultats proposés par Google Maps, sans classement ni recommandation de Plantañ.ia : comparez les avis et demandez plusieurs devis.</p>`}
+   <p class="note">Résultats proposés par Google Maps, sans classement ni recommandation de Plantania : comparez les avis et demandez plusieurs devis.</p>`}
 $('#prosMapCard').addEventListener('click',e=>{const b=e.target.closest('[data-gq]');if(!b)return;GM.q=b.dataset.gq;renderGmaps()});
 {const _rp10=renderPros;renderPros=function(){_rp10();const f=$('#gmFrame');if(!f||f.dataset.where!==gmWhere()){renderGmaps();const g=$('#gmFrame');if(g)g.dataset.where=gmWhere()}}}
 renderGmaps();
@@ -2467,14 +2467,14 @@ function icsText(opt){const M=careTasksByMonth(),now=new Date(),yr=now.getFullYe
   const esc_=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'),fold=l=>{const out=[];let s=l;while(new TextEncoder().encode(s).length>73){let i=73;while(new TextEncoder().encode(s.slice(0,i)).length>73)i--;out.push(s.slice(0,i));s=' '+s.slice(i)}out.push(s);return out.join('\r\n')};
   const dayCode={sa:'SA',su:'SU'}[opt.day]||'SA',nth=opt.nth||1;
   const firstDate=(y,m)=>{const d=new Date(y,m-1,1),target=dayCode==='SA'?6:0;while(d.getDay()!==target)d.setDate(d.getDate()+1);d.setDate(d.getDate()+7*(nth-1));return d};
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Plantania//Entretien du jardin//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Entretien du jardin (Plantañ.ia)'];let n=0;
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Plantania//Entretien du jardin//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Entretien du jardin (Plantania)'];let n=0;
   M.forEach((mp,i)=>{if(!mp.size)return;const m=i+1;let d=firstDate(yr,m);if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate()))d=firstDate(yr+1,m);
     const ev=(sum,desc,k)=>{n++;const ds=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,de=new Date(d);de.setDate(de.getDate()+1);
       lines.push('BEGIN:VEVENT',`UID:plantania-${PRJ.id||'p'}-${m}-${k}@plantania`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ds}`,`DTEND;VALUE=DATE:${de.getFullYear()}${pad(de.getMonth()+1)}${pad(de.getDate())}`,`RRULE:FREQ=YEARLY;BYMONTH=${m};BYDAY=${nth}${dayCode}`,
         fold('SUMMARY:'+esc_(sum)),fold('DESCRIPTION:'+esc_(desc)),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',fold('DESCRIPTION:'+esc_(sum)),`TRIGGER:-P${opt.alarm||1}D`,'END:VALARM','END:VEVENT')};
     const T=[...mp].map(([t,w])=>`• ${t}${w.size?' ('+[...w].join(', ')+')':''}`);
-    if(opt.mode==='task')[...mp].forEach(([t,w],k)=>ev(`🌿 ${t}`,`${t}${w.size?'\n'+[...w].join(', '):''}\n\nPlantañ.ia — ${PRJ.name||'Mon projet'}`,k));
-    else ev(`🌿 Jardin : travaux de ${MOL[i]}`,`${T.join('\n')}\n\nPlantañ.ia — ${PRJ.name||'Mon projet'}`,0)});
+    if(opt.mode==='task')[...mp].forEach(([t,w],k)=>ev(`🌿 ${t}`,`${t}${w.size?'\n'+[...w].join(', '):''}\n\nPlantania — ${PRJ.name||'Mon projet'}`,k));
+    else ev(`🌿 Jardin : travaux de ${MOL[i]}`,`${T.join('\n')}\n\nPlantania — ${PRJ.name||'Mon projet'}`,0)});
   lines.push('END:VCALENDAR');return{text:lines.join('\r\n')+'\r\n',n}}
 function exportIcs(){const o={mode:$('#icsMode').value,day:$('#icsDay').value.slice(1),nth:+$('#icsDay').value[0],alarm:+$('#icsAlarm').value},R_=icsText(o);
   if(!R_.n){toast('Aucune tâche d’entretien : composez d’abord votre projet ou analysez des photos dans l’onglet Entretien.');return}
@@ -2551,7 +2551,7 @@ function interactions(){const L=[],bedP=S.bed&&massifOn()?geomPts('bed',S.bed):n
   if(st==='jap'&&S.lawns.length)L.push({lvl:'tip',t:'Style japonais et pelouse',d:'Près du massif japonais, une zone de mousse, de gravier ratissé ou de couvre-sols (Ophiopogon, Acaena) prolongera mieux l’ambiance qu’un gazon.'});
   return L}
 function renderCoherence(){const box=$('#cohBox');if(!box)return;const L=interactions();window.__inter=L;
-  box.innerHTML=L.length?`<ul class="cohlist">${L.map((x,i)=>`<li class="${x.lvl}"><b>${esc(x.t)}</b><br><span>${esc(x.d)}</span>${x.act?`<br><button type="button" data-coh="${i}">${esc(x.act.l)}</button>`:''}</li>`).join('')}</ul>`:'<p class="empty">Dessinez au moins deux éléments (massif, mare, haie, potager, pelouse, clôture…) : Plantañ.ia vérifie comment ils interagissent et adapte les compositions.</p>'}
+  box.innerHTML=L.length?`<ul class="cohlist">${L.map((x,i)=>`<li class="${x.lvl}"><b>${esc(x.t)}</b><br><span>${esc(x.d)}</span>${x.act?`<br><button type="button" data-coh="${i}">${esc(x.act.l)}</button>`:''}</li>`).join('')}</ul>`:'<p class="empty">Dessinez au moins deux éléments (massif, mare, haie, potager, pelouse, clôture…) : Plantania vérifie comment ils interagissent et adapte les compositions.</p>'}
 $('#coherence').addEventListener('click',e=>{const i=e.target.dataset.coh;if(i==null||!window.__inter)return;const x=window.__inter[+i];if(x&&x.act){pushUndo();x.act.fn();renderCoherence()}});
 {const _oa=obsAll;obsAll=function(){const r=_oa();if(r!==S._xsRef){S._xsRef=r;
   S.hedges.forEach(h=>{const P=h.pts;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],k=Math.max(1,Math.round(llDist(a,b)/2));for(let j=0;j<k;j++){const t=j/k;r.push({lat:a[0]+(b[0]-a[0])*t,lng:a[1]+(b[1]-a[1])*t,h:h.h||1.8,w:2.2,type:/persist|thuya|laurier|if/i.test(h.type||'')?'pers':'caduc'})}}});
@@ -2820,7 +2820,7 @@ async function planComposite(W){if(!S.plan||!PLANIMG)return null;const P=S.plan,
     else{x.beginPath();i.m.forEach((p,j)=>{const q=X(p);j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});if(i.closed){x.closePath();if(i.fill){x.globalAlpha=i.fill;x.fill();x.globalAlpha=1}}x.stroke()}x.restore()});
   const bar=[1,2,5,10,20,50].find(v=>v*sc>cw*0.12)||50,by=ch-30;x.fillStyle='#212121';x.fillRect(20,by,bar*sc,6);x.font=`${Math.max(14,Math.round(cw/90))}px sans-serif`;x.fillText(`${bar} m`,24+bar*sc,by+7);
   x.beginPath();x.moveTo(cw-40,by+10);x.lineTo(cw-30,by-22);x.lineTo(cw-20,by+10);x.closePath();x.fill();x.fillText('N',cw-36,by-28);
-  x.fillStyle='#555';x.fillText(`${P.name||'Plan fourni'} · plan calé ${P.ech?'(1:'+P.ech+') ':''}et aménagements Plantañ.ia`,40+bar*sc+60,by+7);
+  x.fillStyle='#555';x.fillText(`${P.name||'Plan fourni'} · plan calé ${P.ech?'(1:'+P.ech+') ':''}et aménagements Plantania`,40+bar*sc+60,by+7);
   return{data:cv.toDataURL('image/png'),w:Math.round(cw/2),h:Math.round(ch/2)}}
 {const _cr14=collectReport;collectReport=async function(){const R=await _cr14();if(S.plan&&PLANIMG&&R.sections){try{const im=await planComposite(1600);if(im){const i=R.sections.findIndex(s=>s.title==='VOTRE PROJET');
   R.sections.splice(i>=0?i+1:0,0,{title:'PLAN FOURNI ET AMÉNAGEMENTS',intro:`Plan importé (${S.plan.name||'plan fourni'}), calé sur le terrain${S.plan.ech?' à l’échelle 1:'+S.plan.ech:''}, avec les aménagements dessinés par-dessus.`,tables:[],pngs:[null,im],planPng:im.data})}}catch(e){console.warn('plan',e)}}return R}}

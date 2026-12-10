@@ -1,4 +1,4 @@
-/* Plantañ.ia : calculs (soleil, climat, sols) et base des plantes */
+/* Plantania : calculs (soleil, climat, sols) et base des plantes */
 /* ---------- Calculs purs (testables) ---------- */
 const R=Math.PI/180;
 function sunPos(t,lat,lon){
