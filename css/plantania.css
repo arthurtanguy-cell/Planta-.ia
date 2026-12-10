@@ -892,3 +892,59 @@ body.nosite42 #layers,body.nosite42 .leaflet-control-layers{display:none!importa
 #at41ex .pmopts{grid-template-columns:1fr}#at41ex .pmopts button{display:flex;gap:10px;text-align:left;align-items:flex-start}#at41ex .pmhead{display:flex}
 #at41 .v42b,#at41 .v42b[aria-pressed=true],#at41 .v42b[aria-pressed=false]{background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:none}
 #at41 .v42b[aria-pressed=false] b{color:var(--mute)}
+/* ===== v43 ===== */
+.kb43{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);z-index:1200;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.35);max-width:min(92vw,420px)}
+.kb43 label{display:flex;align-items:center;gap:8px;font-weight:700}.kb43 input{width:110px;font:700 20px Figtree,sans-serif;padding:6px 10px;border-radius:10px;text-align:right}
+.kb43u{font-weight:700}.kb43 small{flex-basis:100%;color:var(--mute)}
+.kb43t{min-height:34px;border-radius:999px;font-size:13px}
+.mt43o{border-style:dashed!important}
+.ob43{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#FFFDF8;border:1.5px solid #5B4636;font-size:15px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:grab}
+.obj43card{position:absolute;right:12px;top:12px;z-index:1150;width:min(330px,calc(100% - 24px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px -12px rgba(0,0,0,.4)}
+.obj43card .o43t{margin:0 0 4px;font-size:15.5px}.obj43card .chips{margin:8px 0 4px}
+.obj43pal{position:fixed;inset:0;z-index:3000;background:rgba(20,28,20,.45);display:grid;place-items:center;padding:16px}
+.obj43pal[hidden]{display:none}
+.o43box{background:var(--card);border-radius:20px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.o43hd{display:flex;align-items:center;justify-content:space-between;gap:12px}.o43hd h3{margin:0;font-family:Fraunces,Georgia,serif;font-size:24px}
+.o43x{width:40px;height:40px;border-radius:50%;font-size:22px;padding:0}
+.o43grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
+.o43grid button{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i b" "i s";gap:0 10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;min-height:62px}
+.o43grid .o43i{grid-area:i;font-size:24px}.o43grid b{grid-area:b;font-size:13.5px;line-height:1.25}.o43grid small{grid-area:s;color:var(--mute)}
+body.pick43 #map,body.pick43 .leaflet-container{cursor:copy!important}
+.inst43{padding-left:20px;line-height:1.6}
+html.demo43 .leaflet-tile-pane{opacity:0}html.demo43 #map{background:#EFE9DC}
+.cut43box{max-width:900px}
+.cut43w svg.cut43{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);margin:10px 0}
+.cut43t td:nth-child(2){white-space:nowrap;font-weight:700}
+.cut43b{margin-top:10px}
+/* ===== v44 ===== */
+.cmp44box{max-width:980px}
+.cmp44pick{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px}.cmp44pick label{display:flex;align-items:center;gap:6px;font-size:14px}
+.cmp44w{overflow:auto}
+.cmp44 th[scope=col]{vertical-align:bottom;font-family:Fraunces,Georgia,serif;font-size:15px;min-width:150px}.cmp44 th small{display:block;font:400 11.5px Figtree,sans-serif;color:var(--mute)}
+.cmp44 th[scope=row]{font-weight:600;white-space:nowrap}
+.cmp44 td{font-variant-numeric:tabular-nums}
+.cmp44 td.best44{background:color-mix(in srgb,var(--leaf) 16%,transparent);font-weight:700}
+.sh44{display:grid;gap:4px;margin:10px 0}.sh44 textarea{width:100%;font:12px ui-monospace,monospace;resize:vertical;border-radius:10px;padding:8px}
+.sk44w{margin-top:18px}.sk44c{padding:clamp(16px,2.4vw,28px)}
+.sk44h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:12px}.sk44h h3{margin:0;font-family:Fraunces,Georgia,serif;font-size:clamp(22px,2.4vw,30px)}
+.sk44f svg{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--line)}
+.sk44box{max-width:min(1500px,96vw)}
+/* ===== v45 ===== */
+.sk44h .chips button.on,.sk44h .chips button[aria-pressed=true]{background:var(--leaf);color:var(--onleaf);border-color:transparent}
+.el47d{margin-top:10px;justify-content:flex-end}
+@media (max-width:700px){#el47w .sk44f,#sk44w .sk44f{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px}#el47w .sk44f svg{min-width:880px}#sk44w .sk44f svg{min-width:720px}}
+.fig.elev.el47box{height:auto!important;min-height:0;background:#fff;border-radius:12px;overflow:hidden}.fig.elev.el47box>svg{position:static;inset:auto;width:100%;height:auto;display:block}
+/* accessibilité : contrastes et zones cliquables agrandies (sans changer l'aspect) */
+.pr41{color:#85591A}
+.effort{color:#B07A1E}
+.foldb{position:relative}.foldb::after{content:'';position:absolute;inset:-6px -4px -6px -8px}
+button.q{position:relative}button.q::after{content:'';position:absolute;inset:-4px;border-radius:50%}
+@media (max-width:700px){.fig.elev.el47box{overflow-x:auto;-webkit-overflow-scrolling:touch}.fig.elev.el47box>svg{min-width:880px}}
+.sk47hint{display:none;margin:0 0 6px;color:var(--mute)}@media (max-width:700px){.sk47hint{display:block}}
+/* présentation : boutons « Commencer » toujours visibles en bas de la fenêtre */
+#welBody .welfoot{position:sticky;bottom:calc(-1 * clamp(18px,3vw,34px));margin:14px calc(-1 * clamp(18px,3vw,34px)) calc(-1 * clamp(18px,3vw,34px));padding:12px clamp(18px,3vw,34px) clamp(14px,2.4vw,22px);background:var(--card);box-shadow:0 -8px 18px -12px rgba(0,0,0,.25);z-index:2}
+/* tableaux trop larges dans une colonne étroite (écrans 860–1100 px) : défilement dans la carte au lieu de déborder de la page */
+.grid2>.card:has(table){overflow-x:auto}
+.fix47 .fix47g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.fix47 figure{margin:0}.fix47 img{width:100%;height:auto;border-radius:10px;display:block}.fix47 figcaption{font-size:.85rem;color:var(--mute);margin-top:4px}
+@media (max-width:560px){.fix47 .fix47g{grid-template-columns:1fr}}
+section.band.folded .shead>h2{cursor:pointer}section.band.folded .shead>h2:hover{color:var(--leaf)}

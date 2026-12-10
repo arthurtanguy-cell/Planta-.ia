@@ -1220,7 +1220,7 @@ function renderLawn(){
   $('#lawnBox').innerHTML=`<div class="frow" style="margin-bottom:12px"><label>Usage principal<select id="lawnUse">${opts(LUSE,S.lawnUse)}</select></label>${S.lawns.length?`<span class="note">Surface dessinée : <b>${nf(A)} m²</b> (${S.lawns.length} zone${S.lawns.length>1?'s':''})</span>`:`<label>Surface (m²)<input type="number" id="lawnA" min="0" max="100000" value="${S.lawnManual||''}" placeholder="ou dessinez-la"></label>`}</div>
   ${S.lawns.map((l,i)=>`<div class="xhead" data-k="lawns" data-id="${l.id}" style="margin-bottom:6px"><span>Pelouse ${i+1} : ${nf(areaLL(l.pts))} m²</span>${delBtn}</div>`).join('')}
   <div class="lawns">${rk.map((x,i)=>`<div class="card"><h4>${esc(x.t.n)}${i<2&&x.sc>=5?'<span class="badge">Conseillé</span>':''}</h4>
-   <p class="note" style="margin:6px 0">Entretien <span class="effort">${'●'.repeat(x.t.eff)}${'○'.repeat(5-x.t.eff)}</span></p>
+   <p class="note" style="margin:6px 0">Entretien <span class="effort" role="img" aria-label="Effort ${x.t.eff} sur 5">${'●'.repeat(x.t.eff)}${'○'.repeat(5-x.t.eff)}</span></p>
    <p><b>Mélange :</b> ${esc(x.t.mix)}</p><p><b>Semis :</b> ${x.t.dose} g/m²${A?` soit <b>${nf(A*x.t.dose/1000,1)} kg</b> de semences pour ${nf(A)} m²`:''}, en avril–mai ou de fin août à septembre.</p>
    <p>${esc(x.t.ent)}</p>${x.why.length?`<p class="warn">${x.why.map(esc).join(' · ')}</p>`:''}</div>`).join('')}</div>`;
 }
