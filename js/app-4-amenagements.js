@@ -1316,7 +1316,7 @@ async function expRun(){EX.step=5;exOpenStep();EX.busy=true;const st=(k,s,txt)=>
     else if(S.parcel){const id=++itemId;S.plots.push({id,pts:S.parcel.ring.map(([x,y])=>[y,x]).slice(0,-1),name:'Parcelle'});initGeom(id);st('parcel','ok',`Parcelle ${S.parcel.id||''} · ${nf(areaLL(S.plots[0].pts),0)} m²`)}
     else{const mp=mPer(S.lat),h=12.5,P=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([x,y])=>[S.lat+y/111320,S.lon+x/mp]),id=++itemId;S.plots.push({id,pts:P,name:'Terrain approximatif'});initGeom(id);st('parcel','warn','Parcelle introuvable : terrain approximatif de 25 × 25 m, à ajuster sur la carte');notes.push('Ajustez la limite du terrain sur la carte (outil « Modifier la forme »).')}
     st('bat','run','Cartes publiques et relief…');S.pmode=EX.pm;renderPm();
-    try{let L_=await detRun((k,s_,t)=>{if(s_==='run')st('bat','run',t)});if(aiReady()&&regionKey()==='wal'){st('bat','run','L’IA vérifie la photo aérienne…');DET.list=L_;try{await detAI()}catch(e){}L_=DET.list.filter(c=>c.cat!=='shrub');try{detLayer.clearLayers()}catch(e){}}const acc=L_.filter(c=>c.on);detAccept(acc);const nb=acc.filter(c=>c.cat==='bat').length,nt=acc.filter(c=>c.cat==='tree').length,no=acc.length-nb-nt;
+    try{let L_=await detRun((k,s_,t)=>{if(s_==='run')st('bat','run',t)});if(aiReady()&&['wal','vla','bxl'].includes(regionKey())){st('bat','run','L’IA vérifie la photo aérienne…');DET.list=L_;try{await detAI()}catch(e){}L_=DET.list.filter(c=>c.cat!=='shrub');try{detLayer.clearLayers()}catch(e){}}const acc=L_.filter(c=>c.on);detAccept(acc);const nb=acc.filter(c=>c.cat==='bat').length,nt=acc.filter(c=>c.cat==='tree').length,no=acc.length-nb-nt;
       if(acc.length)st('bat','ok',[nb?`${nb} bâtiment${nb>1?'s':''}`:'',nt?`${nt} arbre${nt>1?'s':''}`:'',no?`${no} autre${no>1?'s':''} (haies, clôtures, allées…)`:''].filter(Boolean).join(', ')+(acc.length>1?' ajoutés':' ajouté')+' à l’existant');
       else{st('bat','warn','Rien trouvé : dessinez la maison pour des ombres exactes');notes.push('Dessinez la maison dans « 1. L’existant » : les ombres et la terrasse en dépendent.')}
       const left=L_.length-acc.length;if(left)notes.push(`${left} élément${left>1?'s':''} incertain${left>1?'s':''} non ajouté${left>1?'s':''} : relancez « 🔎 Détecter l’existant » sur la carte pour les vérifier.`)}
@@ -1702,7 +1702,7 @@ async function detRun(prog){const D=propDomain();if(!D)throw new Error('Placez d
   /* sources vectorielles */
   P('vec','run','Cartes officielles et OpenStreetMap…');
   const jobs=[];if(reg!=='vla'&&reg!=='bxl')jobs.push(Promise.all([piccQ(11,bb,'NATUR_DESC'),piccQ(14,bb),piccQ(15,bb),piccQ(5,bb)]).then(r=>({k:'picc',r})).catch(e=>({k:'picc',e})));
-  if(reg!=='wal'&&reg!=='bxl')jobs.push(grbQ(bb).then(r=>({k:'grb',r})).catch(e=>({k:'grb',e})));jobs.push(osmQ(bb).then(r=>({k:'osm',r})).catch(e=>({k:'osm',e})));
+  if(reg!=='wal'&&reg!=='bxl')jobs.push(grbQ(bb).then(r=>({k:'grb',r})).catch(e=>({k:'grb',e})));if(reg==='bxl')jobs.push(urbisQ47(bb).then(r=>({k:'grb',r,ub:1})).catch(e=>({k:'grb',e,ub:1})));jobs.push(osmQ(bb).then(r=>({k:'osm',r})).catch(e=>({k:'osm',e})));
   const R=await Promise.all(jobs),get=k=>R.find(x=>x.k===k);
   const bld=[];const addB=(pts,lbl,s)=>{if(pts.length<3)return;const c=cen(pts);if(bld.some(b=>inPolyLL(c,b.pts)||inPolyLL(cen(b.pts),pts)))return;bld.push({pts,lbl,src:s})};
   const pc=get('picc');if(pc&&pc.r){src.add('PICC (Service public de Wallonie)');const [B,T,H,F]=pc.r;
@@ -1711,7 +1711,7 @@ async function detRun(prog){const D=propDomain();if(!D)throw new Error('Placez d
     H.forEach(f=>{const n=(f.attributes||{}).NATUR_DESC||'',p=f.geometry&&f.geometry.paths&&f.geometry.paths[0];if(!p)return;const pts=p.map(([x,y])=>[y,x]);if(/haie/i.test(n))C.push({cat:'hedge',pts,src:'PICC',conf:'sûr'});else if(/rang/i.test(n))C.push({cat:'row',pts,src:'PICC',conf:'sûr'})});
     F.forEach(f=>{const n=(f.attributes||{}).NATUR_DESC||'',p=f.geometry&&f.geometry.paths&&f.geometry.paths[0];if(!p)return;const nat=/cl[oô]ture/i.test(n)?'cloture':/palissade/i.test(n)?'palissade':/muret/i.test(n)?'mur':null;if(nat)C.push({cat:'fence',pts:p.map(([x,y])=>[y,x]),nat,src:'PICC',conf:'sûr'})})}
   else if(pc&&pc.e)log.push('PICC indisponible');
-  const gr=get('grb');if(gr&&gr.r){src.add('GRB (Digitaal Vlaanderen)');gr.r.forEach(b=>addB(b.pts,/bij/i.test(b.lbl)?'Annexe':'Habitation','GRB'))}else if(gr&&gr.e)log.push('GRB indisponible');
+  const gr=get('grb');if(gr&&gr.r){src.add(gr.ub?'UrbIS (Région de Bruxelles-Capitale)':'GRB (Digitaal Vlaanderen)');gr.r.forEach(b=>addB(b.pts,/bij/i.test(b.lbl)?'Annexe':'Habitation',gr.ub?'UrbIS':'GRB'))}else if(gr&&gr.e)log.push(gr.ub?'UrbIS indisponible':'GRB indisponible');
   const os=get('osm');if(os&&os.r){src.add('OpenStreetMap');os.r.forEach(e=>{const t=e.tags||{};const pts=e.geometry?e.geometry.map(g=>[g.lat,g.lon]):null;
       if(e.type==='way'&&t.building&&pts&&pts.length>3)addB(pts.slice(0,-1),t.building==='garage'||t.building==='garages'?'Garage':t.building==='shed'||t.building==='hut'?'Abri':t.building==='greenhouse'?'Serre':t.building==='carport'?'Carport':'',`OSM`);
       else if(e.type==='node'&&t.natural==='tree')C.push({cat:'tree',pt:[e.lat,e.lon],src:'OSM',conf:'probable',pers:t.leaf_type==='needleleaved'||t.leaf_cycle==='evergreen'});
@@ -1723,9 +1723,9 @@ async function detRun(prog){const D=propDomain();if(!D)throw new Error('Placez d
   P('vec',src.size?'ok':'warn',src.size?[...src].join(', '):'Aucune carte disponible');
   /* relief mesuré par avion (Wallonie) : maille large, puis maille fine autour de ce qui dépasse du sol */
   let grid=null,ground=null;const bPolys=[...bld.map(b=>b.pts),...S.shapes.filter(s=>s.kind==='obsPoly'&&s.nat==='bat').map(s=>s.pts)];
-  if(reg!=='vla'&&reg!=='bxl'){P('lidar','run','Relief mesuré par avion : premier point…');
+  if(reg==='wal'||REL47){P('lidar','run','Relief mesuré par avion : premier point…');
     const z0=(await pixMany(MNS,[o,[o[0]+0.00001,o[1]+0.00001]]).catch(()=>[NaN]))[0];
-    if(isFinite(z0)){const BIG=BATCH31===true;src.add('Relief LiDAR 2021-2022 (Service public de Wallonie)');
+    if(isFinite(z0)){const BIG=BATCH31===true;src.add(REL47?'Relief LiDAR DHMV II (Digitaal Vlaanderen)':'Relief LiDAR 2021-2022 (Service public de Wallonie)');
       const x0=Math.min(...xs)-4,x1=Math.max(...xs)+4,y0=Math.min(...ys)-4,y1=Math.max(...ys)+4;
       const area=(x1-x0)*(y1-y0),s=Math.max(1,Math.round(Math.sqrt(area/(BIG?700:400))*4)/4),okPt=ll=>dD(ll)<=4&&!bPolys.some(b=>inPolyLL(ll,b)||distPtPoly(ll,b)<0.6);
       const coarse=[];for(let J=0;y0+s/2+J*s<y1;J++)for(let I=0;x0+s/2+I*s<x1;I++){const x=x0+s/2+I*s,y=y0+s/2+J*s,ll=LL([x,y]);if(okPt(ll))coarse.push({I,J,x,y,ll})}
@@ -1745,7 +1745,7 @@ async function detRun(prog){const D=propDomain();if(!D)throw new Error('Placez d
     else P('lidar','warn','Relief indisponible : hauteurs estimées')}
   else P('lidar','skip','Relief détaillé : seulement en Wallonie pour l’instant');
   /* photos aériennes infrarouges : végétal ou non, feuillage en été et au printemps */
-  let NV=null;if(reg!=='vla'&&reg!=='bxl'){P('ir','run','Photos aériennes infrarouges…');try{NV=await irPair(bb);P('ir','ok',`Été ${NV.su.y}${NV.sp?` et printemps ${NV.sp.y} : feuillage caduc ou persistant`:' (printemps indisponible)'}`);src.add(`Orthophotos infrarouges ${NV.su.y}${NV.sp?' et '+NV.sp.y:''} (Service public de Wallonie)`)}catch(e){P('ir','warn','Photos infrarouges indisponibles : '+(e.message||e))}}
+  let NV=null;if(reg==='wal'||REL47){P('ir','run','Photos aériennes infrarouges…');try{NV=await irPair(bb);P('ir','ok',`Été ${NV.su.y}${NV.sp?` et printemps ${NV.sp.y} : feuillage caduc ou persistant`:' (printemps indisponible)'}`);src.add(`Orthophotos infrarouges ${NV.su.y}${NV.sp?' et '+NV.sp.y:''} (${REL47?'Digitaal Vlaanderen':'Service public de Wallonie'})`)}catch(e){P('ir','warn','Photos infrarouges indisponibles : '+(e.message||e))}}
   else P('ir','skip','Photos infrarouges : seulement en Wallonie pour l’instant');
   const hNear=(ll,r)=>{if(!grid)return NaN;const [x,y]=X(ll);let m=NaN;grid.pts.forEach(p=>{if(isFinite(p.h)&&Math.hypot(p.x-x,p.y-y)<=r&&!(p.h<=m))m=p.h});return m};
   /* arbres du relief : maxima locaux */
@@ -4605,12 +4605,14 @@ exGeocode=async function(q){const tk=++exTok;exSugg('Recherche…');const r=awai
 /* --- 2. détection stricte : seulement ce qui se voit réellement sur le relief et la photo aérienne --- */
 function lineSamples47(pts,step){const out=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],d=llDist(a,b),n=Math.max(1,Math.round(d/step));for(let k=0;k<n;k++){const f=k/n;out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}}if(pts.length)out.push(pts[pts.length-1]);return out}
 function hMax47(G,ll,r){let m=NaN;if(!G)return m;for(const p of G.pts){if(!isFinite(p.h)||!p.ll)continue;if(llDist(p.ll,ll)<=r&&!(p.h<=m))m=p.h}return m}
-function hedgeSeen47(c,G,NV){if(!G||!NV||!c.pts||c.pts.length<2)return false;if(lenLL(c.pts)<4)return false;
-  const S_=lineSamples47(c.pts,1),r=Math.max(0.8,G.s*0.9),hs=S_.map(p=>hMax47(G,p,r)),cov=hs.filter(h=>h>=0.8);if(cov.length<0.75*S_.length)return false;
+function vRas47(){try{return REL47&&VR47.DSM&&VR47.DSM.r&&VR47.DTM&&VR47.DTM.r?VR47:null}catch(e){return null}}
+function hAt47(G,ll,r){const V=vRas47();if(V){let m=NaN;const mp=mPer(ll[0]);for(let dx=-r;dx<=r+1e-9;dx+=0.5)for(let dy=-r;dy<=r+1e-9;dy+=0.5){if(dx*dx+dy*dy>r*r+1e-9)continue;const a=ll[0]+dy/111320,b=ll[1]+dx/mp,h=vlaAt47(V.DSM.r,a,b)-vlaAt47(V.DTM.r,a,b);if(isFinite(h)&&!(h<=m))m=h}return m}return hMax47(G,ll,r)}
+function hedgeSeen47(c,G,NV){if(!(G||vRas47())||!NV||!c.pts||c.pts.length<2)return false;if(lenLL(c.pts)<4)return false;
+  const S_=lineSamples47(c.pts,1),r=Math.max(0.8,G?G.s*0.9:0.8),hs=S_.map(p=>hAt47(G,p,r)),cov=hs.filter(h=>h>=0.8);if(cov.length<0.75*S_.length)return false;
   const med=cov.sort((a,b)=>a-b)[Math.floor(cov.length/2)];if(!(med>=0.8&&med<=6))return false;
   const nd=S_.map(p=>ndviAt(NV.su,p,0.6)).filter(isFinite);if(nd.length<S_.length*0.6)return false;const mean=nd.reduce((a,b)=>a+b,0)/nd.length;
   return mean>=0.2&&nd.filter(v=>v>0.15).length>=0.7*nd.length}
-function treeSeen47(c,G,NV){if(!G||!c.pt)return false;const w=c.w||6,h=hMax47(G,c.pt,Math.max(1.5,Math.min(3,w*0.35)));if(!(h>=3))return false;if(!NV)return true;const nd=ndviAt(NV.su,c.pt,Math.min(2,w*0.3));return isFinite(nd)&&nd>0.15}
+function treeSeen47(c,G,NV){if(!(G||vRas47())||!c.pt)return false;const w=c.w||6,h=hAt47(G,c.pt,Math.max(1.5,Math.min(3,w*0.35)));if(!(h>=3))return false;if(!NV)return true;const nd=ndviAt(NV.su,c.pt,Math.min(2,w*0.3));return isFinite(nd)&&nd>0.15}
 function pathSeen47(c,NV){if(!NV||!c.pts||c.pts.length<3)return false;const P=[cen(c.pts),...c.pts.filter((p,i)=>i%2===0)],nd=P.map(p=>ndviAt(NV.su,p,0.5)).filter(isFinite);return nd.length>=2&&nd.reduce((a,b)=>a+b,0)/nd.length<0.12}
 function strict47(L){const G=DET.grid,NV=DET.NV,data=!!(G||NV),out=[];let nS=0,nH=0,nT=0,nF=0,nP=0;
   L.forEach(c=>{
@@ -4622,6 +4624,7 @@ function strict47(L){const G=DET.grid,NV=DET.NV,data=!!(G||NV),out=[];let nS=0,n
     if(c.cat==='path'){if(pathSeen47(c,NV))out.push({...c,on:true,vis:'vue sur la photo'});else nP++;return}
     if(c.cat==='fence'){nF++;return}
     out.push(c)});
+  {const T_=out.filter(c=>c.cat==='tree').sort((a,b)=>(b.h||0)-(a.h||0)),rm=new Set();T_.forEach((t,i)=>{if(rm.has(t)||t.src!=='LiDAR')return;if(T_.slice(0,i).some(u=>!rm.has(u)&&(u.h||0)>=(t.h||0)&&(llDist(u.pt,t.pt)<Math.max(3.2,0.6*(u.w||6))||((t.h||0)<=0.8*(u.h||0)&&llDist(u.pt,t.pt)<Math.max(3.2,0.75*(u.w||6))))))rm.add(t)});if(rm.size){nT+=0;for(let k=out.length-1;k>=0;k--)if(rm.has(out[k]))out.splice(k,1)}}
   const lg=DET.log||(DET.log=[]),parts=[];if(nS)parts.push(`${nS} massif${nS>1?'s':''}`);if(nH)parts.push(`${nH} haie${nH>1?'s':''} peu nette${nH>1?'s':''}`);if(nT)parts.push(`${nT} arbre${nT>1?'s':''} non visible${nT>1?'s':''}`);if(nP)parts.push(`${nP} allée${nP>1?'s':''} non visible${nP>1?'s':''}`);if(nF)parts.push(`${nF} clôture${nF>1?'s':''} ou mur${nF>1?'s':''} (peu visibles d’avion)`);
   if(parts.length)lg.push('écartés car pas nettement visibles : '+parts.join(', '));if(!data)lg.push('ni relief ni photo infrarouge ici : rien n’est coché, à confirmer vous-même ou par l’IA');
   out.forEach((c,i)=>c.n=i+1);return out}
@@ -4630,12 +4633,78 @@ function strict47(L){const G=DET.grid,NV=DET.NV,data=!!(G||NV),out=[];let nS=0,n
 
 /* --- 3. l’IA : jamais de massif, haies seulement si nettes, éléments refusés retirés ; lancée automatiquement --- */
 try{delete AICAT.bed;delete AICAT.shrub}catch(e){}
-{const _da47=detAI;detAI=async function(){const before=new Set(DET.list.filter(c=>c.on).map(c=>c.n));await _da47();const G=DET.grid,NV=DET.NV;
-  DET.list=DET.list.filter(c=>{if(c.cat==='shrub')return false;if(before.has(c.n)&&c.on===false&&c.ai)return false;if(c.src==='IA'&&c.cat==='hedge'&&G&&NV&&!hedgeSeen47(c,G,NV))return false;if((c.src==='IA'||(c.ai&&c.on))&&!String(c.vis||'').includes('IA'))c.vis=(c.vis?c.vis+', ':'')+'✓ confirmé par l’IA sur la photo';return true});
-  try{detDraw();detList()}catch(e){}}}
+{const _da47=detAI;detAI=async function(){let rm=0;const before=new Set(DET.list.filter(c=>c.on).map(c=>c.n));await _da47();const G=DET.grid,NV=DET.NV;
+  DET.list=DET.list.filter(c=>{if(c.cat==='shrub')return false;if(before.has(c.n)&&c.on===false&&c.ai)return false;if(c.src==='IA'&&c.cat==='hedge'&&(G||vRas47())&&NV&&!hedgeSeen47(c,G,NV)){rm++;return false}if((c.src==='IA'||(c.ai&&c.on))&&!String(c.vis||'').includes('IA'))c.vis=(c.vis?c.vis+', ':'')+'✓ confirmé par l’IA sur la photo';return true});
+  try{detDraw();detList()}catch(e){}const m=$('#detAImsg');if(rm&&m)m.textContent+=` ${rm} ajout${rm>1?'s':''} de l’IA retiré${rm>1?'s':''} : pas assez net${rm>1?'s':''} sur le relief.`}}
 {const _dg47=detGo;detGo=async function(){await _dg47();const b=$('#detAI'),m=$('#detAImsg');if(!b)return;
-  if(aiReady()&&regionKey()==='wal'&&DET.list){if(m)m.textContent='🤖 L’IA vérifie maintenant la photo aérienne : elle retire ce qu’elle ne voit pas et ajoute ce qui manque…';b.textContent='🔁 Relancer la vérification par l’IA';await detAI()}
+  if(aiReady()&&['wal','vla','bxl'].includes(regionKey())&&DET.list){if(m)m.textContent='🤖 L’IA vérifie maintenant la photo aérienne : elle retire ce qu’elle ne voit pas et ajoute ce qui manque…';b.textContent='🔁 Relancer la vérification par l’IA';await detAI()}
   else if(!aiReady()&&m)m.textContent='Activez l’IA (Menu › 🤖 IA du site) pour que la photo aérienne soit vérifiée automatiquement.'}}
+
+/* ================= v49 : Flandre et Bruxelles : relief LiDAR (DHMV II), photos infrarouges et couleur (Digitaal Vlaanderen) ================= */
+/* WGS84 → Belgian Lambert 72 (EPSG:31370), décalage de datum BD72 (7 paramètres), précision ≈ 1 cm (contrôlé sur Geopunt) */
+const L72_47=(()=>{const r=Math.PI/180,dms=(d,m,s)=>d+m/60+s/3600;
+  const ecef=(lat,lon,a,f)=>{const e2=2*f-f*f,p=lat*r,l=lon*r,N=a/Math.sqrt(1-e2*Math.sin(p)**2);return[N*Math.cos(p)*Math.cos(l),N*Math.cos(p)*Math.sin(l),N*(1-e2)*Math.sin(p)]};
+  const geo=(X,Y,Z,a,f)=>{const e2=2*f-f*f,l=Math.atan2(Y,X),p=Math.hypot(X,Y);let la=Math.atan2(Z,p*(1-e2));for(let i=0;i<8;i++){const N=a/Math.sqrt(1-e2*Math.sin(la)**2);la=Math.atan2(Z+e2*N*Math.sin(la),p)}return[la/r,l/r]};
+  const sec=Math.PI/180/3600,T=[106.8686,-52.2978,103.7239],R=[-0.3366*sec,0.457*sec,-1.8422*sec],K=1+1.2747e-6;
+  const a=6378388,f=1/297,e=Math.sqrt(2*f-f*f),m=p=>Math.cos(p)/Math.sqrt(1-e*e*Math.sin(p)**2),t=p=>Math.tan(Math.PI/4-p/2)/Math.pow((1-e*Math.sin(p))/(1+e*Math.sin(p)),e/2);
+  const P1=dms(51,10,0.00204)*r,P2=dms(49,50,0.00204)*r,n=(Math.log(m(P1))-Math.log(m(P2)))/(Math.log(t(P1))-Math.log(t(P2))),F=m(P1)/(n*Math.pow(t(P1),n)),rh=x=>a*F*Math.pow(t(x),n),r0=rh(Math.PI/2),L0=dms(4,22,2.952);
+  return(lat,lon)=>{const [x,y,z]=ecef(lat,lon,6378137,1/298.257223563),[rx,ry,rz]=R,Q=[T[0]+K*(x-rz*y+ry*z),T[1]+K*(rz*x+y-rx*z),T[2]+K*(-ry*x+rx*y+z)],[la,lo]=geo(...Q,a,f),th=n*(lo-L0)*r,rr=rh(la*r);return[150000.013+rr*Math.sin(th),5400088.438+r0-rr*Math.cos(th)]}})();
+window.__L72=L72_47;
+
+/* lecture de GeoTIFF (bandes, tuiles, sans compression, deflate, LZW, prédicteurs 2 et 3) */
+function lzw47(src){const out=[];let dict=[],bits=9,pos=0,prev=null;const reset=()=>{dict=[];for(let i=0;i<256;i++)dict[i]=[i];dict[256]=null;dict[257]=null;bits=9};reset();
+  const read=()=>{let v=0;for(let i=0;i<bits;i++){const B=src[(pos+i)>>3];if(B===undefined)return 257;v=(v<<1)|((B>>(7-((pos+i)&7)))&1)}pos+=bits;return v};
+  for(;;){const c=read();if(c===257)break;if(c===256){reset();prev=null;continue}let w;if(c<dict.length&&dict[c])w=dict[c];else if(prev)w=prev.concat([prev[0]]);else break;for(const b of w)out.push(b);if(prev)dict.push(prev.concat([w[0]]));prev=w;
+    if(dict.length+1>=(1<<bits)&&bits<12)bits++}return new Uint8Array(out)}
+async function inflate47(u8){const ds=new DecompressionStream('deflate'),s=new Blob([u8]).stream().pipeThrough(ds);return new Uint8Array(await new Response(s).arrayBuffer())}
+async function tiff47(buf){const dv=new DataView(buf),le=dv.getUint16(0)===0x4949,g16=o=>dv.getUint16(o,le),g32=o=>dv.getUint32(o,le);if(g16(2)!==42)throw new Error('réponse non TIFF');
+  const ifd=g32(4),n=g16(ifd),T={},SZ={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+  for(let i=0;i<n;i++){const o=ifd+2+i*12,tag=g16(o),ty=g16(o+2),cnt=g32(o+4),sz=(SZ[ty]||1)*cnt,vo=sz<=4?o+8:g32(o+8),v=[];
+    for(let k=0;k<cnt&&k<100000;k++){const p=vo+k*(SZ[ty]||1);v.push(ty===3?g16(p):ty===4?g32(p):ty===8?dv.getInt16(p,le):ty===9?dv.getInt32(p,le):ty===11?dv.getFloat32(p,le):ty===12?dv.getFloat64(p,le):ty===5?g32(p)/g32(p+4):dv.getUint8(p))}T[tag]=ty===2?String.fromCharCode(...v).replace(/\0+$/,''):v}
+  const W=T[256][0],H=T[257][0],bps=(T[258]||[32])[0],comp=(T[259]||[1])[0],spp=(T[277]||[1])[0],sf=(T[339]||[bps===32?3:1])[0],pred=(T[317]||[1])[0],Bp=bps/8;
+  if(![1,5,8,32946].includes(comp))throw new Error('compression TIFF '+comp+' non lue');
+  const tiled=!!T[322],tw=tiled?T[322][0]:W,th=tiled?T[323][0]:((T[278]||[H])[0]),offs=tiled?T[324]:T[273],cnts=tiled?T[325]:T[279],out=new Float32Array(W*H).fill(NaN),across=Math.ceil(W/tw);
+  const rd=(u,p,be)=>{const d=new DataView(u.buffer,u.byteOffset+p,Bp),L=!be&&le;return sf===3?(Bp===4?d.getFloat32(0,L):d.getFloat64(0,L)):sf===2?(Bp===2?d.getInt16(0,L):Bp===4?d.getInt32(0,L):d.getInt8(0)):(Bp===2?d.getUint16(0,L):Bp===4?d.getUint32(0,L):d.getUint8(0))};
+  for(let c=0;c<offs.length;c++){let u=new Uint8Array(buf,offs[c],cnts[c]);if(comp===5)u=lzw47(u);else if(comp===8||comp===32946)u=await inflate47(u);else u=new Uint8Array(u);
+    const cx=tiled?(c%across)*tw:0,cy=tiled?Math.floor(c/across)*th:c*th,cw=tw,rows=Math.min(th,H-cy),rowB=cw*spp*Bp;let be=false;
+    if(pred===3){be=true;const tmp=new Uint8Array(rowB);for(let y=0;y<rows;y++){const o=y*rowB;for(let i=spp;i<rowB;i++)u[o+i]=(u[o+i]+u[o+i-spp])&255;tmp.set(u.subarray(o,o+rowB));for(let x=0;x<cw*spp;x++)for(let b=0;b<Bp;b++)u[o+x*Bp+b]=tmp[b*cw*spp+x]}}
+    for(let y=0;y<rows;y++){let acc=0;for(let x=0;x<cw;x++){const X=cx+x,Y=cy+y,p=(y*cw+x)*spp*Bp;if(p+Bp>u.length)break;let v=rd(u,p,be);if(pred===2){acc=(x?acc:0)+v;if(sf!==3&&Bp<4)acc=Bp===2?(sf===2?((acc<<16)>>16):acc&65535):acc&255;v=acc}if(X<W&&Y<H)out[Y*W+X]=v}}}
+  const sc=T[33550],tp=T[33922],mt=T[34264],nd=T[42113]!=null?parseFloat(T[42113]):null;let x0,y0,sx,sy;
+  if(sc&&tp){sx=sc[0];sy=sc[1];x0=tp[3]-tp[0]*sx;y0=tp[4]+tp[1]*sy}else if(mt){sx=mt[0];sy=-mt[5];x0=mt[3];y0=mt[7]}else throw new Error('géoréférence absente');
+  return{W,H,data:out,x0,y0,sx,sy,nodata:nd}}
+window.__tiff47=tiff47;
+
+/* relief de Flandre (et Bruxelles si couvert) : une seule demande par modèle pour toute la zone */
+let REL47=null;const VR47={};
+async function vlaCov47(cov,box){const c=VR47[cov];if(c&&c.box[0]<=box[0]&&c.box[1]<=box[1]&&c.box[2]>=box[2]&&c.box[3]>=box[3])return c.r;if(c&&c.fail&&c.fail>Date.now()-60000)throw new Error('relief indisponible');
+  const b=[Math.floor(box[0])-3,Math.floor(box[1])-3,Math.ceil(box[2])+3,Math.ceil(box[3])+3];if((b[2]-b[0])*(b[3]-b[1])>1.2e6)throw new Error('zone trop grande pour le relief');
+  const base=`https://geo.api.vlaanderen.be/DHMV/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=DHMVII_${cov}_1m&format=image/tiff`;let last=null;
+  for(const v of[`&subset=x(${b[0]},${b[2]})&subset=y(${b[1]},${b[3]})`,`&subset=X(${b[0]},${b[2]})&subset=Y(${b[1]},${b[3]})`,`&subset=E(${b[0]},${b[2]})&subset=N(${b[1]},${b[3]})`]){
+    try{const rr=await tfetch47(base+v,25000);if(!rr.ok)throw new Error('HTTP '+rr.status);const r=await tiff47(await rr.arrayBuffer());VR47[cov]={box:b,r};return r}catch(e){last=e}}
+  VR47[cov]={box:[0,0,0,0],fail:Date.now()};throw last||new Error('relief indisponible')}
+function vlaAt47(r,lat,lon){const [X,Y]=L72_47(lat,lon),i=Math.floor((X-r.x0)/r.sx),j=Math.floor((r.y0-Y)/r.sy);if(i<0||j<0||i>=r.W||j>=r.H)return NaN;const v=r.data[j*r.W+i];return!isFinite(v)||v<-500||v>2000||(r.nodata!=null&&v===r.nodata)?NaN:v}
+function boxOf47(lls,pad){const P=lls.map(p=>L72_47(p[0],p[1])),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);return[Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)+pad,Math.max(...ys)+pad]}
+{const _pm=pixMany;pixMany=async function(base,lls,tick){if(REL47&&(base===MNS||base===MNT)&&lls.length){let out;try{const r=await vlaCov47(base===MNS?'DSM':'DTM',boxOf47(lls,2));out=lls.map(p=>vlaAt47(r,p[0],p[1]))}catch(e){out=lls.map(()=>NaN)}if(tick)tick(lls.length);return out}return _pm(base,lls,tick)}}
+{const _px=pix;pix=async function(base,lat,lon){if(REL47&&(base===MNS||base===MNT))return(await pixMany(base,[[lat,lon]]))[0];return _px(base,lat,lon)}}
+
+/* photos de Digitaal Vlaanderen (WMS) : infrarouge d’été pour le végétal, couleur pour l’IA */
+async function vlaImg47(svc,layer,bb,res){const dLat=bb[2]-bb[0],dLon=bb[3]-bb[1],H=Math.min(900,Math.ceil(dLat*111320/(res||0.25))),W=Math.max(1,Math.min(1400,Math.round(H*dLon/dLat*Math.cos(bb[0]*Math.PI/180))));
+  const u=`https://geo.api.vlaanderen.be/${svc}/wms?service=WMS&version=1.1.1&request=GetMap&layers=${layer}&styles=&srs=EPSG:4326&bbox=${bb[1].toFixed(7)},${bb[0].toFixed(7)},${bb[3].toFixed(7)},${bb[2].toFixed(7)}&width=${W}&height=${H}&format=image/png`;
+  const img=await new Promise((ok,ko)=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>ko(new Error('délai dépassé')),25000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);ko(new Error('image indisponible'))};im.src=u});
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);let d;try{d=x.getImageData(0,0,W,H).data}catch(e){const er=new Error('lecture des pixels refusée par le serveur');er.cors=1;throw er}
+  let n=0,sm=0;for(let i=0;i<d.length;i+=4*41){sm+=d[i]+d[i+1]+d[i+2];n++}const mean=sm/n/3;if(mean>250||mean<3)throw new Error('image vide');return{W,H,bb,d,y:'20'+((layer.match(/(\d\d)VL/)||[])[1]||'')}}
+{const _ip=irPair;irPair=async function(bb){if(!REL47)return _ip(bb);let last=null;for(const l of['OMZNIR24VL','OMZNIR21VL']){try{return{su:await vlaImg47('OMZ',l,bb),sp:null}}catch(e){last=e;if(e.cors)throw e}}throw last||new Error('indisponible')}}
+{const _rc=rgbCanvas;rgbCanvas=async function(bb){const reg=regionKey();if(reg!=='vla'&&reg!=='bxl')return _rc(bb);let last=null;
+  for(const [s,l] of[['OMZ','OMZRGB24VL'],['OMW','OMWRGB25VL'],['OMZ','OMZRGB21VL']]){try{const I=await vlaImg47(s,l,bb,0.2);const c=document.createElement('canvas');c.width=I.W;c.height=I.H;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(I.d),I.W,I.H),0,0);return{c,I,svc:l}}catch(e){last=e;if(e.cors)throw e}}throw last||new Error('photo indisponible')}}
+
+/* la détection choisit les sources selon la région, et charge le relief en une fois */
+{const _dr49=detRun;detRun=async function(prog){const reg=regionKey();REL47=reg==='vla'||reg==='bxl'?'vla':null;
+  if(REL47){try{const D=propDomain();if(D){const box=boxOf47(D,22);await Promise.allSettled([vlaCov47('DSM',box),vlaCov47('DTM',box)])}}catch(e){}}
+  const L_=await _dr49(prog);if(REL47&&DET.grid)(DET.log||(DET.log=[])).push('relief de Flandre et Bruxelles mesuré en 2013-2015 : un arbre planté ou abattu depuis peut manquer ou rester ; la photo infrarouge de 2024 et l’IA le vérifient');return L_};if(window.__p31)window.__p31.detRun=detRun}
+
+/* Bruxelles : bâtiments UrbIS (Région de Bruxelles-Capitale) ; relief DHMV II et photos de Digitaal Vlaanderen (couvrent Bruxelles) */
+async function urbisQ47(bb){const j=await getJ(`https://geoservices-vector.irisnet.be/geoserver/urbisvector/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=urbisvector:Buildings&outputFormat=application/json&srsName=EPSG:4326&count=400&bbox=${bb[0]},${bb[1]},${bb[2]},${bb[3]},urn:ogc:def:crs:EPSG::4326`,20000);
+  const fix=c=>c[0]>40?[c[0],c[1]]:[c[1],c[0]];return(j.features||[]).filter(f=>f.geometry).map(f=>{const g=f.geometry,ring=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;return ring&&ring.length>3?{pts:ring.slice(0,-1).map(fix),lbl:''}:null}).filter(Boolean)}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
