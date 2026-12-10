@@ -2051,8 +2051,8 @@ function addrSuggest(input,onPick){const wrap=document.createElement('div');wrap
   const show=()=>{if(!res.length){close();return}ul.innerHTML=res.map((r,i)=>`<li role="option" data-i="${i}" aria-selected="${i===act}"><b>${esc(r.main)}</b><small>${esc(r.sub)}</small></li>`).join('');ul.hidden=false};
   const pick=i=>{const r=res[i];if(!r)return;input.value=r.main+(r.sub?', '+r.sub.split(' · ')[0]:'');close();onPick(r)};
   input.addEventListener('input',()=>{clearTimeout(tm);const q=input.value.trim();if(q.length<3){res=[];close();return}
-    tm=setTimeout(async()=>{const t=++tok;try{const c=S.lat!=null?`&lat=${S.lat.toFixed(3)}&lon=${S.lon.toFixed(3)}`:'&lat=50.6&lon=4.6';const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=fr${c}`);const j=await r.json();if(t!==tok)return;
-      res=(j.features||[]).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],...lab(f.properties||{})}));act=-1;show()}catch(e){}},350)});
+    tm=setTimeout(async()=>{const t=++tok;try{const c=S.lat!=null?`&lat=${S.lat.toFixed(3)}&lon=${S.lon.toFixed(3)}`:'&lat=50.6&lon=4.6';const g_=await geo47(q,S.lat,S.lon);if(t!==tok)return;
+      res=g_.list.map(x=>({lat:x.lat,lon:x.lon,main:x.l1,sub:x.l2.replace(', ',' · ')}));act=-1;show();if(!res.length&&g_.err)toast('Le service d’adresses ne répond pas pour le moment : réessayez dans un instant.')}catch(e){}},350)});
   input.addEventListener('keydown',e=>{if(ul.hidden)return;if(e.key==='ArrowDown'){act=Math.min(res.length-1,act+1);show();e.preventDefault()}else if(e.key==='ArrowUp'){act=Math.max(0,act-1);show();e.preventDefault()}else if(e.key==='Escape')close();else if(e.key==='Enter'&&act>=0){e.preventDefault();e.stopImmediatePropagation();pick(act)}});
   ul.addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(+li.dataset.i)}});
   input.addEventListener('blur',()=>setTimeout(close,150));

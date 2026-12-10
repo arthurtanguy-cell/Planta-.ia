@@ -1316,7 +1316,7 @@ async function expRun(){EX.step=5;exOpenStep();EX.busy=true;const st=(k,s,txt)=>
     else if(S.parcel){const id=++itemId;S.plots.push({id,pts:S.parcel.ring.map(([x,y])=>[y,x]).slice(0,-1),name:'Parcelle'});initGeom(id);st('parcel','ok',`Parcelle ${S.parcel.id||''} · ${nf(areaLL(S.plots[0].pts),0)} m²`)}
     else{const mp=mPer(S.lat),h=12.5,P=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([x,y])=>[S.lat+y/111320,S.lon+x/mp]),id=++itemId;S.plots.push({id,pts:P,name:'Terrain approximatif'});initGeom(id);st('parcel','warn','Parcelle introuvable : terrain approximatif de 25 × 25 m, à ajuster sur la carte');notes.push('Ajustez la limite du terrain sur la carte (outil « Modifier la forme »).')}
     st('bat','run','Cartes publiques et relief…');S.pmode=EX.pm;renderPm();
-    try{const L_=await detRun((k,s_,t)=>{if(s_==='run')st('bat','run',t)});const acc=L_.filter(c=>c.on);detAccept(acc);const nb=acc.filter(c=>c.cat==='bat').length,nt=acc.filter(c=>c.cat==='tree').length,no=acc.length-nb-nt;
+    try{let L_=await detRun((k,s_,t)=>{if(s_==='run')st('bat','run',t)});if(aiReady()&&regionKey()==='wal'){st('bat','run','L’IA vérifie la photo aérienne…');DET.list=L_;try{await detAI()}catch(e){}L_=DET.list.filter(c=>c.cat!=='shrub');try{detLayer.clearLayers()}catch(e){}}const acc=L_.filter(c=>c.on);detAccept(acc);const nb=acc.filter(c=>c.cat==='bat').length,nt=acc.filter(c=>c.cat==='tree').length,no=acc.length-nb-nt;
       if(acc.length)st('bat','ok',[nb?`${nb} bâtiment${nb>1?'s':''}`:'',nt?`${nt} arbre${nt>1?'s':''}`:'',no?`${no} autre${no>1?'s':''} (haies, clôtures, allées…)`:''].filter(Boolean).join(', ')+(acc.length>1?' ajoutés':' ajouté')+' à l’existant');
       else{st('bat','warn','Rien trouvé : dessinez la maison pour des ombres exactes');notes.push('Dessinez la maison dans « 1. L’existant » : les ombres et la terrasse en dépendent.')}
       const left=L_.length-acc.length;if(left)notes.push(`${left} élément${left>1?'s':''} incertain${left>1?'s':''} non ajouté${left>1?'s':''} : relancez « 🔎 Détecter l’existant » sur la carte pour les vérifier.`)}
@@ -1802,7 +1802,7 @@ function detList(){const box=$('#detList');if(!box)return;const L_=DET.list,on=L
      <span class="detb"><b>${esc(c.name)}</b><small>${esc(detMeta(c))} · ${esc(c.src)}</small></span><select data-dt="${i}" aria-label="Type de ${esc(c.name)}">${opt.map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${l}</option>`).join('')}</select><span class="conf c-${c.conf.replace(/[^a-z]/g,'')}">${c.conf}</span><button type="button" class="detz" data-dz="${i}" title="Voir sur la carte">◎</button></li>`}).join('')}</ul>`:'<p class="small">Rien de nouveau trouvé autour de ce terrain : dessinez l’existant à la main.</p>';
   const a=$('#detAdd');if(a){a.disabled=!on;a.textContent=`Ajouter ${on} élément${on>1?'s':''} à l’existant`}}
 function detOpen(auto){const c=$('#detCard');if(!c)return;if(S.lat==null){toast('Placez d’abord votre terrain.');return}c.hidden=false;
-  c.innerHTML=`<div class="dethead"><h4>🔎 Détection de l’existant</h4><button type="button" class="welx" data-dx="close" aria-label="Fermer">×</button></div><p class="small">Bâtiments, arbres, haies, clôtures, allées et massifs repérés sur les cartes publiques et le relief mesuré par avion. <b>Rien n’est ajouté sans votre accord</b> : cochez ce qui est juste, corrigez le type, puis ajoutez.</p>
+  c.innerHTML=`<div class="dethead"><h4>🔎 Détection de l’existant</h4><button type="button" class="welx" data-dx="close" aria-label="Fermer">×</button></div><p class="small">Bâtiments, arbres, haies nettes et allées, seulement s’ils sont nettement visibles sur le relief mesuré par avion et la photo aérienne (aucun massif). <b>Rien n’est ajouté sans votre accord</b> : cochez ce qui est juste, corrigez le type, puis ajoutez.</p>
    <ul class="exprog detprog"><li data-p="vec" class="wait"><span class="exst"></span><span><b>Cartes</b><small></small></span></li><li data-p="lidar" class="wait"><span class="exst"></span><span><b>Hauteurs (arbres, haies, toits)</b><small></small></span></li><li data-p="ir" class="wait"><span class="exst"></span><span><b>Photos infrarouges (végétal, feuillage)</b><small></small></span></li></ul><div id="detList"></div>
    <div class="detfoot"><span class="chips"><button type="button" data-dx="all">Tout cocher</button><button type="button" data-dx="none">Tout décocher</button></span><span class="chips"><button type="button" data-dx="close">Fermer</button><button type="button" class="pri" id="detAdd" data-dx="add" disabled>Ajouter à l’existant</button></span></div><p class="small muted" id="detSrc"></p>`;
   c.scrollIntoView({behavior:'smooth',block:'nearest'});detGo()}
@@ -1833,7 +1833,7 @@ window.__p31={exList,fateOf:(k,id)=>{const it=(S[k]||[]).find(x=>String(x.id)===
 /* ================= v33 : IA du site, vérification de l’existant par l’IA, taille des fruitiers, plan d’entretien, carte plein écran ================= */
 /* --- 1. IA du site : état et test --- */
 function aiStatus(){const site=typeof RELAIS_CLAUDE_DU_SITE==='string'&&!!RELAIS_CLAUDE_DU_SITE,mode=AST.mode==='proxy'?(AST.proxy===RELAIS_CLAUDE_DU_SITE&&site?'site':'relais'):AST.mode==='key'?'cle':'off';return{site,mode,on:aiReady()}}
-function aiHtml(){const st=aiStatus(),uses=['Reconnaissance des plantes, des maladies et des sols sur photo','Vérification et complément de l’existant détecté (terrasses, allées, massifs…)','Taille des fruitiers sur photo','Diagnostic d’entretien sur photo','Idées de projet, rendus, assistant, règles communales'];
+function aiHtml(){const st=aiStatus(),uses=['Reconnaissance des plantes, des maladies et des sols sur photo','Vérification et complément de l’existant détecté sur la photo aérienne (terrasses, allées, arbres, haies)','Taille des fruitiers sur photo','Diagnostic d’entretien sur photo','Idées de projet, rendus, assistant, règles communales'];
   return `<p class="aist ${st.on?'on':'off'}">${st.on?'✅ L’IA est active sur ce site':'⚪ L’IA n’est pas active'}${st.mode==='site'?' (clé du site, gardée dans le relais sécurisé)':st.mode==='cle'?' (votre clé personnelle, gardée seulement dans ce navigateur)':st.mode==='relais'?' (relais personnalisé)':''}.</p>
    <p class="small">Elle sert à :</p><ul class="small">${uses.map(u=>`<li>${u}</li>`).join('')}</ul>
    <div class="aibox"><h5>Pour l’éditeur du site</h5><p class="small">La clé IA du site ne doit <b>jamais</b> être écrite dans les fichiers publiés sur GitHub : n’importe qui pourrait la lire et l’utiliser à vos frais. Elle se place dans le relais Cloudflare (secret <code>ANTHROPIC_API_KEY</code>) ; l’adresse du relais, elle, se met dans <code>RELAIS_CLAUDE_DU_SITE</code> (fichier <code>js/app-2-modules.js</code>). Tous les visiteurs profitent alors de l’IA sans rien régler, avec les limites de dépense du relais.</p>
@@ -1862,7 +1862,7 @@ async function detAI(){const btn=$('#detAI'),msg=$('#detAImsg'),say=t=>{if(msg)m
     const lst=DET.list.map(cd=>`${cd.n}. ${cd.name} (${DCAT[cd.cat][1]}, ${detMeta(cd)})`).join('\n');
     say('Analyse par l’IA…');
     const sys='Tu es un photo-interprète paysagiste en Belgique. Tu analyses une photo aérienne verticale (nord en haut). Réponds uniquement en JSON valide, sans texte autour.';
-    const txt=`Photo aérienne de ${I.W} × ${I.H} pixels, ${nf(mpx,2)} m par pixel, prise ${I.y||'récemment'} (${svc}). Le contour jaune est la limite de la parcelle. Les repères orange numérotés sont les éléments existants déjà repérés automatiquement :\n${lst||'(aucun)'}\n\n1. Pour chaque repère, dis s’il est juste (ok), son vrai type et un nom court en français.\n2. Ajoute ce qui manque À L’INTÉRIEUR du contour jaune : terrasses (avec matériau si visible), allées, accès carrossables, massifs de vivaces ou d’arbustes, arbres, abris, haies, clôtures, murs. Ignore la pelouse et le potager. Donne des polygones serrés en pixels (au moins 4 points) ou, pour un arbre, un centre et un rayon en pixels.\nJSON attendu : {"verif":[{"n":1,"ok":true,"type":"tree|conifer|building|shed|hedge|fence|wall|shrub|bed|terrace|path|driveway|other","nom":"","note":""}],"ajouts":[{"type":"terrace|path|driveway|bed|shrub|tree|conifer|shed|hedge|fence|wall","nom":"","materiau":"","poly":[[x,y],[x,y],[x,y],[x,y]],"centre":[x,y],"rayon":0}],"remarque":""}`;
+    const txt=`Photo aérienne de ${I.W} × ${I.H} pixels, ${nf(mpx,2)} m par pixel, prise ${I.y||'récemment'} (${svc}). Le contour jaune est la limite de la parcelle. Les repères orange numérotés sont les éléments existants déjà repérés automatiquement :\n${lst||'(aucun)'}\n\n1. Pour chaque repère, dis s’il est juste (ok), son vrai type et un nom court en français. Mets ok:false si l’élément n’est pas nettement visible sur la photo (doute, ombre, caché par un arbre).\n2. Ajoute ce qui manque À L’INTÉRIEUR du contour jaune : terrasses (avec matériau si visible), allées, accès carrossables, arbres, abris, haies, clôtures, murs : UNIQUEMENT ce qui est nettement visible sur la photo, sans rien supposer. Une haie seulement si c’est clairement une haie (bande continue d’arbustes, régulière, bien distincte). Ne propose jamais de massif de plantes. Ignore la pelouse et le potager. Donne des polygones serrés en pixels (au moins 4 points) ou, pour un arbre, un centre et un rayon en pixels.\nJSON attendu : {"verif":[{"n":1,"ok":true,"type":"tree|conifer|building|shed|hedge|fence|wall|shrub|bed|terrace|path|driveway|other","nom":"","note":""}],"ajouts":[{"type":"terrace|path|driveway|tree|conifer|shed|hedge|fence|wall","nom":"","materiau":"","poly":[[x,y],[x,y],[x,y],[x,y]],"centre":[x,y],"rayon":0}],"remarque":""}`;
     const j=await askClaude(sys,[imgBlock(url),{type:'text',text:txt}],2500);let nv=0,nf_=0,na=0;
     (j.verif||[]).forEach(v=>{const cd=DET.list.find(x=>x.n===+v.n);if(!cd)return;nv++;if(v.ok===false){cd.on=false;cd.conf='à vérifier';nf_++}else if(cd.conf==='à vérifier'){cd.conf='probable';cd.on=true}
       if(v.type==='conifer'&&cd.cat==='tree')cd.type='pers';if(v.type==='other'){cd.on=false}if(v.nom&&v.ok!==false)cd.name=String(v.nom).slice(0,40);cd.ai=v.note?String(v.note).slice(0,120):'vérifié par l’IA'});
@@ -1877,7 +1877,7 @@ async function detAI(){const btn=$('#detAI'),msg=$('#detAImsg'),say=t=>{if(msg)m
     detDraw();detList();say(`IA : ${nv} élément(s) vérifié(s)${nf_?`, ${nf_} écarté(s)`:''}${na?`, ${na} ajouté(s)`:''}.${j.remarque?' '+String(j.remarque).slice(0,200):''} Contrôlez avant d’ajouter.`)}
   catch(e){say('IA : '+(e.message||e))}finally{if(btn)btn.disabled=false}}
 function longAxis(P){let best=[P[0],P[1]],bd=0;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=llDist(P[i],P[j]);if(d>bd){bd=d;best=[P[i],P[j]]}}return best}
-{const _dg33=detGo;detGo=async function(){await _dg33();const f=$('#detCard .detfoot');if(f&&!$('#detAI'))f.insertAdjacentHTML('afterend',`<div class="detai"><button type="button" id="detAI"${aiReady()?'':' title="Activez l’IA dans le Menu › IA du site"'}>✨ Vérifier et compléter avec l’IA</button><span class="small" id="detAImsg">L’IA regarde la photo aérienne : elle confirme ou écarte chaque repère et ajoute terrasses, allées et massifs.</span></div>`)}}
+{const _dg33=detGo;detGo=async function(){await _dg33();const f=$('#detCard .detfoot');if(f&&!$('#detAI'))f.insertAdjacentHTML('afterend',`<div class="detai"><button type="button" id="detAI"${aiReady()?'':' title="Activez l’IA dans le Menu › IA du site"'}>✨ Vérifier et compléter avec l’IA</button><span class="small" id="detAImsg">L’IA regarde la photo aérienne : elle retire ce qu’elle ne voit pas nettement et ajoute terrasses, allées, arbres et haies visibles (jamais de massif).</span></div>`)}}
 document.addEventListener('click',e=>{if(e.target.id==='detAI')detAI()});
 {const _dm33=detMeta;detMeta=function(c){return _dm33(c)+(c.ai?' · '+c.ai:'')}}
 
@@ -4582,6 +4582,60 @@ document.addEventListener('click',e=>{const t=e.target.closest('#rnFix47,#rnAiFi
   if(k==='orig'&&FIX47.orig){const im=new Image(),u=FIX47.orig;im.onload=()=>{const same=im.width===RN.img.width&&im.height===RN.img.height;RN.img=im;RN.url=u;if(!same){RN.zone=[];RN.closed=false;RN.out=null}renderRender()};im.src=u;FIX47.orig=null;const o=fixBox47();if(o)o.innerHTML='<p class="small">Photo d’origine rétablie.</p>'}});
 /* confidentialité : l'accord pour l'envoi de photo est aussi demandé pour les rendus et améliorations par IA (corps JSON « image » en base64), oubli des versions précédentes */
 {const _ipr47=isPhotoReq;isPhotoReq=function(url,init){if(_ipr47(url,init))return true;const b=init&&init.body;return typeof b==='string'&&b.length>1500&&/"(image|mask)"\s*:\s*"[A-Za-z0-9+\/=]{200}/.test(b.slice(0,4000))}}
+
+/* ================= v48 : adresses fiables, détection stricte de l’existant, vérification IA automatique ================= */
+/* --- 1. recherche d’adresse : plusieurs services, délais limités, message clair --- */
+async function tfetch47(u,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);try{return await fetch(u,{signal:ac.signal})}finally{clearTimeout(t)}}
+async function geo47(q,lat,lon){lat=isFinite(lat)?lat:50.6;lon=isFinite(lon)?lon:4.6;let err=0,ok=0;
+  const photon=async()=>{const r=await tfetch47(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=fr&lat=${(+lat).toFixed(3)}&lon=${(+lon).toFixed(3)}`,4500);if(!r.ok)throw new Error('photon '+r.status);const j=await r.json();
+    return(j.features||[]).map(f=>{const p=f.properties||{},st=[p.street||p.name,p.housenumber].filter(Boolean).join(' ');return{lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],l1:st||p.name||p.city||'',l2:[[p.postcode,p.city||p.town||p.village||p.county].filter(Boolean).join(' '),p.country].filter(Boolean).join(', ')}}).filter(x=>x.l1&&isFinite(x.lat))};
+  const geopunt=async()=>{const r=await tfetch47(`https://geo.api.vlaanderen.be/geolocation/v4/Location?q=${encodeURIComponent(q)}&c=5`,4500);if(!r.ok)throw new Error('geopunt '+r.status);const j=await r.json();
+    return(j.LocationResult||[]).map(x=>{const L=x.Location||{};return{lat:+L.Lat_WGS84,lon:+L.Lon_WGS84,l1:[x.Thoroughfarename,x.Housenumber].filter(Boolean).join(' ')||x.FormattedAddress||'',l2:[[x.Zipcode,x.Municipality].filter(Boolean).join(' '),'Belgique'].filter(Boolean).join(', ')}}).filter(x=>x.l1&&isFinite(x.lat)&&isFinite(x.lon))};
+  const nomi=async()=>{const r=await tfetch47(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=fr&addressdetails=1&q=${encodeURIComponent(q)}`,6000);if(!r.ok)throw new Error('nominatim '+r.status);const j=await r.json();
+    return(j||[]).map(x=>{const a=x.address||{},st=[a.road||a.pedestrian||x.name,a.house_number].filter(Boolean).join(' ');return{lat:+x.lat,lon:+x.lon,l1:st||String(x.display_name||'').split(',')[0],l2:[[a.postcode,a.city||a.town||a.village||a.municipality].filter(Boolean).join(' '),a.country].filter(Boolean).join(', ')}}).filter(x=>x.l1&&isFinite(x.lat))};
+  const run=f=>f().then(r=>{ok++;return r},e=>{err++;return[]});
+  const [a,b]=await Promise.all([run(photon),run(geopunt)]);let list=[...a,...b];
+  if(!a.length)list=[...list,...await run(nomi)];
+  const seen=new Set();list=list.filter(x=>{const k=(x.l1+'|'+x.l2).toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,6);
+  return{list,err:!list.length&&!ok}}
+window.__geo47=geo47;
+exGeocode=async function(q){const tk=++exTok;exSugg('Recherche…');const r=await geo47(q,S.lat,S.lon);if(tk!==exTok)return;EX.sugg=r.list;
+  exSugg(EX.sugg.length?'':r.err?'Le service d’adresses ne répond pas pour le moment. Réessayez dans un instant, ou fermez cette fenêtre et placez le point vous-même sur la carte.':'Aucune adresse trouvée : vérifiez l’orthographe, ou ajoutez la commune.')};
+
+/* --- 2. détection stricte : seulement ce qui se voit réellement sur le relief et la photo aérienne --- */
+function lineSamples47(pts,step){const out=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],d=llDist(a,b),n=Math.max(1,Math.round(d/step));for(let k=0;k<n;k++){const f=k/n;out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}}if(pts.length)out.push(pts[pts.length-1]);return out}
+function hMax47(G,ll,r){let m=NaN;if(!G)return m;for(const p of G.pts){if(!isFinite(p.h)||!p.ll)continue;if(llDist(p.ll,ll)<=r&&!(p.h<=m))m=p.h}return m}
+function hedgeSeen47(c,G,NV){if(!G||!NV||!c.pts||c.pts.length<2)return false;if(lenLL(c.pts)<4)return false;
+  const S_=lineSamples47(c.pts,1),r=Math.max(0.8,G.s*0.9),hs=S_.map(p=>hMax47(G,p,r)),cov=hs.filter(h=>h>=0.8);if(cov.length<0.75*S_.length)return false;
+  const med=cov.sort((a,b)=>a-b)[Math.floor(cov.length/2)];if(!(med>=0.8&&med<=6))return false;
+  const nd=S_.map(p=>ndviAt(NV.su,p,0.6)).filter(isFinite);if(nd.length<S_.length*0.6)return false;const mean=nd.reduce((a,b)=>a+b,0)/nd.length;
+  return mean>=0.2&&nd.filter(v=>v>0.15).length>=0.7*nd.length}
+function treeSeen47(c,G,NV){if(!G||!c.pt)return false;const w=c.w||6,h=hMax47(G,c.pt,Math.max(1.5,Math.min(3,w*0.35)));if(!(h>=3))return false;if(!NV)return true;const nd=ndviAt(NV.su,c.pt,Math.min(2,w*0.3));return isFinite(nd)&&nd>0.15}
+function pathSeen47(c,NV){if(!NV||!c.pts||c.pts.length<3)return false;const P=[cen(c.pts),...c.pts.filter((p,i)=>i%2===0)],nd=P.map(p=>ndviAt(NV.su,p,0.5)).filter(isFinite);return nd.length>=2&&nd.reduce((a,b)=>a+b,0)/nd.length<0.12}
+function strict47(L){const G=DET.grid,NV=DET.NV,data=!!(G||NV),out=[];let nS=0,nH=0,nT=0,nF=0,nP=0;
+  L.forEach(c=>{
+    if(c.cat==='shrub'){nS++;return}
+    if(c.cat==='bat'){out.push(c);return}
+    if(!data){out.push({...c,on:false,conf:'à vérifier',vis:'non vérifiable'});return}
+    if(c.cat==='hedge'){if(hedgeSeen47(c,G,NV))out.push({...c,on:true,conf:'sûr',vis:'vue sur le relief et la photo'});else nH++;return}
+    if(c.cat==='tree'){if(treeSeen47(c,G,NV))out.push({...c,on:true,vis:'vu sur le relief'+(NV?' et la photo':'')});else nT++;return}
+    if(c.cat==='path'){if(pathSeen47(c,NV))out.push({...c,on:true,vis:'vue sur la photo'});else nP++;return}
+    if(c.cat==='fence'){nF++;return}
+    out.push(c)});
+  const lg=DET.log||(DET.log=[]),parts=[];if(nS)parts.push(`${nS} massif${nS>1?'s':''}`);if(nH)parts.push(`${nH} haie${nH>1?'s':''} peu nette${nH>1?'s':''}`);if(nT)parts.push(`${nT} arbre${nT>1?'s':''} non visible${nT>1?'s':''}`);if(nP)parts.push(`${nP} allée${nP>1?'s':''} non visible${nP>1?'s':''}`);if(nF)parts.push(`${nF} clôture${nF>1?'s':''} ou mur${nF>1?'s':''} (peu visibles d’avion)`);
+  if(parts.length)lg.push('écartés car pas nettement visibles : '+parts.join(', '));if(!data)lg.push('ni relief ni photo infrarouge ici : rien n’est coché, à confirmer vous-même ou par l’IA');
+  out.forEach((c,i)=>c.n=i+1);return out}
+{const _dr47=detRun;detRun=async function(prog){return strict47(await _dr47(prog))};if(window.__p31)window.__p31.detRun=detRun}
+{const _dm47=detMeta;detMeta=function(c){return _dm47(c)+(c.vis?' · '+c.vis:'')}}
+
+/* --- 3. l’IA : jamais de massif, haies seulement si nettes, éléments refusés retirés ; lancée automatiquement --- */
+try{delete AICAT.bed;delete AICAT.shrub}catch(e){}
+{const _da47=detAI;detAI=async function(){const before=new Set(DET.list.filter(c=>c.on).map(c=>c.n));await _da47();const G=DET.grid,NV=DET.NV;
+  DET.list=DET.list.filter(c=>{if(c.cat==='shrub')return false;if(before.has(c.n)&&c.on===false&&c.ai)return false;if(c.src==='IA'&&c.cat==='hedge'&&G&&NV&&!hedgeSeen47(c,G,NV))return false;if((c.src==='IA'||(c.ai&&c.on))&&!String(c.vis||'').includes('IA'))c.vis=(c.vis?c.vis+', ':'')+'✓ confirmé par l’IA sur la photo';return true});
+  try{detDraw();detList()}catch(e){}}}
+{const _dg47=detGo;detGo=async function(){await _dg47();const b=$('#detAI'),m=$('#detAImsg');if(!b)return;
+  if(aiReady()&&regionKey()==='wal'&&DET.list){if(m)m.textContent='🤖 L’IA vérifie maintenant la photo aérienne : elle retire ce qu’elle ne voit pas et ajoute ce qui manque…';b.textContent='🔁 Relancer la vérification par l’IA';await detAI()}
+  else if(!aiReady()&&m)m.textContent='Activez l’IA (Menu › 🤖 IA du site) pour que la photo aérienne soit vérifiée automatiquement.'}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
