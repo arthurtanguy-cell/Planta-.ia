@@ -1,0 +1,9 @@
+# Relais Plantañ.ia (Cloudflare Worker). Ce fichier, à la racine du dépôt, fait déployer par Cloudflare
+# le relais (relais/worker.js) et non les pages du site, même si le dossier racine choisi dans Cloudflare est « / ».
+# Les clés (ANTHROPIC_API_KEY, OPENAI_API_KEY) ne vont JAMAIS ici : Cloudflare → Worker → Settings → Variables and Secrets, type « Secret ».
+name = "planta--ia"
+main = "relais/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://arthurtanguy-cell.github.io"
