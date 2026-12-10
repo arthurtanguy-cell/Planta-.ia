@@ -948,3 +948,165 @@ button.q{position:relative}button.q::after{content:'';position:absolute;inset:-4
 .fix47 .fix47g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.fix47 figure{margin:0}.fix47 img{width:100%;height:auto;border-radius:10px;display:block}.fix47 figcaption{font-size:.85rem;color:var(--mute);margin-top:4px}
 @media (max-width:560px){.fix47 .fix47g{grid-template-columns:1fr}}
 section.band.folded .shead>h2{cursor:pointer}section.band.folded .shead>h2:hover{color:var(--leaf)}
+/* ===== v51 : interface de dessin plus lisible ===== */
+@media(min-width:701px){
+ .maptools{top:12px;left:60px;right:auto;max-width:calc(100% - 260px);gap:6px;padding:8px 10px;align-items:center;pointer-events:auto;background:color-mix(in srgb,var(--card) 95%,transparent);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px -8px rgba(0,0,0,.5)}
+ #carte.immersive .maptools{right:auto;max-width:calc(100% - 384px - 250px)}
+ #carte.immersive.immfold .maptools{right:auto;max-width:calc(100% - 140px - 250px)}
+ .maptools.closed{padding:0;background:transparent;border:0;box-shadow:none}
+ .mt42sep{flex-basis:100%;margin:4px 4px 0;font-size:11.5px;color:var(--ink);opacity:.72}
+ .at41open{left:auto;right:12px;transform:none;top:12px}
+ #carte.immersive .at41open{right:388px}
+ #carte.immersive.immfold .at41open{right:140px}
+}
+.maptools button{min-height:36px;font-size:14px;font-weight:600;padding:0 12px;border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+.maptools .mtt{color:#fff;font-weight:700}
+.maptools button .sw{width:14px;height:14px;flex:none}
+.maptools button[aria-pressed=true]{background:var(--sun);color:#1b1404;border-color:#B07A1E;outline:none;box-shadow:0 0 0 2px var(--card),0 0 0 4px #B07A1E}
+.mt42o{opacity:1;background:var(--bg)!important}
+.maptools button:focus-visible{outline:3px solid #B07A1E;outline-offset:2px}
+/* boutons flottants à gauche : même taille, mieux visibles */
+.lockfab{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);box-shadow:0 4px 12px -4px rgba(0,0,0,.45);font-size:18px}
+.lockfab.shadefab{top:132px}
+details.layfloat{top:180px}
+details.layfloat>summary{height:40px;border-radius:10px;border:1px solid var(--line);box-shadow:0 4px 12px -4px rgba(0,0,0,.45);font-weight:600}
+details.layfloat>.layers{font-size:14.5px;line-height:1.4;border-radius:12px;width:300px}
+/* barre de dessin : outil, consigne et mesure bien séparés */
+.drawbar.db40{padding:12px 14px;gap:10px;border:1px solid var(--line);box-shadow:0 12px 30px -10px rgba(0,0,0,.55)}
+.db40-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px}
+.db40-sw{width:14px;height:14px}
+.db40-top>b{font-size:16px}
+.db40-step{grid-column:1/-1;grid-row:2;font-size:14.5px;line-height:1.45}
+.db40-m{grid-column:3;grid-row:1;margin:0;padding:3px 10px;border-radius:999px;font-size:14px;background:color-mix(in srgb,var(--leaf) 12%,transparent)}
+.db40-row{gap:10px}
+.db40-seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+.db40-seg button{white-space:nowrap;font-size:14px;min-height:36px;padding:0 12px}
+.db40-cv{font-size:14px}
+.db40-act button{min-height:40px;font-size:14.5px;padding:0 14px}
+.db40-act .pri{font-weight:700;padding:0 20px}
+.kb43t{align-self:flex-start;min-height:36px;font-size:14px}
+/* pendant un tracé : les messages passent en haut, plus rien ne cache la barre de dessin */
+body:has(#drawBar:not([hidden])) .toasts{bottom:auto;top:76px}
+/* pas de doublons « Annuler le dernier point / Terminer » dans le panneau quand la barre de dessin est visible */
+#carte.immersive:has(#drawBar:not([hidden])) #immTop #undoPt,#carte.immersive:has(#drawBar:not([hidden])) #immTop #finishBed{display:none!important}
+/* panneau latéral de la carte : textes plus grands et plus contrastés */
+.imm-dh b{font-size:17px}
+.imm-dfix .phhint,.imm-dfix .phasebar .phhint{font-size:14px;line-height:1.45;color:var(--ink);opacity:.82;-webkit-line-clamp:4}
+.imm-sec>summary{font-size:15.5px;padding:10px 4px}
+#immTop #propGo,#immTop #phBack{font-size:15px;min-height:40px}
+/* atelier de dessin */
+@media(min-width:901px){.at41{grid-template-columns:220px minmax(0,1fr) 350px}}
+.at41g h6{font-size:12px;color:var(--leaf);opacity:1;margin:14px 6px 6px}
+.at41g button{font-size:15px;min-height:40px;padding:8px 10px}
+.at41g button .sw{width:16px;height:16px;flex:none}
+.at41hb button{min-height:38px;font-size:14.5px}
+.at41tg{font-size:14.5px}
+.at41tabs button{min-height:40px;font-size:14.5px;font-weight:600}
+.at41f{font-size:14.5px;padding:8px 16px}
+.at41ti b{font-size:20px}
+/* menu du clic droit */
+.ctx51{position:fixed;z-index:6000;min-width:240px;max-width:310px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 36px -10px rgba(0,0,0,.5);padding:6px;font-size:15px;animation:tin .12s}
+.ctx51 .c51h{padding:8px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ctx51 .c51h small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.ctx51 .c51h b{font-size:16px;line-height:1.3}
+.ctx51 button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:9px;min-height:42px;padding:0 10px;font-size:15px;box-shadow:none;color:var(--ink)}
+.ctx51 button:hover:not(:disabled),.ctx51 button:focus-visible{background:var(--bg);outline:none}
+.ctx51 button:focus-visible{box-shadow:inset 0 0 0 2px #B07A1E}
+.ctx51 button.dng{color:light-dark(#A12A20,#ff9b8f)}
+.ctx51 button:disabled{opacity:.45;cursor:not-allowed}
+.ctx51 .c51i{width:22px;text-align:center;flex:none}
+.ctx51 .c51t{flex:1}
+.ctx51 kbd{font:12px Figtree,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.ctx51 hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.ctx51 .c51n{margin:4px 10px 6px;font-size:13px;color:var(--mute);line-height:1.35}
+.db40-top,.db40-step{text-align:left;justify-self:start}
+.db40-top>b{justify-self:start}
+details.layfloat>summary{width:40px;justify-content:center;padding:0}
+details.layfloat>summary .lt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.drawbar.db40>.db40-top,.drawbar.db40>.db40-row{align-self:stretch;width:100%}
+.db40-seg button{flex:none}
+.maptools.closed .mt42sep{display:none}
+@media(max-width:700px){
+ .drawbar.db40{padding:10px;gap:8px}
+ .db40-step{font-size:14px}
+ .db40-act{flex:1 1 100%;margin-left:0}
+ .db40-act button{flex:1 1 0;padding:0 8px;white-space:nowrap;font-size:14px}
+ .db40-row{gap:6px}
+}
+@media(max-width:700px){.db40-act button{white-space:normal;line-height:1.2;min-height:44px}}
+.maptools button{min-height:34px;font-size:13.5px;padding:0 10px}
+@media(min-width:701px){#carte.immersive .maptools{max-width:calc(100% - 384px - 230px)}}
+/* ===== v51b : interfaces compactes, la carte d’abord ===== */
+@media(min-width:701px){
+ .maptools{top:8px;left:50px;padding:4px 6px;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;border-radius:12px;max-width:calc(100% - 60px - 140px)}
+ #carte.immersive .maptools{max-width:calc(100% - 312px - 60px - 130px)}
+ #carte.immersive.immfold .maptools{max-width:calc(100% - 130px - 130px)}
+ .mt42sep{flex-basis:auto;margin:0 2px 0 6px;font-size:10.5px;white-space:nowrap}
+ .maptools button{min-height:30px;font-size:12.5px;padding:0 9px;white-space:nowrap;flex:none}
+ .maptools button .sw{width:11px;height:11px}
+ .at41open{top:8px;right:8px;min-height:32px;padding:0 10px;font-size:12.5px}
+ #carte.immersive .at41open{right:328px}
+ #carte.immersive.immfold .at41open{right:130px}
+ .imm-dock{width:312px;top:8px;right:8px;bottom:8px;border-radius:14px}
+ #carte.immersive .drawbar{width:min(600px,calc(100% - 340px));left:calc(50% - 160px)}
+}
+.lockfab{width:34px;height:34px;font-size:15px;border-radius:8px}
+.lockfab.shadefab{top:122px}
+details.layfloat{top:160px}
+details.layfloat>summary{width:34px;height:34px;border-radius:8px}
+/* barre de dessin compacte : 3 lignes courtes au lieu de 5 */
+.drawbar.db40{flex-direction:row;flex-wrap:wrap;align-items:center;padding:8px 10px;gap:6px 8px;border-radius:12px}
+.drawbar.db40>.db40-top{flex:1 1 100%;width:auto;gap:1px 8px}
+.db40-top>b{font-size:14px}
+.db40-sw{width:11px;height:11px}
+.db40-step{font-size:13px;line-height:1.35;opacity:.85}
+.db40-m{font-size:12.5px;padding:1px 8px}
+.drawbar.db40>.db40-row{flex:1 1 auto;width:auto;gap:6px}
+.db40-seg button{min-height:30px;font-size:12.5px;padding:0 9px}
+.db40-cv{font-size:12.5px}
+.db40-act button{min-height:32px;font-size:13px;padding:0 10px}
+.db40-act .pri{padding:0 14px}
+.kb43t{min-height:30px;font-size:12.5px;align-self:center}
+/* panneau latéral : plus étroit, textes compacts mais lisibles */
+.imm-dh{padding-top:6px!important;padding-bottom:6px!important}
+.imm-dh b{font-size:15px}
+.imm-dfix .phhint,.imm-dfix .phasebar .phhint{font-size:13px;line-height:1.4;-webkit-line-clamp:3}
+.imm-sec>summary{font-size:14px;padding:7px 2px}
+#immTop #propGo,#immTop #phBack{font-size:13.5px;min-height:34px}
+/* atelier : colonnes plus étroites pour agrandir la carte */
+@media(min-width:901px){.at41{grid-template-columns:196px minmax(0,1fr) 316px}}
+.at41g h6{font-size:11px;margin:10px 6px 4px}
+.at41g button{font-size:13.5px;min-height:34px;padding:5px 8px}
+.at41g button .sw{width:13px;height:13px}
+.at41hb button{min-height:32px;font-size:13px}
+.at41tg{font-size:13px}
+.at41tabs button{min-height:34px;font-size:13px}
+.at41f{font-size:13px;padding:5px 14px}
+.at41h{padding:5px 12px}
+.at41ti b{font-size:17px}
+@media(max-width:700px){
+ .maptools button{min-height:30px;font-size:12.5px;padding:0 9px}
+ .drawbar.db40{padding:8px;gap:6px}
+ .db40-act button{min-height:36px;font-size:13px}
+}
+@media(min-width:701px){
+ .drawbar.db40{width:max-content;max-width:calc(100% - 24px)}
+ #carte.immersive .drawbar.db40{width:max-content;max-width:calc(100% - 350px)}
+ .drawbar.db40>.db40-row{flex-wrap:nowrap}
+ .db40-act{flex:none}
+ .imm-dh b{white-space:nowrap}
+ .imm-dbtn button{font-size:12px!important;white-space:nowrap}
+ #immTop .phsw button{font-size:14px;white-space:nowrap;padding-left:10px;padding-right:10px}
+}
+.drawbar.db40>.db40-top{flex:1 1 280px;order:0}
+.drawbar.db40>.kb43t{order:1;flex:none}
+.drawbar.db40>.db40-row{order:2;flex:1 1 100%}
+@media(max-width:700px){
+ .drawbar.db40>.db40-top{flex:1 1 200px}
+ .drawbar.db40>.db40-row{flex-wrap:wrap}
+ .db40-seg{flex:1 1 0;min-width:0}
+ .db40-cv{flex:none}
+ .db40-step{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .drawbar.db40>.kb43t{padding:0 8px;min-height:30px}
+ .db40-act button{min-height:34px}
+}

@@ -4706,6 +4706,58 @@ async function vlaImg47(svc,layer,bb,res){const dLat=bb[2]-bb[0],dLon=bb[3]-bb[1
 async function urbisQ47(bb){const j=await getJ(`https://geoservices-vector.irisnet.be/geoserver/urbisvector/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=urbisvector:Buildings&outputFormat=application/json&srsName=EPSG:4326&count=400&bbox=${bb[0]},${bb[1]},${bb[2]},${bb[3]},urn:ogc:def:crs:EPSG::4326`,20000);
   const fix=c=>c[0]>40?[c[0],c[1]]:[c[1],c[0]];return(j.features||[]).filter(f=>f.geometry).map(f=>{const g=f.geometry,ring=g.type==='Polygon'?g.coordinates[0]:g.type==='MultiPolygon'?g.coordinates[0][0]:null;return ring&&ring.length>3?{pts:ring.slice(0,-1).map(fix),lbl:''}:null}).filter(Boolean)}
 
+/* ================= v51 : clic droit (ou appui long) sur un élément de la carte : modifier, dupliquer, supprimer ================= */
+const C51={el:null};
+function ctxClose51(){if(C51.el){C51.el.remove();C51.el=null}document.removeEventListener('pointerdown',ctxOut51,true);document.removeEventListener('keydown',ctxKey51,true);window.removeEventListener('resize',ctxClose51);window.removeEventListener('scroll',ctxClose51)}
+function ctxOut51(e){if(C51.el&&!C51.el.contains(e.target))ctxClose51()}
+function ctxKey51(e){if(!C51.el)return;const B=[...C51.el.querySelectorAll('button:not(:disabled)')],i=B.indexOf(document.activeElement);
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ctxClose51()}else if(e.key==='ArrowDown'){e.preventDefault();(B[(i+1)%B.length]||B[0]).focus()}else if(e.key==='ArrowUp'){e.preventDefault();(B[(i-1+B.length)%B.length]||B[0]).focus()}else if(e.key==='Tab'){e.preventDefault();(B[(i+(e.shiftKey?-1:1)+B.length)%B.length]||B[0]).focus()}}
+function ctxShow51(x,y,html,on){ctxClose51();const m=document.createElement('div');m.className='ctx51';m.id='ctx51';m.setAttribute('role','menu');m.innerHTML=html;document.body.appendChild(m);C51.el=m;
+  const r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
+  m.addEventListener('click',e=>{const b=e.target.closest('button[data-c51]');if(!b||b.disabled)return;on(b.dataset.c51,b)});m.addEventListener('contextmenu',e=>e.preventDefault());
+  setTimeout(()=>{if(C51.el!==m)return;document.addEventListener('pointerdown',ctxOut51,true);const f=m.querySelector('button:not(:disabled)');if(f)try{f.focus({preventScroll:true})}catch(e){}},0);
+  document.addEventListener('keydown',ctxKey51,true);window.addEventListener('resize',ctxClose51);window.addEventListener('scroll',ctxClose51)}
+const bt51=(a,ic,t,o)=>{o=o||{};return`<button type="button" role="menuitem" data-c51="${a}"${o.dis?' disabled':''}${o.cls?` class="${o.cls}"`:''}${o.tip?` title="${esc(o.tip)}"`:''}><span class="c51i" aria-hidden="true">${ic}</span><span class="c51t">${esc(t)}</span>${o.k?`<kbd>${o.k}</kbd>`:''}</button>`};
+function ctxItem51(x,y,ll,h){const kind=h.k,id=h.i;let it=null;try{it=item36(kind,id)}catch(e){}if(!it){ctxClose51();return}
+  let lock=false,ex=false,lay=false;try{lock=locked(kind,it)}catch(e){}try{ex=isExistItem(kind,it)}catch(e){}try{const c=kind==='obs'?'ex':cat40(kind,it);lay=LV41.lock.has(c)}catch(e){}
+  const P=kind==='bed'?it.ll:it.pts,shape=!!(P&&P.length>1),curve=shape&&kind!=='obs'&&kind!=='fruits',dup=kind==='obs'||kind==='shapes',T=typeof KTAB!=='undefined'&&KTAB[kind];
+  const typ=kind==='obs'&&typeof OBT!=='undefined'&&OBT[it.type]?OBT[it.type].l:kind==='shapes'?(it.kind==='obsLine'?'Mur, clôture ou haie existante':'Bâtiment ou zone existante'):(KN36[kind]||'Élément');
+  const dis=lock||lay,why=lay?'Calque verrouillé dans l’atelier : déverrouillez-le d’abord':'Élément existant : passez à « 1. L’existant » pour le changer';
+  let html=`<div class="c51h"><small>${esc(typ)} · ${ex?'existant':'nouvel aménagement'}</small><b>${esc(h.lab||typ)}</b></div>`;
+  html+=bt51('ed','✏️',lock?'Voir la fiche':'Modifier les réglages');
+  if(shape)html+=bt51('shape','⬡','Modifier la forme',{dis,tip:dis?why:''});
+  if(curve)html+=bt51('curve','〰',it.smooth?'Revenir aux angles droits':'Arrondir en courbes',{dis,tip:dis?why:''});
+  if(dup)html+=bt51('dup','⧉','Dupliquer',{dis,tip:dis?why:'',k:'Ctrl+C'});
+  if(T&&!lock)html+=bt51('tab','↗',`Ouvrir l’onglet « ${T[1]} »`);
+  if(lock)html+=bt51('exist','↩','Modifier l’existant');
+  html+='<hr>'+bt51('del','🗑',lock?'Supprimer (depuis « L’existant »)':'Supprimer',{dis,cls:'dng',tip:dis?why:''});
+  if(dis)html+=`<p class="c51n">${esc(why)}.</p>`;
+  ctxShow51(x,y,html,a=>{ctxClose51();
+    if(a==='ed'){try{edShow36()}catch(e){}openEditor(kind,id)}
+    else if(a==='shape'){try{edShow36()}catch(e){}openEditor(kind,id);setTimeout(()=>{setEditing(true);toast('Déplacez les points sur la carte, ✥ pour déplacer, ⟳ pour tourner ; « Terminer la modification » pour finir.')},80)}
+    else if(a==='curve')toggleCurve(kind,id);
+    else if(a==='dup')dupItem(kind,it,null);
+    else if(a==='tab'){try{applyTabs([...new Set([...curTabs(),T[0]])]);showTab(T[0],true)}catch(e){}}
+    else if(a==='exist'){setPhase('exist');setTimeout(()=>ctxItem51(x,y,ll,h),250)}
+    else if(a==='del')delItem(kind,id)})}
+function ctxAt51(x,y,ll){let H=[];try{H=hits36(ll.lat,ll.lng)}catch(e){}if(!H.length)return false;
+  if(H.length===1){ctxItem51(x,y,ll,H[0]);return true}
+  ctxShow51(x,y,`<div class="c51h"><small>Plusieurs éléments ici</small><b>Lequel voulez-vous modifier ?</b></div>`+H.slice(0,8).map((h,j)=>bt51('h'+j,'›',h.lab)).join(''),a=>ctxItem51(x,y,ll,H[+a.slice(1)]));return true}
+function ctxDraw51(x,y){const n=(S.drawPts||[]).length;
+  ctxShow51(x,y,`<div class="c51h"><small>Tracé en cours</small><b>${n} point${n>1?'s':''} posé${n>1?'s':''}</b></div>`+bt51('fin','✓','Terminer la forme',{dis:n<2})+bt51('undo','↶','Retirer le dernier point',{dis:!n})+'<hr>'+bt51('stop','✕','Abandonner ce tracé',{cls:'dng'}),
+    a=>{ctxClose51();if(a==='fin')finishShape();else if(a==='undo'){const b=$('#undoPt');if(b)b.click()}else if(a==='stop'){S.drawPts=[];try{drawTemp()}catch(e){}setMode('site')}})}
+{const mc=document.getElementById('map'),llOf=e=>{try{return map.mouseEventToLatLng(e)}catch(err){return null}};
+  const skip=e=>e.target.closest&&e.target.closest('.leaflet-control,.maptools,.drawbar,.ctx51,.lockfab,.layfloat,.at41open,.leaflet-popup');
+  const open=(x,y,e)=>{const ll=llOf({clientX:x,clientY:y});if(!ll)return false;if((S.mode in SHAPE_MODES)&&(S.drawPts||[]).length){ctxDraw51(x,y);return true}return ctxAt51(x,y,ll)};
+  if(mc){mc.addEventListener('contextmenu',e=>{if(skip(e))return;try{map.closePopup()}catch(err){}if(open(e.clientX,e.clientY,e))e.preventDefault()},true);
+    let lp=null;mc.addEventListener('touchstart',e=>{if(e.touches.length!==1||skip(e)){lp=null;return}const t=e.touches[0],x=t.clientX,y=t.clientY;if(lp)clearTimeout(lp.t);
+      lp={x,y,t:setTimeout(()=>{if(lp&&open(x,y)){lp.done=1;try{navigator.vibrate&&navigator.vibrate(15)}catch(err){}}},600)}},{passive:true});
+    mc.addEventListener('touchmove',e=>{if(!lp)return;const t=e.touches[0];if(Math.hypot(t.clientX-lp.x,t.clientY-lp.y)>10){clearTimeout(lp.t);lp=null}},{passive:true});
+    mc.addEventListener('touchend',e=>{if(!lp)return;clearTimeout(lp.t);if(lp.done&&e.cancelable)e.preventDefault();lp=null},{passive:false})}}
+window.__ctx51={at:(lat,lng,x,y)=>ctxAt51(x||300,y||300,{lat,lng}),draw:(x,y)=>ctxDraw51(x||300,y||300),close:ctxClose51};
+/* astuce affichée une seule fois, dès qu’un élément est sur la carte */
+{const _ic51=itemsChanged;itemsChanged=function(...a){const r=_ic51.apply(this,a);try{if(!localStorage.getItem('plantania:tip51')&&document.querySelectorAll('#itemsList .itlink').length){localStorage.setItem('plantania:tip51','1');setTimeout(()=>toast('Astuce : clic droit (ou appui long sur téléphone) sur un élément de la carte pour le modifier, le dupliquer ou le supprimer.'),1500)}}catch(e){}return r}}
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
