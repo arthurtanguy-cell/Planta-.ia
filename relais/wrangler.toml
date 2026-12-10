@@ -1,0 +1,10 @@
+# Relais Plantañ.ia (Cloudflare Worker), déployé automatiquement par Cloudflare à chaque mise à jour de ce dossier sur GitHub.
+# Dans Cloudflare : Workers & Pages → Create → Import a repository → Planta-.ia → Root directory : relais
+# Les clés (ANTHROPIC_API_KEY, OPENAI_API_KEY) ne vont JAMAIS ici : elles se mettent dans Cloudflare,
+# Settings → Variables and Secrets, en type « Secret ». Elles sont conservées d’un déploiement à l’autre.
+name = "planta--ia"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://arthurtanguy-cell.github.io"

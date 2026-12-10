@@ -1,0 +1,163 @@
+// Plantañ.ia — serveur relais pour l'assistant Claude (Cloudflare Worker, offre gratuite)
+// La clé API reste secrète côté serveur : elle n'apparaît jamais dans la page.
+//
+// Mise en place (environ 10 minutes) :
+// 1. Créez un compte gratuit sur dash.cloudflare.com, puis Workers & Pages → Create → Worker.
+// 2. Remplacez le code par ce fichier, puis « Deploy ».
+// 3. Settings → Variables and Secrets :
+//      ANTHROPIC_API_KEY  (type Secret)  = votre clé sk-ant-…
+//      ALLOWED_ORIGIN     (type Text)    = l'adresse de votre site, ex. https://votre-pseudo.github.io
+//                                           (le chemin /Planta-.ia/ éventuel est ignoré)
+//    Pour vérifier : ouvrez l'adresse du Worker dans le navigateur, il affiche son état (sans montrer la clé).
+// 4. Dans Plantañ.ia : assistant → ⚙ → « Claude via un serveur relais » → collez l'adresse du Worker.
+// 5. Dans la console Anthropic, fixez une limite de dépense mensuelle sur la clé.
+//
+// Rendus réalistes par IA (facultatif, payant) :
+// 6. Créez une clé chez OpenAI (platform.openai.com), fixez-y une limite de dépense mensuelle.
+// 7. Ajoutez dans Settings → Variables and Secrets :
+//      OPENAI_API_KEY  (type Secret)  = votre clé sk-…
+//      IMAGE_MODEL     (type Text, facultatif) = le modèle d'édition d'images à utiliser
+//                       (par défaut gpt-image-2 : gpt-image-1.5 a été retiré par OpenAI le 1er décembre 2026 ;
+//                        vérifiez le nom du modèle actuel dans la documentation OpenAI).
+// Sans OPENAI_API_KEY, seule la partie « rendus IA » est désactivée ; le photomontage gratuit fonctionne toujours.
+//
+// Recherche web (règles d’urbanisme des communes) : outil web_search de l’API Anthropic, facturé en plus des jetons
+// (10 $ pour 1 000 recherches au 21/11/2026). Limité à WEB_PER_DAY demandes par jour et par adresse IP.
+// Pour la désactiver : mettez WEB_PER_DAY à 0.
+
+const MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5'];   // modèles autorisés
+const MAX_TOKENS = 3000;
+const MAX_BODY = 4800000;                                    // octets (trois photos réduites à 1024 px)
+const PER_MINUTE = 6;                                        // requêtes par minute et par adresse IP
+const IMG_PER_HOUR = 10;                                     // rendus IA par heure et par adresse IP
+const MAX_IMG_BODY = 12000000;                               // octets (photo + masque en base64)
+const imgHits = new Map();
+const hits = new Map();                                      // limite simple, par instance
+const WEB_PER_DAY = 20;                                      // recherches web par jour et par adresse IP
+const webHits = new Map();
+
+// Contenu autorisé : du texte, et au plus trois photos JPEG/PNG/WebP par message (reconnaissance, idées de projets).
+function clean(c) {
+  if (!Array.isArray(c)) return String(c).slice(0, 20000);
+  let img = 0;
+  return c.slice(0, 5).map(bl => {
+    if (bl && bl.type === 'image' && img++ < 3 && bl.source && bl.source.type === 'base64'
+        && ['image/jpeg', 'image/png', 'image/webp'].includes(bl.source.media_type) && String(bl.source.data).length < 1500000)
+      return { type: 'image', source: { type: 'base64', media_type: bl.source.media_type, data: String(bl.source.data) } };
+    return { type: 'text', text: String(bl && bl.text || '').slice(0, 20000) };
+  });
+}
+
+// Rendu réaliste : photo + masque (zone transparente = zone à modifier) + description, transmis à l'API d'images d'OpenAI.
+async function imageEdit(req, env, json, ip, now) {
+  if (!env.OPENAI_API_KEY) return json({ error: { message: 'Rendus IA non configurés sur ce serveur (OPENAI_API_KEY manquante)' } }, 501);
+  const l = (imgHits.get(ip) || []).filter(t => now - t < 3600000);
+  if (l.length >= IMG_PER_HOUR) return json({ error: { message: 'Limite de rendus atteinte, réessayez dans une heure' } }, 429);
+  l.push(now); imgHits.set(ip, l);
+  const raw = await req.text();
+  if (raw.length > MAX_IMG_BODY) return json({ error: { message: 'Photo trop lourde' } }, 413);
+  let b; try { b = JSON.parse(raw); } catch { return json({ error: { message: 'JSON invalide' } }, 400); }
+  if (!b.image || !b.prompt) return json({ error: { message: 'Photo ou description manquante' } }, 400);
+  const bin = s => Uint8Array.from(atob(String(s)), c => c.charCodeAt(0));
+  const fd = new FormData();
+  fd.append('model', env.IMAGE_MODEL || 'gpt-image-2');
+  fd.append('prompt', String(b.prompt).slice(0, 3000));
+  fd.append('image', new Blob([bin(b.image)], { type: 'image/png' }), 'photo.png');
+  if (b.mask) fd.append('mask', new Blob([bin(b.mask)], { type: 'image/png' }), 'mask.png');
+  fd.append('n', '1');
+  const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY }, body: fd });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return json({ error: { message: (j.error && j.error.message) || ('Erreur ' + r.status) } }, r.status);
+  const d = j.data && j.data[0];
+  return json({ b64: d && d.b64_json || null });
+}
+
+// Adresse(s) autorisée(s) : on ne garde que « https://nom.github.io » (sans chemin ni barre finale),
+// pour qu’une valeur comme https://nom.github.io/Planta-.ia/ fonctionne aussi. Plusieurs adresses : séparez-les par des virgules.
+function origins(v) {
+  return String(v || '').split(/[,\s]+/).map(x => { try { return new URL(x.trim()).origin; } catch { return ''; } }).filter(Boolean);
+}
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin') || '';
+    const list0 = origins(env.ALLOWED_ORIGIN);
+    const ok = list0.includes(origin);
+    const cors = {
+      'Access-Control-Allow-Origin': ok ? origin : (origin || '*'),
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'content-type',
+      'Vary': 'Origin'
+    };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'content-type': 'application/json' } });
+
+    // Diagnostic : ouvrir l’adresse du relais dans le navigateur affiche son état (la clé n’est jamais montrée).
+    if (req.method === 'GET') return json({
+      relais: 'en ligne',
+      adresses_autorisees: list0.length ? list0 : 'ALLOWED_ORIGIN manquante',
+      cle_anthropic: env.ANTHROPIC_API_KEY ? 'présente' : 'MANQUANTE (ANTHROPIC_API_KEY)',
+      cle_openai: env.OPENAI_API_KEY ? 'présente' : 'absente (rendus IA désactivés)',
+      votre_origine: origin || '(aucune : ouverture directe)',
+      origine_acceptee: origin ? ok : null
+    });
+
+    if (!list0.length) return json({ error: { message: 'Relais mal configuré : ALLOWED_ORIGIN manquante dans Cloudflare' } }, 500);
+    if (!ok) return json({ error: { message: 'Origine non autorisée (' + (origin || 'aucune') + ') : mettez ' + (origin || 'l’adresse du site') + ' dans ALLOWED_ORIGIN' } }, 403);
+    if (!env.ANTHROPIC_API_KEY) return json({ error: { message: 'Relais mal configuré : clé ANTHROPIC_API_KEY manquante dans Cloudflare' } }, 500);
+    if (req.method !== 'POST') return json({ error: { message: 'Méthode non autorisée' } }, 405);
+
+    try {
+      return await handle(req, env, json, cors);
+    } catch (e) {
+      return json({ error: { message: 'Erreur du relais : ' + (e && e.message || e) } }, 502);
+    }
+  }
+};
+
+async function handle(req, env, json, cors) {
+    const now = Date.now();
+    const ip = req.headers.get('CF-Connecting-IP') || 'x';
+    const list = (hits.get(ip) || []).filter(t => now - t < 60000);
+    if (list.length >= PER_MINUTE) return json({ error: { message: 'Trop de demandes, réessayez dans une minute' } }, 429);
+    list.push(now); hits.set(ip, list);
+
+    if (new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/image')) return imageEdit(req, env, json, ip, now);
+
+    const raw = await req.text();
+    if (raw.length > MAX_BODY) return json({ error: { message: 'Demande trop longue' } }, 413);
+    let b; try { b = JSON.parse(raw); } catch { return json({ error: { message: 'JSON invalide' } }, 400); }
+    if (!Array.isArray(b.messages) || !b.messages.length) return json({ error: { message: 'Messages manquants' } }, 400);
+
+    const body = {
+      model: MODELS.includes(b.model) ? b.model : MODELS[0],
+      max_tokens: Math.min(+b.max_tokens || 1000, MAX_TOKENS),
+      system: typeof b.system === 'string' ? b.system.slice(0, 8000) : undefined,
+      messages: b.messages.slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: clean(m.content) }))
+    };
+    const call = () => fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (b.web === true) {
+      const wl = (webHits.get(ip) || []).filter(t => now - t < 86400000);
+      if (!WEB_PER_DAY || wl.length >= WEB_PER_DAY) return json({ error: { message: 'Limite de recherches web atteinte pour aujourd’hui' } }, 429);
+      wl.push(now); webHits.set(ip, wl);
+      const loc = { type: 'approximate', country: 'BE', timezone: 'Europe/Brussels' };
+      if (typeof b.city === 'string' && b.city.trim()) loc.city = b.city.trim().slice(0, 60);
+      body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: Math.min(5, Math.max(1, +b.web_uses || 4)), user_location: loc }];
+      // Reprise automatique si l’API met le tour en pause (recherches longues).
+      let all = [], j = null, status = 200;
+      for (let g = 0; g < 3; g++) {
+        const r = await call(); status = r.status; j = await r.json().catch(() => ({}));
+        if (!r.ok) return json(j, r.status);
+        all = all.concat(j.content || []);
+        if (j.stop_reason !== 'pause_turn') break;
+        body.messages = body.messages.concat([{ role: 'assistant', content: j.content }]);
+      }
+      return json({ ...j, content: all }, status);
+    }
+    const r = await call();
+    return new Response(await r.text(), { status: r.status, headers: { ...cors, 'content-type': 'application/json' } });
+}
