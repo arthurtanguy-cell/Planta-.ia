@@ -4893,6 +4893,119 @@ function envNote54(added){if(!added.length)return'';try{toast(`Ajouté à « Mes
 {const _aa54=applyActions;applyActions=function(a){const done=_aa54(a);try{const n=envNote54(envFromActs54(a));if(n)done.push(n)}catch(e){}return done}}
 {const _la54=localAssistant;localAssistant=function(t){let out=_la54(t);try{const before=new Set(S.want),r=envParse(t);if(r.want.length||r.who.length){envApply(r,'kw');const added=r.want.filter(k=>!before.has(k)).map(k=>WANTS.find(w=>w[0]===k)[1]);const n=envNote54(added);if(n)out+='\n\n✔ '+n.charAt(0).toUpperCase()+n.slice(1)+'.'}}catch(e){}return out}}
 
+/* ================= v56 : comptes (Supabase) : compte gratuit, sauvegarde en ligne, partie pro réservée, statistiques d’usage avec accord ================= */
+/* L’URL et la clé publique (publishable) de Supabase sont faites pour être publiques : la sécurité repose sur les règles RLS de la base. */
+const SUPA55={url:'https://dvhvlblbzzvmflkzlubq.supabase.co',key:'sb_publishable_qrXAbp2rMy2Apbr-sclaCA_3TyLkUrY'};
+const ACC={user:null,prof:null,sess:null,busy:false,pending:null,q:[],bkT:0,bkAt:0};
+const gate55=()=>!!(SUPA55.url&&SUPA55.key);
+const logged55=()=>!!(ACC.sess&&ACC.user);
+function sessLoad55(){try{const s=JSON.parse(localStorage.getItem('plantania:auth')||'null');if(s&&s.access_token){ACC.sess=s;ACC.user=s.user||null}}catch(e){}}
+function sessSave55(s){ACC.sess=s;ACC.user=s?s.user:null;try{s?localStorage.setItem('plantania:auth',JSON.stringify(s)):localStorage.removeItem('plantania:auth')}catch(e){}}
+async function sb55(path,o){o=o||{};const h={'apikey':SUPA55.key,'content-type':'application/json',...(o.h||{})};if(o.auth!==false&&ACC.sess&&ACC.sess.access_token)h.authorization='Bearer '+ACC.sess.access_token;
+  const r=await fetch(SUPA55.url.replace(/\/$/,'')+path,{method:o.m||'GET',headers:h,body:o.b!=null?JSON.stringify(o.b):undefined,keepalive:!!o.keep});const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const msg=(j&&(j.msg||j.error_description||j.message||j.error))||('HTTP '+r.status);const er=new Error(msg);er.status=r.status;er.code=j&&(j.error_code||j.code);throw er}return j}
+function sessFrom55(j){return{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+((j.expires_in||3600)-60)*1000,user:j.user?{id:j.user.id,email:j.user.email,meta:j.user.user_metadata||{}}:null}}
+async function fresh55(){if(!ACC.sess)return false;if(ACC.sess.expires_at>Date.now())return true;try{const j=await sb55('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:ACC.sess.refresh_token},auth:false});sessSave55(sessFrom55(j));return true}catch(e){if(e.status===400||e.status===401){sessSave55(null);accRender55()}return false}}
+const redir55=()=>location.origin+location.pathname;
+function errFr55(e){const m=String(e&&e.message||e||'');if(/invalid login|invalid_credentials|invalid grant/i.test(m))return'Adresse e-mail ou mot de passe incorrect.';if(/not confirmed/i.test(m))return'Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail.';if(/already registered|already exists|user_already_exists/i.test(m))return'Un compte existe déjà avec cette adresse : connectez-vous, ou utilisez « Mot de passe oublié ».';if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return'Mot de passe trop faible : au moins 8 caractères, avec des lettres et des chiffres.';if(/rate limit|too many/i.test(m))return'Trop d’essais : réessayez dans quelques minutes.';if(/fetch|network/i.test(m))return'Connexion impossible au service des comptes : vérifiez votre connexion internet.';return m}
+/* --- profil, sauvegarde en ligne, journal d’usage --- */
+async function profLoad55(){if(!logged55())return;try{await fresh55();const j=await sb55(`/rest/v1/profiles?id=eq.${ACC.user.id}&select=*`);ACC.prof=(j&&j[0])||{account_type:(ACC.user.meta||{}).account_type||'pub',consent_usage:false};sb55(`/rest/v1/profiles?id=eq.${ACC.user.id}`,{m:'PATCH',b:{last_seen:new Date().toISOString(),lang:typeof LANG!=='undefined'?LANG:'fr'},h:{prefer:'return=minimal'}}).catch(()=>{})}catch(e){ACC.prof=ACC.prof||{account_type:'pub',consent_usage:false}}}
+async function profSet55(p){await fresh55();await sb55(`/rest/v1/profiles?id=eq.${ACC.user.id}`,{m:'PATCH',b:p,h:{prefer:'return=minimal'}});ACC.prof={...ACC.prof,...p}}
+async function gz55(s){const cs=new CompressionStream('gzip'),b=await new Response(new Blob([s]).stream().pipeThrough(cs)).arrayBuffer(),u=new Uint8Array(b);let o='';for(let i=0;i<u.length;i+=0x8000)o+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(o)}
+async function ungz55(b64){const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),ds=new DecompressionStream('gzip');return await new Response(new Blob([u]).stream().pipeThrough(ds)).text()}
+function bkPayload55(){const d=backupData();Object.keys(d.items).forEach(k=>{if(/^plantania:(ph:|auth$)/.test(k))delete d.items[k]});return d}
+async function bkPush55(){if(!logged55())return;try{await fresh55();const d=bkPayload55(),n=Object.keys(d.items).filter(k=>k.startsWith('plantania:p:')).length,data=await gz55(JSON.stringify(d));
+    await sb55('/rest/v1/backups?on_conflict=user_id',{m:'POST',b:{user_id:ACC.user.id,updated_at:new Date().toISOString(),projects:n,bytes:data.length,data},h:{prefer:'resolution=merge-duplicates,return=minimal'}});ACC.bkAt=Date.now();accStatus55(`☁ ${n} projet${n>1?'s':''} sauvegardé${n>1?'s':''} en ligne.`)}
+  catch(e){accStatus55('Sauvegarde en ligne impossible pour l’instant : '+errFr55(e))}}
+function bkSoon55(){if(!logged55())return;clearTimeout(ACC.bkT);ACC.bkT=setTimeout(bkPush55,20000)}
+async function bkPull55(){if(!logged55())return 0;try{await fresh55();const j=await sb55(`/rest/v1/backups?user_id=eq.${ACC.user.id}&select=data,projects,updated_at`);if(!j||!j[0]||!j[0].data)return 0;const txt=await ungz55(j[0].data);restoreBackup(new File([txt],'plantania-en-ligne.json',{type:'application/json'}));return j[0].projects||0}catch(e){accStatus55('Récupération des projets en ligne impossible : '+errFr55(e));return 0}}
+function track55(kind,detail){if(!gate55()||!logged55()||!ACC.prof||!ACC.prof.consent_usage)return;ACC.q.push({user_id:ACC.user.id,kind:String(kind).slice(0,40),detail:detail==null?null:String(detail).slice(0,200),account_type:typeof AUD!=='undefined'?AUD:null,lang:typeof LANG!=='undefined'?LANG:null});if(ACC.q.length>=20)flush55()}
+async function flush55(keep){if(!ACC.q.length||!logged55())return;const b=ACC.q.splice(0,ACC.q.length);try{if(!keep)await fresh55();await sb55('/rest/v1/usage_events',{m:'POST',b,h:{prefer:'return=minimal'},keep:!!keep})}catch(e){}}
+setInterval(()=>flush55(),30000);addEventListener('pagehide',()=>flush55(true));
+/* --- connexion, inscription, mot de passe --- */
+async function signIn55(email,pw){const j=await sb55('/auth/v1/token?grant_type=password',{m:'POST',b:{email,password:pw},auth:false});sessSave55(sessFrom55(j));await afterLogin55('connexion')}
+async function signUp55(email,pw,meta){const j=await sb55('/auth/v1/signup?redirect_to='+encodeURIComponent(redir55()),{m:'POST',b:{email,password:pw,data:meta},auth:false});if(j&&j.access_token){sessSave55(sessFrom55(j));await afterLogin55('inscription');return'in'}return'mail'}
+async function recover55(email){await sb55('/auth/v1/recover?redirect_to='+encodeURIComponent(redir55()),{m:'POST',b:{email},auth:false})}
+async function signOut55(){try{await flush55();await bkPush55();await sb55('/auth/v1/logout',{m:'POST'})}catch(e){}sessSave55(null);ACC.prof=null;if(typeof AUD!=='undefined'&&AUD==='pro')try{setAud('pub',true)}catch(e){}gateApply55();accRender55();toast('Vous êtes déconnecté. Vos projets restent aussi dans ce navigateur.')}
+async function afterLogin55(how){await profLoad55();track55(how);const n=await bkPull55();await bkPush55();gateApply55();accRender55();
+  const p=ACC.pending;ACC.pending=null;if(p==='pro'){if(ACC.prof&&ACC.prof.account_type!=='pro'){try{await profSet55({account_type:'pro'})}catch(e){}}try{setAud('pro')}catch(e){}}
+  toast(`Bienvenue ${ACC.user.email} !${n?` ${n} projet${n>1?'s':''} récupéré${n>1?'s':''} depuis votre compte.`:''}`)}
+async function hashAuth55(){const h=location.hash;if(!/access_token=|error_description=/.test(h))return;const q=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
+  if(q.get('error_description')){setTimeout(()=>accOpen55('login',null,q.get('error_description').replace(/\+/g,' ')),400);return}
+  const s={access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_at:Date.now()+((+q.get('expires_in')||3600)-60)*1000,user:null};sessSave55(s);
+  try{const u=await sb55('/auth/v1/user');sessSave55({...s,user:{id:u.id,email:u.email,meta:u.user_metadata||{}}})}catch(e){sessSave55(null);return}
+  if(q.get('type')==='recovery'){setTimeout(()=>accOpen55('reset'),300);return}
+  await afterLogin55(q.get('type')==='signup'?'inscription':'connexion')}
+/* --- interface --- */
+const WHY55={pro:'La partie professionnelle est réservée aux comptes. Le compte professionnel est gratuit.',res:'Créez votre compte gratuit pour voir tout le détail de vos résultats : plans, plantes, quantités, budget détaillé.',ent:'Créez votre compte gratuit pour obtenir le plan d’entretien mois par mois et le calendrier.',exp:'Créez votre compte gratuit pour télécharger le rapport (PDF, Word), la liste de plantation et le calendrier.',ia:'Les fonctions d’intelligence artificielle sont réservées aux comptes gratuits.'};
+function accStatus55(t){const s=$('#acc55st');if(s)s.textContent=t}
+function accBtn55(){if(!gate55())return;let b=$('#acc55');if(!b){const m=$('#menuBtn')||document.querySelector('.hmenu button:last-of-type');const host=document.querySelector('.hmenu');if(!host)return;host.insertAdjacentHTML('afterbegin','<button type="button" id="acc55" class="acc55b"></button>');b=$('#acc55')}
+  b.textContent=logged55()?'👤 Mon compte':'👤 Se connecter';b.title=logged55()?ACC.user.email:'Créer un compte gratuit ou se connecter'}
+function accRender55(){accBtn55();const d=$('#acc55dlg');if(d&&d.open)accView55(d.dataset.v||'account')}
+function accOpen55(v,why,err){if(!gate55())return;let d=$('#acc55dlg');if(!d){document.body.insertAdjacentHTML('beforeend','<dialog class="dlg acc55d" id="acc55dlg" aria-labelledby="acc55t"><div class="leghead"><h3 id="acc55t">Mon compte</h3><button type="button" class="welx" data-a55="x" aria-label="Fermer">×</button></div><div id="acc55b"></div></dialog>');d=$('#acc55dlg');
+    d.addEventListener('click',accClick55);d.addEventListener('submit',accSubmit55);d.addEventListener('close',()=>{if(!logged55())ACC.pending=ACC.pending==='pro'?null:ACC.pending})}
+  d.dataset.why=why||'';accView55(logged55()?(v==='reset'?'reset':'account'):(v||'signup'),err);if(!d.open){d.showModal?d.showModal():d.setAttribute('open','')}}
+function accView55(v,err){const d=$('#acc55dlg'),B=$('#acc55b');if(!d||!B)return;d.dataset.v=v;const why=d.dataset.why?`<p class="acc55why">${esc(WHY55[d.dataset.why]||'')}</p>`:'',e=err?`<p class="acc55err" role="alert">${esc(err)}</p>`:'';
+  const pwF=(id,ac)=>`<label>Mot de passe<input type="password" id="${id}" autocomplete="${ac}" minlength="8" required></label>`;
+  if(v==='signup'){$('#acc55t').textContent='Créer un compte gratuit';B.innerHTML=`${why}${e}<form data-f55="signup" class="acc55f"><label>Adresse e-mail<input type="email" id="a55em" autocomplete="email" required></label>${pwF('a55pw','new-password')}<small>Au moins 8 caractères.</small>
+     <fieldset class="acc55ty"><legend>Je suis</legend><label><input type="radio" name="a55ty" value="pub"${d.dataset.why==='pro'?'':' checked'}> un particulier</label><label><input type="radio" name="a55ty" value="pro"${d.dataset.why==='pro'?' checked':''}> un professionnel (paysagiste, entrepreneur…)</label></fieldset>
+     <label class="chk"><input type="checkbox" id="a55us"> J’accepte que mon utilisation du site (étapes, fonctions utilisées) soit enregistrée pour l’améliorer. <span class="small">(facultatif, modifiable à tout moment)</span></label>
+     <label class="chk"><input type="checkbox" id="a55cg" required> J’ai lu la <a href="#confidentialite" data-a55="priv">politique de confidentialité</a>.</label>
+     <button type="submit" class="pri">Créer mon compte gratuit</button></form><p class="small">Déjà un compte ? <button type="button" class="lnk" data-a55="login">Se connecter</button></p>`}
+  else if(v==='login'){$('#acc55t').textContent='Se connecter';B.innerHTML=`${why}${e}<form data-f55="login" class="acc55f"><label>Adresse e-mail<input type="email" id="a55em" autocomplete="email" required></label>${pwF('a55pw','current-password')}<button type="submit" class="pri">Se connecter</button></form>
+     <p class="small"><button type="button" class="lnk" data-a55="forgot">Mot de passe oublié ?</button> · Pas encore de compte ? <button type="button" class="lnk" data-a55="signup">Créer un compte gratuit</button></p>`}
+  else if(v==='forgot'){$('#acc55t').textContent='Mot de passe oublié';B.innerHTML=`${e}<form data-f55="forgot" class="acc55f"><label>Adresse e-mail du compte<input type="email" id="a55em" autocomplete="email" required></label><button type="submit" class="pri">Recevoir un lien</button></form><p class="small"><button type="button" class="lnk" data-a55="login">← Retour</button></p>`}
+  else if(v==='sent'){$('#acc55t').textContent='Vérifiez vos e-mails';B.innerHTML=`<p class="acc55ok">📧 ${esc(d.dataset.msg||'Un e-mail vient de vous être envoyé.')}</p><p class="small">Pensez à regarder dans les courriers indésirables. Le lien ramène ici et vous connecte.</p><div class="chips"><button type="button" data-a55="login">Se connecter</button><button type="button" data-a55="x">Fermer</button></div>`}
+  else if(v==='reset'){$('#acc55t').textContent='Nouveau mot de passe';B.innerHTML=`${e}<form data-f55="reset" class="acc55f">${pwF('a55pw','new-password')}<button type="submit" class="pri">Enregistrer</button></form>`}
+  else{const p=ACC.prof||{},pro=p.account_type==='pro';$('#acc55t').textContent='Mon compte';
+    B.innerHTML=`${e}<p><b>${esc(ACC.user.email)}</b><br><span class="small">Compte ${pro?'professionnel':'particulier'} gratuit</span></p>
+     <div class="chips">${pro?'':'<button type="button" data-a55="topro">Passer en compte professionnel (gratuit)</button>'}<button type="button" data-a55="bk">☁ Sauvegarder mes projets en ligne</button><button type="button" data-a55="pull">⬇ Récupérer mes projets en ligne</button></div>
+     <p class="small" id="acc55st">${ACC.bkAt?'Dernière sauvegarde en ligne : '+new Date(ACC.bkAt).toLocaleString():'Vos projets sont sauvegardés en ligne automatiquement après chaque modification.'}</p>
+     <label class="chk"><input type="checkbox" id="a55us2"${p.consent_usage?' checked':''}> Mon utilisation du site peut être enregistrée pour l’améliorer (facultatif).</label>
+     <div class="chips"><button type="button" data-a55="out">Se déconnecter</button><a class="btnlike" href="mailto:arthur.tanguy13@yahoo.com?subject=${encodeURIComponent('Plantania : suppression de mon compte')}&body=${encodeURIComponent('Bonjour, je souhaite la suppression de mon compte Plantania ('+ACC.user.email+') et de toutes ses données.')}">Demander la suppression du compte</a></div>`}
+  const f=B.querySelector('input');if(f)setTimeout(()=>{try{f.focus()}catch(e){}},50)}
+async function accSubmit55(e){const f=e.target.closest('[data-f55]');if(!f)return;e.preventDefault();if(ACC.busy)return;const k=f.dataset.f55,em=($('#a55em')||{}).value,pw=($('#a55pw')||{}).value,btn=f.querySelector('[type=submit]');ACC.busy=true;if(btn)btn.disabled=true;const d=$('#acc55dlg');
+  try{if(k==='login'){await signIn55(em.trim(),pw);d.close()}
+    else if(k==='signup'){if(!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(pw))throw new Error('password too weak, at least 8');const ty=(f.querySelector('[name=a55ty]:checked')||{}).value||'pub';
+      const r=await signUp55(em.trim(),pw,{account_type:ty,consent_usage:!!($('#a55us')||{}).checked,lang:typeof LANG!=='undefined'?LANG:'fr'});if(ty==='pro')ACC.pending='pro';
+      if(r==='mail'){d.dataset.msg=`Pour activer votre compte, ouvrez le lien envoyé à ${em.trim()}.`;accView55('sent')}else d.close()}
+    else if(k==='forgot'){await recover55(em.trim());d.dataset.msg=`Si un compte existe pour ${em.trim()}, un lien pour choisir un nouveau mot de passe vient d’être envoyé.`;accView55('sent')}
+    else if(k==='reset'){await fresh55();await sb55('/auth/v1/user',{m:'PUT',b:{password:pw}});d.close();toast('Mot de passe modifié.');await afterLogin55('connexion')}}
+  catch(err){accView55(k,errFr55(err))}finally{ACC.busy=false;if(btn)btn.disabled=false}}
+async function accClick55(e){const b=e.target.closest('[data-a55]');if(!b)return;const a=b.dataset.a55,d=$('#acc55dlg');
+  if(a==='x')d.close();else if(['login','signup','forgot'].includes(a))accView55(a);else if(a==='priv'){e.preventDefault();d.close();legOpen('confidentialite')}
+  else if(a==='out'){d.close();await signOut55()}else if(a==='bk'){await bkPush55()}else if(a==='pull'){const n=await bkPull55();accStatus55(n?`${n} projet${n>1?'s':''} récupéré${n>1?'s':''} (les plus récents sont gardés).`:'Aucun projet en ligne pour l’instant.')}
+  else if(a==='topro'){try{await profSet55({account_type:'pro'});track55('compte_pro');accView55('account');try{setAud('pro')}catch(err){}}catch(err){accView55('account',errFr55(err))}}}
+document.addEventListener('change',async e=>{if(e.target.id==='a55us2'){try{await profSet55({consent_usage:e.target.checked,consent_at:e.target.checked?new Date().toISOString():null})}catch(err){e.target.checked=!e.target.checked;toast(errFr55(err))}}});
+document.addEventListener('click',e=>{if(e.target.closest('#acc55'))accOpen55(logged55()?'account':'signup')});
+/* --- ce qui est réservé --- */
+const LOCK55=['massif','jardinieres','potager','verger','amenagements','pelouse','zones','demo','arbres','fonct','machines','temps','eau','arrosage','diy','cloture','budget','primes','entretien','export'];
+function gateApply55(){const on=gate55()&&!logged55()&&(typeof AUD==='undefined'||AUD!=='pro');document.body.classList.toggle('lock55',on);
+  LOCK55.forEach(id=>{const s=document.getElementById(id);if(!s)return;s.classList.toggle('lk55',on);let c=s.querySelector(':scope>.lk55c');
+    if(!on){s.querySelectorAll('.lk55b').forEach(x=>x.classList.remove('lk55b'))}
+    c=s.querySelector('.lk55c');if(on&&!c){const why=id==='entretien'?'ent':id==='export'?'exp':'res',h=s.querySelector('h2');let an=h;while(an&&an.parentElement&&an.parentElement!==s&&/flex|grid/.test(getComputedStyle(an.parentElement).display))an=an.parentElement;(an||s.firstElementChild||s).insertAdjacentHTML(an?'afterend':'beforebegin',`<div class="lk55c" role="note"><p><b>🔒 ${why==='ent'?'Plan d’entretien':why==='exp'?'Rapport et téléchargements':'Le détail de vos résultats'}</b><br>${esc(WHY55[why])}</p><div class="chips"><button type="button" class="pri" data-lk55="${why}">Créer mon compte gratuit</button><button type="button" data-lk55l="${why}">J’ai déjà un compte</button></div></div>`)}
+    else if(!on&&c)c.remove();if(!on)s.querySelectorAll('.lk55c').forEach(x=>x.remove());
+    if(on){const cc=s.querySelector('.lk55c');let n=cc;while(n&&n!==s){let x=n.nextElementSibling;while(x){x.classList.add('lk55b');x=x.nextElementSibling}n=n.parentElement}}});accBtn55()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lk55],[data-lk55l]');if(b){accOpen55(b.dataset.lk55?'signup':'login',b.dataset.lk55||b.dataset.lk55l);return}
+  if(!document.body.classList.contains('lock55'))return;const x=e.target.closest('#exPdf,#exDoc,#exXls,#icsGo,#export button,#entretien button');if(x&&!x.closest('.lk55c')){e.preventDefault();e.stopImmediatePropagation();accOpen55('signup',x.closest('#entretien')?'ent':'exp')}},true);
+/* partie professionnelle : seulement avec un compte */
+{const _sa55=setAud;setAud=function(a,quiet){if(a==='pro'&&gate55()&&!logged55()){ACC.pending='pro';accOpen55('signup','pro');return}const r=_sa55(a,quiet);gateApply55();if(a==='pro'&&logged55()&&ACC.prof&&ACC.prof.account_type!=='pro')profSet55({account_type:'pro'}).catch(()=>{});return r}}
+/* intelligence artificielle : seulement avec un compte */
+{const _ar55=aiReady;aiReady=()=>gate55()&&!logged55()?false:_ar55()}
+{const _ao55=aiOpen;aiOpen=function(){if(gate55()&&!logged55()){accOpen55('signup','ia');return}return _ao55.apply(this,arguments)}}
+{const _ca55=claudeAssistant;claudeAssistant=async function(){if(gate55()&&!logged55()){setTimeout(()=>accOpen55('signup','ia'),200);throw new Error('Claude est réservé aux comptes gratuits')}track55('ia','assistant');return _ca55.apply(this,arguments)}}
+{const _ac55=askClaude;askClaude=async function(sys,content,max){if(gate55()&&!logged55()){accOpen55('signup','ia');throw new Error('fonction IA réservée aux comptes gratuits')}track55('ia',String(sys||'').slice(0,60));return _ac55.apply(this,arguments)}}
+/* journal d’usage : étapes, onglets, exports, détection, projet express */
+{const _wg55=wizGo;wizGo=function(n){const r=_wg55.apply(this,arguments);track55('etape',String(n));return r}}
+{const _st55=showTab;showTab=function(id,sc){const r=_st55.apply(this,arguments);track55('onglet',id);return r}}
+document.addEventListener('click',e=>{const x=e.target.closest('#exPdf,#exDoc,#exXls,#icsGo,[data-demo43],#mBackup,#expOpenB,#detBtn,#propGo');if(x)track55(x.id==='exPdf'?'export':x.id==='exDoc'?'export':x.id==='exXls'?'export':x.id==='icsGo'?'export':x.id==='propGo'?'propositions':x.id==='detBtn'?'detection':x.id==='expOpenB'?'projet_express':'autre',x.id||'demo')});
+/* sauvegarde en ligne automatique après chaque enregistrement */
+{const _sn55=saveNow;saveNow=function(){const r=_sn55.apply(this,arguments);bkSoon55();return r}}
+/* politique de confidentialité : paragraphe sur les comptes */
+{const _lh55=legHtml;legHtml=function(w){let h=_lh55.apply(this,arguments);if(w==='confidentialite'&&gate55())h+=`<h4>Comptes</h4><p>Si vous créez un compte, Plantania enregistre chez Supabase (hébergement dans l’Union européenne) : votre adresse e-mail, le type de compte (particulier ou professionnel), la date d’inscription et de dernière visite, et une copie compressée de vos projets (sans vos photos) pour les retrouver sur un autre appareil. Si vous l’acceptez (case facultative, modifiable à tout moment dans « Mon compte »), le site enregistre aussi votre utilisation (étapes atteintes, fonctions utilisées) pour l’améliorer ; ces données ne sont ni vendues ni partagées. Vous pouvez demander la suppression de votre compte et de toutes ses données à l’adresse de contact des mentions légales.</p>`;return h}}
+sessLoad55();setTimeout(async()=>{if(!gate55())return;await hashAuth55();if(logged55()){await fresh55();if(logged55()){await profLoad55();track55('visite')}}if(typeof AUD!=='undefined'&&AUD==='pro'&&!logged55())try{AUD='pub';localStorage.setItem('plantania:aud','pub');setAud('pub',true)}catch(e){}gateApply55()},120);
+window.__acc55={cfg:SUPA55,state:ACC,gate:gateApply55,open:accOpen55,push:bkPush55,pull:bkPull55,flush:flush55};
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
