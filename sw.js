@@ -1,5 +1,5 @@
-/* Plantañ.ia : service worker (site utilisable hors connexion). Version 46. */
-const V='plantania-v46',CORE=["./", "./index.html", "./css/plantania.css?v=46", "./js/app-1-base.js?v=46", "./js/app-2-modules.js?v=46", "./js/app-3-parcours.js?v=46", "./js/app-4-amenagements.js?v=46", "./js/coeur.js?v=46", "./js/images.js?v=46", "./js/traductions.js?v=46", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+/* Plantañ.ia : service worker (site utilisable hors connexion). Version 47. */
+const V='plantania-v47',CORE=["./", "./index.html", "./css/plantania.css?v=47", "./js/app-1-base.js?v=47", "./js/app-2-modules.js?v=47", "./js/app-3-parcours.js?v=47", "./js/app-4-amenagements.js?v=47", "./js/coeur.js?v=47", "./js/images.js?v=47", "./js/traductions.js?v=47", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 const EXT=['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE).then(()=>Promise.all(EXT.map(u=>fetch(u,{mode:'cors'}).then(r=>r.ok&&c.put(u,r)).catch(()=>0))))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('plantania-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

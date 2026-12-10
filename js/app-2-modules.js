@@ -38,8 +38,8 @@ async function trRun(){if(trBusy)return;trBusy=true;const lang=LANG;try{const ap
     if(t&&LANG===lang){n.nodeValue=n.__fr.replace(src,t);n.__tr=n.nodeValue}}}finally{trBusy=false}}
 function trSave(){try{for(const l of ['nl','en']){const a=[...TR_CACHE[l]].slice(-1500);localStorage.setItem('plantania:trc:'+l,JSON.stringify(a))}}catch(e){}}
 function syncLangNote(){const n=$('#langnote');if(!n)return;n.hidden=LANG==='fr';if(LANG==='fr')return;
-  n.textContent=trApiState==='api'?{nl:'Vertaald. Lange adviesteksten worden door de vertaalfunctie van uw browser vertaald (kan enkele seconden duren).',en:'Translated. Longer advice texts are translated by your browser’s built-in translator (may take a few seconds).'}[LANG]
-   :{nl:'Interface en plantnamen vertaald. Sommige uitgebreide adviezen blijven in het Frans: gebruik de vertaalfunctie van uw browser (rechtermuisklik → Vertalen naar het Nederlands).',en:'Interface and plant names translated. Some detailed advice remains in French: use your browser’s translate function (right-click → Translate to English).'}[LANG]}
+  const _t=trApiState==='api'?{nl:'Vertaald. Lange adviesteksten worden door de vertaalfunctie van uw browser vertaald (kan enkele seconden duren).',en:'Translated. Longer advice texts are translated by your browser’s built-in translator (may take a few seconds).'}[LANG]
+   :{nl:'Interface en plantnamen vertaald. Sommige uitgebreide adviezen blijven in het Frans: gebruik de vertaalfunctie van uw browser (rechtermuisklik → Vertalen naar het Nederlands).',en:'Interface and plant names translated. Some detailed advice remains in French: use your browser’s translate function (right-click → Translate to English).'}[LANG];if(n.textContent!==_t)n.textContent=_t}
 
 const TR_MEMO={nl:new Map(),en:new Map()};window.__trReset=()=>{TR_MEMO.nl.clear();TR_MEMO.en.clear()};
 {const el=document.getElementById('trdict');if(el)trAdd(el.textContent.split('\n').map(l=>l.split('\t')).filter(r=>r.length>=3))}
@@ -1300,9 +1300,9 @@ const IND=[
 const indOf=latin=>{const w=String(latin||'').replace(/ ×/,'').split(/\s+/);const two=w.slice(0,2).join(' ');return IND.find(x=>x[0]===two)||IND.find(x=>!x[0].includes(' ')&&x[0]===w[0])};
 S.idents=[];const IDS={shots:[],busy:false,res:null};
 /* ===== CLÉ Pl@ntNet PARTAGÉE : collez votre clé entre les apostrophes ci-dessous ===== */
-const PLANTNET_CLE_DU_SITE='';
+const PLANTNET_CLE_DU_SITE='2b10MYybkaV8F9u2Je0GnWUv3e';
 /* Adresse du serveur relais Claude (Cloudflare Worker) pour tous les visiteurs, ex. 'https://plantania-ia.votre-compte.workers.dev'. Laisser vide pour désactiver l’IA par défaut. */
-const RELAIS_CLAUDE_DU_SITE='https://planta--ia.arthur-tanguy13.workers.dev';
+const RELAIS_CLAUDE_DU_SITE='https://planta--ia.arthur-tanguy.workers.dev';
 /* ==================================================================================== */
 const IDSET={engine:'plantnet',key:''};try{Object.assign(IDSET,JSON.parse(localStorage.getItem('plantania:idset')||'{}'))}catch(e){}
 const ORG={auto:'Automatique',leaf:'Feuille',flower:'Fleur',fruit:'Fruit',bark:'Écorce',habit:'Plante entière'};
@@ -1330,7 +1330,7 @@ function indTxt(I){if(!I)return'';const t=[];if(I[2])t.push({d:'sol sec',f:'sol 
 function renderIdResult(){const C=IDS.res||[];if(!C.length){$('#idResult').innerHTML='<p class="koo">Aucune espèce reconnue. Essayez une photo plus nette, ou d’une autre partie de la plante.</p>';return}
   $('#idResult').innerHTML=`<ol class="idcands">${C.map((c,i)=>{const I=indOf(c.latin),inPL=PL.find(p=>p.l.split(' ').slice(0,2).join(' ')===c.latin.split(' ').slice(0,2).join(' '));
     return `<li><div class="ph sm" data-ph="${esc(c.latin)}" data-n="${esc(c.fr)}" data-small="1"></div><div><b>${esc(c.fr||c.latin)}</b> <i class="src">${esc(c.latin)}</i><div class="idsc"><i style="width:${Math.round(c.score*100)}%"></i></div><small>${Math.round(c.score*100)} % de vraisemblance${I?` · <span class="okk">plante indicatrice : ${esc(indTxt(I))}</span>`:''}${inPL?' · présente dans la bibliothèque de plantes':''}</small></div><button type="button" class="${i?'':'pri'}" data-idok="${i}">C’est elle : ajouter au relevé</button></li>`}).join('')}</ol>
-   ${IDS.note?`<p class="note">${esc(IDS.note)}</p>`:''}${IDS.left!=null&&IDS.left<100?`<p class="note">Encore ${IDS.left} identifications disponibles aujourd’hui.</p>`:''}<p class="note">Vérifiez toujours le résultat en comparant avec les photos de l’espèce. Moins de 30 % : identification incertaine.</p>`;watchPhotos($('#idResult'))}
+   ${IDS.note?`<p class="note">${esc(IDS.note)}</p>`:''}${IDS.left!=null?`<p class="note">Identification par <a href="https://plantnet.org" target="_blank" rel="noopener">Pl@ntNet</a>.</p>`:''}${IDS.left!=null&&IDS.left<100?`<p class="note">Encore ${IDS.left} identifications disponibles aujourd’hui.</p>`:''}<p class="note">Vérifiez toujours le résultat en comparant avec les photos de l’espèce. Moins de 30 % : identification incertaine.</p>`;watchPhotos($('#idResult'))}
 function addIdent(o){S.idents=S.idents.filter(x=>x.latin!==o.latin);S.idents.push({abund:2,...o,date:Date.now()});renderIdents();renderV4();toast(`${o.fr||o.latin} : ajoutée au relevé du terrain`)}
 function idDiag(){const W={1:1,2:2,3:3},out={n:0,list:[]};let we=0,se=0,wp=0,sp=0,wn=0,sn=0,tass=0,hot=0,ce=0,cp=0,cn=0;const lum={s:0,m:0,o:0};
   S.idents.forEach(x=>{const I=indOf(x.latin);if(!I)return;const w=W[x.abund]||2;out.n++;out.list.push([x,I]);
