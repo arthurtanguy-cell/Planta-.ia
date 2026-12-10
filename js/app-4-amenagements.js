@@ -4607,35 +4607,49 @@ function lineSamples47(pts,step){const out=[];for(let i=0;i<pts.length-1;i++){co
 function hMax47(G,ll,r){let m=NaN;if(!G)return m;for(const p of G.pts){if(!isFinite(p.h)||!p.ll)continue;if(llDist(p.ll,ll)<=r&&!(p.h<=m))m=p.h}return m}
 function vRas47(){try{return REL47&&VR47.DSM&&VR47.DSM.r&&VR47.DTM&&VR47.DTM.r?VR47:null}catch(e){return null}}
 function hAt47(G,ll,r){const V=vRas47();if(V){let m=NaN;const mp=mPer(ll[0]);for(let dx=-r;dx<=r+1e-9;dx+=0.5)for(let dy=-r;dy<=r+1e-9;dy+=0.5){if(dx*dx+dy*dy>r*r+1e-9)continue;const a=ll[0]+dy/111320,b=ll[1]+dx/mp,h=vlaAt47(V.DSM.r,a,b)-vlaAt47(V.DTM.r,a,b);if(isFinite(h)&&!(h<=m))m=h}return m}return hMax47(G,ll,r)}
-function hedgeSeen47(c,G,NV){if(!(G||vRas47())||!NV||!c.pts||c.pts.length<2)return false;if(lenLL(c.pts)<4)return false;
-  const S_=lineSamples47(c.pts,1),r=Math.max(0.8,G?G.s*0.9:0.8),hs=S_.map(p=>hAt47(G,p,r)),cov=hs.filter(h=>h>=0.8);if(cov.length<0.75*S_.length)return false;
-  const med=cov.sort((a,b)=>a-b)[Math.floor(cov.length/2)];if(!(med>=0.8&&med<=6))return false;
-  const nd=S_.map(p=>ndviAt(NV.su,p,0.6)).filter(isFinite);if(nd.length<S_.length*0.6)return false;const mean=nd.reduce((a,b)=>a+b,0)/nd.length;
-  return mean>=0.2&&nd.filter(v=>v>0.15).length>=0.7*nd.length}
-function treeSeen47(c,G,NV){if(!(G||vRas47())||!c.pt)return false;const w=c.w||6,h=hAt47(G,c.pt,Math.max(1.5,Math.min(3,w*0.35)));if(!(h>=3))return false;if(!NV)return true;const nd=ndviAt(NV.su,c.pt,Math.min(2,w*0.3));return isFinite(nd)&&nd>0.15}
+/* hauteur le long d’une haie : mesurée directement (3 points par mètre : axe et ±0,5 m), plus de maille trop lâche */
+function perp47(pts,i){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],mp=mPer(a[0]),dx=(b[1]-a[1])*mp,dy=(b[0]-a[0])*111320,n=Math.hypot(dx,dy)||1;return[-dy/n,dx/n]}
+async function lineH47(c){const S_=lineSamples47(c.pts,1).slice(0,150);if(!S_.length)return[];const V=vRas47();if(V)return S_.map(p=>hAt47(null,p,0.8));
+  if(!DET.grid)return S_.map(()=>NaN);const P=[];S_.forEach((p,i)=>{const [ux,uy]=perp47(S_,i),mp=mPer(p[0]);P.push(p,[p[0]+uy*0.5/111320,p[1]+ux*0.5/mp],[p[0]-uy*0.5/111320,p[1]-ux*0.5/mp])});
+  let s_=[],t_=[];try{[s_,t_]=await Promise.all([pixMany(MNS,P),pixMany(MNT,P)])}catch(e){return S_.map(()=>NaN)}
+  return S_.map((p,i)=>{let m=NaN;for(let k=0;k<3;k++){const h=s_[i*3+k]-t_[i*3+k];if(isFinite(h)&&!(h<=m))m=h}return m})}
+function ndviLine47(c,NV){if(!NV)return null;const S_=lineSamples47(c.pts,1),nd=S_.map(p=>ndviAt(NV.su,p,0.6)).filter(isFinite);if(nd.length<S_.length*0.5)return null;return{mean:nd.reduce((a,b)=>a+b,0)/nd.length,frac:nd.filter(v=>v>0.15).length/nd.length}}
+/* une haie est retenue si elle est nette : continue (≥ 4 m), d’une hauteur de haie, et verte en infrarouge ; si une seule des deux sources existe, elle doit être très nette */
+async function hedgeSeen47(c,G,NV){if(!c.pts||c.pts.length<2||lenLL(c.pts)<4)return null;const relief=!!(G||vRas47());let rh=null,ph=null;
+  if(relief){const hs=await lineH47(c),ok=hs.filter(isFinite);if(ok.length>=hs.length*0.6){const cov=ok.filter(h=>h>=0.7),fr=cov.length/hs.length,med=cov.length?cov.sort((a,b)=>a-b)[Math.floor(cov.length/2)]:0;rh={fr,med,ok:fr>=0.65&&med>=0.7&&med<=6,strong:fr>=0.8&&med>=0.9&&med<=5};if(rh.ok)c.h=Math.round(med*10)/10}}
+  const nv=ndviLine47(c,NV);if(nv)ph={ok:nv.mean>=0.16&&nv.frac>=0.6,strong:nv.mean>=0.22&&nv.frac>=0.75};
+  if(rh&&ph)return rh.ok&&ph.ok?'vue sur le relief et la photo':null;if(rh)return rh.strong?'vue sur le relief':null;if(ph)return ph.strong&&c.src!=='LiDAR'?'vue sur la photo':null;return null}
+function treeSeen47(c,G,NV){if(!c.pt)return null;const w=c.w||6,relief=!!(G||vRas47());let rh=null,ph=null;
+  if(relief){const h=hAt47(G,c.pt,Math.max(1.5,Math.min(3,w*0.35)));if(isFinite(h))rh=h>=3}
+  if(NV){const nd=ndviAt(NV.su,c.pt,Math.min(2,w*0.3));if(isFinite(nd))ph=nd>0.15}
+  if(rh!==null&&ph!==null)return rh&&ph?'vu sur le relief et la photo':null;if(rh!==null)return rh?'vu sur le relief':null;if(ph!==null)return ph&&c.src!=='LiDAR'?'vu sur la photo':null;return null}
 function pathSeen47(c,NV){if(!NV||!c.pts||c.pts.length<3)return false;const P=[cen(c.pts),...c.pts.filter((p,i)=>i%2===0)],nd=P.map(p=>ndviAt(NV.su,p,0.5)).filter(isFinite);return nd.length>=2&&nd.reduce((a,b)=>a+b,0)/nd.length<0.12}
-function strict47(L){const G=DET.grid,NV=DET.NV,data=!!(G||NV),out=[];let nS=0,nH=0,nT=0,nF=0,nP=0;
-  L.forEach(c=>{
-    if(c.cat==='shrub'){nS++;return}
-    if(c.cat==='bat'){out.push(c);return}
-    if(!data){out.push({...c,on:false,conf:'à vérifier',vis:'non vérifiable'});return}
-    if(c.cat==='hedge'){if(hedgeSeen47(c,G,NV))out.push({...c,on:true,conf:'sûr',vis:'vue sur le relief et la photo'});else nH++;return}
-    if(c.cat==='tree'){if(treeSeen47(c,G,NV))out.push({...c,on:true,vis:'vu sur le relief'+(NV?' et la photo':'')});else nT++;return}
-    if(c.cat==='path'){if(pathSeen47(c,NV))out.push({...c,on:true,vis:'vue sur la photo'});else nP++;return}
-    if(c.cat==='fence'){nF++;return}
-    out.push(c)});
-  {const T_=out.filter(c=>c.cat==='tree').sort((a,b)=>(b.h||0)-(a.h||0)),rm=new Set();T_.forEach((t,i)=>{if(rm.has(t)||t.src!=='LiDAR')return;if(T_.slice(0,i).some(u=>!rm.has(u)&&(u.h||0)>=(t.h||0)&&(llDist(u.pt,t.pt)<Math.max(3.2,0.6*(u.w||6))||((t.h||0)<=0.8*(u.h||0)&&llDist(u.pt,t.pt)<Math.max(3.2,0.75*(u.w||6))))))rm.add(t)});if(rm.size){nT+=0;for(let k=out.length-1;k>=0;k--)if(rm.has(out[k]))out.splice(k,1)}}
+async function strict47(L){const G=DET.grid,NV=DET.NV,data=!!(G||NV||vRas47()),out=[];let nS=0,nH=0,nT=0,nF=0,nP=0;
+  for(const c of L){
+    if(c.cat==='shrub'){nS++;continue}
+    if(c.cat==='bat'){out.push(c);continue}
+    if(!data){out.push({...c,on:false,conf:'à vérifier',vis:'non vérifiable ici'});continue}
+    if(c.cat==='hedge'){const v=await hedgeSeen47(c,G,NV);if(v)out.push({...c,on:true,conf:v.includes(' et ')?'sûr':'probable',vis:v});else nH++;continue}
+    if(c.cat==='tree'){const v=treeSeen47(c,G,NV);if(v)out.push({...c,on:true,vis:v});else nT++;continue}
+    if(c.cat==='path'){if(pathSeen47(c,NV))out.push({...c,on:true,vis:'vue sur la photo'});else nP++;continue}
+    if(c.cat==='fence'){nF++;continue}
+    out.push(c)}
+  {const T_=out.filter(c=>c.cat==='tree').sort((a,b)=>(b.h||0)-(a.h||0)),rm=new Set();T_.forEach((t,i)=>{if(rm.has(t)||t.src!=='LiDAR')return;if(T_.slice(0,i).some(u=>!rm.has(u)&&(u.h||0)>=(t.h||0)&&(llDist(u.pt,t.pt)<Math.max(3.2,0.6*(u.w||6))||((t.h||0)<=0.8*(u.h||0)&&llDist(u.pt,t.pt)<Math.max(3.2,0.75*(u.w||6))))))rm.add(t)});for(let k=out.length-1;k>=0;k--)if(rm.has(out[k]))out.splice(k,1)}
   const lg=DET.log||(DET.log=[]),parts=[];if(nS)parts.push(`${nS} massif${nS>1?'s':''}`);if(nH)parts.push(`${nH} haie${nH>1?'s':''} peu nette${nH>1?'s':''}`);if(nT)parts.push(`${nT} arbre${nT>1?'s':''} non visible${nT>1?'s':''}`);if(nP)parts.push(`${nP} allée${nP>1?'s':''} non visible${nP>1?'s':''}`);if(nF)parts.push(`${nF} clôture${nF>1?'s':''} ou mur${nF>1?'s':''} (peu visibles d’avion)`);
-  if(parts.length)lg.push('écartés car pas nettement visibles : '+parts.join(', '));if(!data)lg.push('ni relief ni photo infrarouge ici : rien n’est coché, à confirmer vous-même ou par l’IA');
+  if(parts.length)lg.push('écartés car pas nettement visibles : '+parts.join(', '));
+  if(!G&&!vRas47())lg.push('relief indisponible : arbres et haies vérifiés sur la photo seulement');if(!NV)lg.push('photo infrarouge indisponible : arbres et haies vérifiés sur le relief seulement');if(!data)lg.push('ni relief ni photo ici : rien n’est coché, à confirmer vous-même ou par l’IA');
   out.forEach((c,i)=>c.n=i+1);return out}
-{const _dr47=detRun;detRun=async function(prog){return strict47(await _dr47(prog))};if(window.__p31)window.__p31.detRun=detRun}
+{const _dr47=detRun;detRun=async function(prog){return await strict47(await _dr47(prog))};if(window.__p31)window.__p31.detRun=detRun}
 {const _dm47=detMeta;detMeta=function(c){return _dm47(c)+(c.vis?' · '+c.vis:'')}}
 
 /* --- 3. l’IA : jamais de massif, haies seulement si nettes, éléments refusés retirés ; lancée automatiquement --- */
 try{delete AICAT.bed;delete AICAT.shrub}catch(e){}
-{const _da47=detAI;detAI=async function(){let rm=0;const before=new Set(DET.list.filter(c=>c.on).map(c=>c.n));await _da47();const G=DET.grid,NV=DET.NV;
-  DET.list=DET.list.filter(c=>{if(c.cat==='shrub')return false;if(before.has(c.n)&&c.on===false&&c.ai)return false;if(c.src==='IA'&&c.cat==='hedge'&&(G||vRas47())&&NV&&!hedgeSeen47(c,G,NV)){rm++;return false}if((c.src==='IA'||(c.ai&&c.on))&&!String(c.vis||'').includes('IA'))c.vis=(c.vis?c.vis+', ':'')+'✓ confirmé par l’IA sur la photo';return true});
-  try{detDraw();detList()}catch(e){}const m=$('#detAImsg');if(rm&&m)m.textContent+=` ${rm} ajout${rm>1?'s':''} de l’IA retiré${rm>1?'s':''} : pas assez net${rm>1?'s':''} sur le relief.`}}
+{const _da47=detAI;detAI=async function(){let rm=0,kept=0;const before=new Set(DET.list.filter(c=>c.on).map(c=>c.n)),seen=new Map(DET.list.map(c=>[c.n,c.vis||'']));await _da47();const G=DET.grid,NV=DET.NV,keep=[];
+  for(const c of DET.list){if(c.cat==='shrub')continue;
+    if(before.has(c.n)&&c.on===false&&c.ai){const v=seen.get(c.n)||'';if(/relief|photo/.test(v)){c.on=false;c.vis=v+' · l’IA ne le voit pas nettement : à vérifier';kept++;keep.push(c)}continue}
+    if(c.src==='IA'&&c.cat==='hedge'&&(G||vRas47()||NV)){const v=await hedgeSeen47(c,G,NV);if(!v){rm++;continue}}
+    if((c.src==='IA'||(c.ai&&c.on))&&!String(c.vis||'').includes('IA'))c.vis=(c.vis?c.vis+', ':'')+'✓ confirmé par l’IA sur la photo';keep.push(c)}
+  DET.list=keep;try{detDraw();detList()}catch(e){}const m=$('#detAImsg');if(m){if(rm)m.textContent+=` ${rm} ajout${rm>1?'s':''} de l’IA retiré${rm>1?'s':''} : pas assez net${rm>1?'s':''} sur le relief.`;if(kept)m.textContent+=` ${kept} élément${kept>1?'s':''} vu${kept>1?'s':''} sur le relief mais pas par l’IA : décoché${kept>1?'s':''}, à vérifier.`}}}
 {const _dg47=detGo;detGo=async function(){await _dg47();const b=$('#detAI'),m=$('#detAImsg');if(!b)return;
   if(aiReady()&&['wal','vla','bxl'].includes(regionKey())&&DET.list){if(m)m.textContent='🤖 L’IA vérifie maintenant la photo aérienne : elle retire ce qu’elle ne voit pas et ajoute ce qui manque…';b.textContent='🔁 Relancer la vérification par l’IA';await detAI()}
   else if(!aiReady()&&m)m.textContent='Activez l’IA (Menu › 🤖 IA du site) pour que la photo aérienne soit vérifiée automatiquement.'}}
@@ -4776,6 +4790,21 @@ function um52Place(){const on=!!($('#carte')&&$('#carte').classList.contains('im
 {const _is52=immSync;immSync=function(){_is52();if($('#immBody')&&[...$('#immBody').children].some(d=>UM52.some(([c,ids])=>ids.includes((d.id||'').replace('imms-','')))))um52Place();const pr=$('#imms-prop'),E=$('#um52amE');if(E)E.hidden=!!(pr&&!pr.hidden)}}
 document.addEventListener('click',e=>{if(e.target.closest('#um52prop')){const g=$('#propGo');if(g)g.click()}});
 setTimeout(um52Place,50);
+
+/* ================= v53 : « Modifier mon jardin » / « Tout changer » : expliquer qu’il faut dessiner l’existant à enlever ================= */
+function pmGuide53(m){if(!(m==='modify'||m==='redo'))return;let d=$('#pmGuide53');
+  if(!d){document.body.insertAdjacentHTML('beforeend','<dialog class="dlg pmg53" id="pmGuide53" aria-labelledby="pmg53t"><div class="leghead"><h3 id="pmg53t"></h3><button type="button" class="welx" data-pg53="x" aria-label="Fermer">×</button></div><div id="pmg53b"></div></dialog>');d=$('#pmGuide53');
+    d.addEventListener('click',e=>{const b=e.target.closest('[data-pg53]');if(!b)return;const a=b.dataset.pg53;d.close();
+      if(a==='draw'){try{setPhase('exist')}catch(err){}const w=$('#mapwrap');if(w)w.scrollIntoView({block:'start',behavior:'smooth'});setTimeout(()=>toast('Choisissez un outil de « 1. L’existant » (arbre, haie, massif, terrasse, abri…) et dessinez ce qui est sur place aujourd’hui.'),400)}
+      else if(a==='det'){try{detOpen(false)}catch(err){}const c=$('#detCard');if(c)setTimeout(()=>c.scrollIntoView({block:'center',behavior:'smooth'}),150)}})}
+  let n=0;try{n=exList().filter(x=>!isBld(x.k,x.it)).length}catch(e){}
+  $('#pmg53t').textContent=m==='redo'?'🔄 Tout changer':'✏️ Modifier mon jardin';
+  $('#pmg53b').innerHTML=`<p><b>Dessinez d’abord sur la carte ce qui existe aujourd’hui et que vous voulez enlever${m==='modify'?' ou transformer':''}</b> : arbres, haies, massifs, pelouse, terrasse, allées, abri, clôture…</p>
+   <p class="small">${m==='redo'?'Tout l’existant dessiné sera retiré, sauf les bâtiments et les arbres que vous gardez. Sans dessin, le site ne peut ni le retirer, ni en tenir compte, ni chiffrer la démolition.':'Ensuite, dans « Que devient l’existant ? », choisissez pour chaque élément : garder, transformer ou retirer. Ce qui n’est pas dessiné n’est ni retiré, ni chiffré.'}</p>
+   <p class="pmg53n ${n?'ok':'no'}">${n?`Déjà dessiné : ${n} élément${n>1?'s':''} existant${n>1?'s':''} (hors bâtiments). Ajoutez ceux qui manquent.`:'Rien n’est encore dessiné dans l’existant (hors bâtiments).'}</p>
+   <div class="chips"><button type="button" class="pri" data-pg53="draw">✏️ Dessiner l’existant</button><button type="button" data-pg53="det">🔎 Le détecter automatiquement</button><button type="button" data-pg53="x">Plus tard</button></div>`;
+  if(d.showModal&&!d.open)d.showModal();else d.setAttribute('open','')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pmCard [data-pm]');if(!b)return;const m=b.dataset.pm;setTimeout(()=>pmGuide53(m),260)},true);
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

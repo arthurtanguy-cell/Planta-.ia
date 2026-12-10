@@ -1130,3 +1130,9 @@ details.layfloat>summary{width:34px;height:34px;border-radius:8px}
 #carte.immersive .imm-dock{bottom:auto;max-height:calc(100% - 16px)}
 @media(max-width:1000px){.um52{grid-template-columns:minmax(0,1fr)}.um52full .ilcols40{grid-template-columns:minmax(0,1fr)!important}}
 .um52{align-items:start}
+.pmg53{max-width:min(520px,92vw)}
+.pmg53 p{line-height:1.5}
+.pmg53n{padding:8px 12px;border-radius:10px;font-weight:600}
+.pmg53n.no{background:color-mix(in srgb,#B07A1E 14%,transparent);color:var(--ink)}
+.pmg53n.ok{background:color-mix(in srgb,var(--leaf) 14%,transparent);color:var(--ink)}
+.pmg53 .chips{margin-top:12px}
