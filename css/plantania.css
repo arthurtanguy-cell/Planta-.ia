@@ -1110,3 +1110,23 @@ details.layfloat>summary{width:34px;height:34px;border-radius:8px}
  .drawbar.db40>.kb43t{padding:0 8px;min-height:30px}
  .db40-act button{min-height:34px}
 }
+/* ===== v52 : sous la carte, deux colonnes Existant / Aménagement ===== */
+.um52{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;margin:14px 0 6px}
+.um52[hidden]{display:none}
+.um52col{display:flex;flex-direction:column;gap:10px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.um52full{grid-column:1/-1;min-width:0}
+.um52h{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:17px}
+.um52n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hdr);color:#F6F1E6;font:700 13px Figtree,sans-serif}
+#um52am .um52n{background:var(--leaf);color:var(--onleaf)}
+.um52 .imm-sec{border:1px solid var(--line);border-radius:12px;padding:2px 12px;background:var(--bg)}
+.um52 .imm-sec>summary{font-size:15px;padding:9px 2px}
+.um52 .imm-sec[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+.um52 .imm-sec>div{padding-bottom:10px}
+.um52e{margin:2px 0;color:var(--mute);line-height:1.45}
+.um52e button{margin-top:8px;display:block}
+.um52full .imm-sec{background:var(--card);padding:2px 16px}
+.um52full .ilcols40{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:18px}
+/* le panneau de la carte ne garde que le dessin : il ne prend que la hauteur utile */
+#carte.immersive .imm-dock{bottom:auto;max-height:calc(100% - 16px)}
+@media(max-width:1000px){.um52{grid-template-columns:minmax(0,1fr)}.um52full .ilcols40{grid-template-columns:minmax(0,1fr)!important}}
+.um52{align-items:start}

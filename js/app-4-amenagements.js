@@ -4758,6 +4758,25 @@ window.__ctx51={at:(lat,lng,x,y)=>ctxAt51(x||300,y||300,{lat,lng}),draw:(x,y)=>c
 /* astuce affichée une seule fois, dès qu’un élément est sur la carte */
 {const _ic51=itemsChanged;itemsChanged=function(...a){const r=_ic51.apply(this,a);try{if(!localStorage.getItem('plantania:tip51')&&document.querySelectorAll('#itemsList .itlink').length){localStorage.setItem('plantania:tip51','1');setTimeout(()=>toast('Astuce : clic droit (ou appui long sur téléphone) sur un élément de la carte pour le modifier, le dupliquer ou le supprimer.'),1500)}}catch(e){}return r}}
 
+/* ================= v52 : sous la carte, en deux colonnes « L’existant » / « Mon aménagement », tout ce qui ne sert pas directement au dessin ================= */
+const UM52=[['um52ex',['pm','det','fate','cons','site']],['um52am',['prop']],['um52full',['items']]];
+let um52Raf=0;
+function um52Build(){const w=$('#mapwrap');if(!w)return null;let u=$('#underMap52');if(u)return u;
+  w.insertAdjacentHTML('afterend',`<section id="underMap52" class="um52" aria-label="Mon terrain : l’existant et mon aménagement" hidden>
+   <div class="um52col" id="um52ex"><h3 class="um52h"><span class="um52n">1</span> L’existant</h3></div>
+   <div class="um52col" id="um52am"><h3 class="um52h"><span class="um52n">2</span> Mon aménagement</h3><p class="um52e small" id="um52amE">Dessinez avec les outils de la carte, ou laissez le site proposer un emplacement pour vos envies. <button type="button" id="um52prop">✨ Proposer des aménagements</button></p></div>
+   <div class="um52full" id="um52full"></div></section>`);
+  u=$('#underMap52');new MutationObserver(()=>{if(um52Raf)return;um52Raf=requestAnimationFrame(()=>{um52Raf=0;try{immSync()}catch(e){}})}).observe(u,{subtree:true,attributes:true,attributeFilter:['hidden'],childList:true});return u}
+function um52Place(){const on=!!($('#carte')&&$('#carte').classList.contains('immersive'));let u=$('#underMap52');
+  if(!on){if(u){const b=$('#immBody');if(b)u.querySelectorAll('.imm-sec').forEach(d=>b.appendChild(d));u.hidden=true}return}
+  u=um52Build();if(!u)return;
+  UM52.forEach(([col,ids])=>{const C=$('#'+col);ids.forEach(id=>{const d=$('#imms-'+id);if(d&&d.parentNode!==C){C.appendChild(d);if(!d.dataset.um52){d.dataset.um52='1';d.open=id!=='site'}}})});
+  const pr=$('#imms-prop'),E=$('#um52amE');if(E)E.hidden=!!(pr&&!pr.hidden);u.hidden=false}
+{const _ia52=immApply;immApply=function(){_ia52();um52Place()}}
+{const _is52=immSync;immSync=function(){_is52();if($('#immBody')&&[...$('#immBody').children].some(d=>UM52.some(([c,ids])=>ids.includes((d.id||'').replace('imms-','')))))um52Place();const pr=$('#imms-prop'),E=$('#um52amE');if(E)E.hidden=!!(pr&&!pr.hidden)}}
+document.addEventListener('click',e=>{if(e.target.closest('#um52prop')){const g=$('#propGo');if(g)g.click()}});
+setTimeout(um52Place,50);
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
