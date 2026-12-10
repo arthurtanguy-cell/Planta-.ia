@@ -140,7 +140,7 @@ function localAssistant(t){
 async function claudeAssistant(){
   const ctx=siteContext(),hist=AS.msgs.filter(m=>m.role==='user'||m.role==='assistant').slice(-10).map(m=>({role:m.role,content:m.text}));
   hist[hist.length-1]={role:'user',content:'Données du site et du projet (JSON) : '+JSON.stringify(ctx)+'\n\nMessage : '+hist[hist.length-1].content};
-  const body={model:AST.model||'claude-sonnet-5-5',max_tokens:1200,system:AI_SYSTEM,messages:hist};
+  const body={model:AST.model||'claude-sonnet-5-5',max_tokens:1200,system:AI_SYSTEM+(typeof envSys54==='function'?envSys54():''),messages:hist};
   let r;
   if(AST.mode==='proxy'){if(!AST.proxy)throw new Error('adresse du serveur relais manquante');r=await fetch(AST.proxy,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})}
   else{if(!AST.key)throw new Error('clé API manquante');r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':AST.key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}

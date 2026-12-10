@@ -1862,7 +1862,7 @@ async function detAI(){const btn=$('#detAI'),msg=$('#detAImsg'),say=t=>{if(msg)m
     const lst=DET.list.map(cd=>`${cd.n}. ${cd.name} (${DCAT[cd.cat][1]}, ${detMeta(cd)})`).join('\n');
     say('Analyse par l’IA…');
     const sys='Tu es un photo-interprète paysagiste en Belgique. Tu analyses une photo aérienne verticale (nord en haut). Réponds uniquement en JSON valide, sans texte autour.';
-    const txt=`Photo aérienne de ${I.W} × ${I.H} pixels, ${nf(mpx,2)} m par pixel, prise ${I.y||'récemment'} (${svc}). Le contour jaune est la limite de la parcelle. Les repères orange numérotés sont les éléments existants déjà repérés automatiquement :\n${lst||'(aucun)'}\n\n1. Pour chaque repère, dis s’il est juste (ok), son vrai type et un nom court en français. Mets ok:false si l’élément n’est pas nettement visible sur la photo (doute, ombre, caché par un arbre).\n2. Ajoute ce qui manque À L’INTÉRIEUR du contour jaune : terrasses (avec matériau si visible), allées, accès carrossables, arbres, abris, haies, clôtures, murs : UNIQUEMENT ce qui est nettement visible sur la photo, sans rien supposer. Une haie seulement si c’est clairement une haie (bande continue d’arbustes, régulière, bien distincte). Ne propose jamais de massif de plantes. Ignore la pelouse et le potager. Donne des polygones serrés en pixels (au moins 4 points) ou, pour un arbre, un centre et un rayon en pixels.\nJSON attendu : {"verif":[{"n":1,"ok":true,"type":"tree|conifer|building|shed|hedge|fence|wall|shrub|bed|terrace|path|driveway|other","nom":"","note":""}],"ajouts":[{"type":"terrace|path|driveway|tree|conifer|shed|hedge|fence|wall","nom":"","materiau":"","poly":[[x,y],[x,y],[x,y],[x,y]],"centre":[x,y],"rayon":0}],"remarque":""}`;
+    const txt=`Photo aérienne de ${I.W} × ${I.H} pixels, ${nf(mpx,2)} m par pixel, prise ${I.y||'récemment'} (${svc}). Le contour jaune est la limite de la parcelle. Les repères orange numérotés sont les éléments existants déjà repérés automatiquement :\n${lst||'(aucun)'}\n\n1. Pour chaque repère, dis s’il est juste (ok), son vrai type et un nom court en français. Mets ok:false si l’élément n’est pas nettement visible sur la photo (doute, ombre, caché par un arbre).\n2. Ajoute ce qui manque À L’INTÉRIEUR du contour jaune : ${window.DST54==='built'?'UNIQUEMENT LE CONSTRUIT : bâtiments, abris, terrasses (avec matériau si visible), allées, accès carrossables, murs et clôtures. Aucune végétation à cette étape (ni arbre, ni haie). Ne confonds pas l’ombre d’un arbre avec une terrasse':window.DST54==='veg'?'UNIQUEMENT LE VÉGÉTAL : arbres et haies. Le construit (bâtiments, terrasses, allées) est déjà connu : ne le propose pas et ne confonds pas un toit, une terrasse ou son ombre avec un arbre':'terrasses (avec matériau si visible), allées, accès carrossables, arbres, abris, haies, clôtures, murs'} : UNIQUEMENT ce qui est nettement visible sur la photo, sans rien supposer. Une haie seulement si c’est clairement une haie (bande continue d’arbustes, régulière, bien distincte). Ne propose jamais de massif de plantes. Ignore la pelouse et le potager. Donne des polygones serrés en pixels (au moins 4 points) ou, pour un arbre, un centre et un rayon en pixels.\nJSON attendu : {"verif":[{"n":1,"ok":true,"type":"tree|conifer|building|shed|hedge|fence|wall|shrub|bed|terrace|path|driveway|other","nom":"","note":""}],"ajouts":[{"type":"terrace|path|driveway|tree|conifer|shed|hedge|fence|wall","nom":"","materiau":"","poly":[[x,y],[x,y],[x,y],[x,y]],"centre":[x,y],"rayon":0}],"remarque":""}`;
     const j=await askClaude(sys,[imgBlock(url),{type:'text',text:txt}],2500);let nv=0,nf_=0,na=0;
     (j.verif||[]).forEach(v=>{const cd=DET.list.find(x=>x.n===+v.n);if(!cd)return;nv++;if(v.ok===false){cd.on=false;cd.conf='à vérifier';nf_++}else if(cd.conf==='à vérifier'){cd.conf='probable';cd.on=true}
       if(v.type==='conifer'&&cd.cat==='tree')cd.type='pers';if(v.type==='other'){cd.on=false}if(v.nom&&v.ok!==false)cd.name=String(v.nom).slice(0,40);cd.ai=v.note?String(v.note).slice(0,120):'vérifié par l’IA'});
@@ -4805,6 +4805,93 @@ function pmGuide53(m){if(!(m==='modify'||m==='redo'))return;let d=$('#pmGuide53'
    <div class="chips"><button type="button" class="pri" data-pg53="draw">✏️ Dessiner l’existant</button><button type="button" data-pg53="det">🔎 Le détecter automatiquement</button><button type="button" data-pg53="x">Plus tard</button></div>`;
   if(d.showModal&&!d.open)d.showModal();else d.setAttribute('open','')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pmCard [data-pm]');if(!b)return;const m=b.dataset.pm;setTimeout(()=>pmGuide53(m),260)},true);
+
+/* ================= v54 : valider l’existant incertain « à la Tinder » : une carte par élément, glisser à droite = garder, à gauche = écarter ================= */
+const SW54={q:[],i:0,hist:[],hl:null,img:null};
+{const _rc54=rgbCanvas;rgbCanvas=async function(bb){const r=await _rc54(bb);try{DET.rgb=r}catch(e){}return r}}
+const unsure54=c=>c&&!c.sw54&&(c.on===false||(c.conf&&c.conf!=='sûr'));
+function swSrc54(){try{if(DET.rgb&&DET.rgb.c&&DET.rgb.I)return{c:DET.rgb.c,I:DET.rgb.I,lab:'photo aérienne '+(DET.rgb.I.y||'')};
+  const su=DET.NV&&DET.NV.su;if(su&&su.d){if(!su.__c54){const c=document.createElement('canvas');c.width=su.W;c.height=su.H;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(su.d),su.W,su.H),0,0);su.__c54=c}return{c:su.__c54,I:su,lab:'photo infrarouge '+(su.y||'')+' (rouge = végétation)'}}}catch(e){}return null}
+function swGeom54(c){if(c.pts&&c.pts.length)return c.pts;if(c.pt){const r=Math.max(1.5,(c.w||5)/2),mp=mPer(c.pt[0]),P=[];for(let k=0;k<20;k++){const a=k/20*2*Math.PI;P.push([c.pt[0]+Math.sin(a)*r/111320,c.pt[1]+Math.cos(a)*r/mp])}return P}return[]}
+function swDraw54(cv,c){const x=cv.getContext('2d'),W=cv.width,H=cv.height,S_=swSrc54(),G=swGeom54(c);x.fillStyle='#2a3a2a';x.fillRect(0,0,W,H);if(!G.length)return'';
+  const la=G.map(p=>p[0]),lo=G.map(p=>p[1]),cl=(Math.min(...la)+Math.max(...la))/2,cg=(Math.min(...lo)+Math.max(...lo))/2,mp=mPer(cl);
+  const ext=Math.max(16,(Math.max(...la)-Math.min(...la))*111320+10,(Math.max(...lo)-Math.min(...lo))*mp+10),hm=ext*H/W>ext?ext:ext,span={lat:(ext*H/W)/111320,lon:ext/mp};
+  const bb=[cl-span.lat/2,cg-span.lon/2,cl+span.lat/2,cg+span.lon/2],P=p=>[(p[1]-bb[1])/(bb[3]-bb[1])*W,(bb[2]-p[0])/(bb[2]-bb[0])*H];
+  if(S_){const I=S_.I,sx=(bb[1]-I.bb[1])/(I.bb[3]-I.bb[1])*I.W,sy=(I.bb[2]-bb[2])/(I.bb[2]-I.bb[0])*I.H,sw=(bb[3]-bb[1])/(I.bb[3]-I.bb[1])*I.W,sh=(bb[2]-bb[0])/(I.bb[2]-I.bb[0])*I.H;try{x.drawImage(S_.c,sx,sy,sw,sh,0,0,W,H)}catch(e){}}
+  x.lineWidth=3;x.strokeStyle='#FFD54A';x.setLineDash([7,5]);x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=4;x.beginPath();G.forEach((p,k)=>{const [a,b]=P(p);k?x.lineTo(a,b):x.moveTo(a,b)});if(c.cat!=='hedge')x.closePath();x.stroke();x.setLineDash([]);x.shadowBlur=0;
+  const sc=W/ext,len=Math.pow(10,Math.floor(Math.log10(ext/3))),bl=(ext/3>=5*len?5*len:ext/3>=2*len?2*len:len)*sc;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(8,H-24,bl+40,18);x.fillStyle='#fff';x.fillRect(12,H-14,bl,3);x.font='11px Figtree,sans-serif';x.fillText(`${Math.round(bl/sc)} m`,16+bl,H-10);
+  return S_?S_.lab:'pas de photo disponible : seul le contour est montré'}
+function swHi54(c){try{if(!SW54.hl)SW54.hl=L.layerGroup().addTo(map);SW54.hl.clearLayers();const G=swGeom54(c);if(!G.length)return;const o={color:'#FFD54A',weight:4,dashArray:'8 6',fill:c.cat!=='hedge',fillOpacity:.15};
+  (c.cat==='hedge'?L.polyline(G,o):L.polygon(G,o)).addTo(SW54.hl);if(map.fitBounds)map.fitBounds(L.latLngBounds(G),{padding:[80,80],maxZoom:20})}catch(e){}}
+function swWhy54(c){const w=[];if(c.conf&&c.conf!=='sûr')w.push(`confiance : ${c.conf}`);if(c.vis)w.push(c.vis);if(c.src)w.push(`source : ${c.src}`);return w.join(' · ')}
+function swOpen54(){const q=DET.list.map((c,i)=>i).filter(i=>unsure54(DET.list[i]));if(!q.length){toast('Aucun élément incertain : tout est déjà sûr.');return}
+  SW54.q=q;SW54.i=0;SW54.hist=[];let d=$('#sw54');if(d)d.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div class="sw54" id="sw54" role="dialog" aria-label="Valider l’existant détecté, un élément à la fois"><div class="sw54top"><b>Est-ce bien là ?</b><span id="sw54n" class="small"></span><button type="button" class="welx" data-sw="x" aria-label="Fermer">×</button></div><div id="sw54body"></div></div>`);
+  const m=$('#mapwrap');if(m)m.scrollIntoView({block:'start',behavior:'smooth'});swShow54()}
+function swShow54(){const B=$('#sw54body');if(!B)return;const n=SW54.q.length;
+  if(SW54.i>=n){try{SW54.hl&&SW54.hl.clearLayers()}catch(e){}const kept=SW54.hist.filter(h=>h.v).length,drop=SW54.hist.length-kept,on=DET.list.filter(c=>c.on).length;$('#sw54n').textContent='';
+    B.innerHTML=`<div class="sw54end"><p class="sw54big">✓ Terminé</p><p>${kept} gardé${kept>1?'s':''}, ${drop} écarté${drop>1?'s':''}.</p><div class="chips"><button type="button" class="pri" data-sw="add"${on?'':' disabled'}>Ajouter ${on} élément${on>1?'s':''} à l’existant</button>${SW54.hist.length?'<button type="button" data-sw="undo">↶ Revenir au dernier</button>':''}<button type="button" data-sw="x">Fermer</button></div></div>`;return}
+  const c=DET.list[SW54.q[SW54.i]];$('#sw54n').textContent=`${SW54.i+1} / ${n}`;
+  B.innerHTML=`<div class="sw54card" id="sw54card" tabindex="0" aria-describedby="sw54h"><span class="sw54lab yes" aria-hidden="true">GARDER ✓</span><span class="sw54lab no" aria-hidden="true">✕ ÉCARTER</span>
+    <canvas width="360" height="220" aria-hidden="true"></canvas><p class="sw54src small"></p>
+    <div class="sw54b"><span class="deti" aria-hidden="true">${DCAT[c.cat]?DCAT[c.cat][0]:'•'}</span><span><b>${c.n}. ${esc(c.name)}</b><small>${esc(detMeta(c))}</small></span></div><p class="sw54why small">${esc(swWhy54(c))}</p></div>
+   <div class="sw54act"><button type="button" class="sw54no" data-sw="no" aria-label="Écarter ${esc(c.name)}">✕<span>Écarter</span></button><button type="button" class="sw54u" data-sw="undo"${SW54.hist.length?'':' disabled'} aria-label="Revenir à l’élément précédent">↶</button><button type="button" class="sw54yes" data-sw="yes" aria-label="Garder ${esc(c.name)}">✓<span>Garder</span></button></div>
+   <p class="small sw54h" id="sw54h">Glissez la carte vers la droite pour garder, vers la gauche pour écarter. Clavier : → garder, ← écarter, Retour arrière pour revenir.</p>`;
+  const cv=B.querySelector('canvas');B.querySelector('.sw54src').textContent=swDraw54(cv,c);swHi54(c);swDrag54($('#sw54card'));try{$('#sw54card').focus({preventScroll:true})}catch(e){}}
+function swDecide54(v){const n=SW54.q.length;if(SW54.i>=n)return;const k=SW54.q[SW54.i],c=DET.list[k];SW54.hist.push({k,prev:c.on,v});c.on=v;c.sw54=1;if(v&&c.conf!=='sûr')c.conf='vérifié';SW54.i++;try{detDraw();detList()}catch(e){}
+  const card=$('#sw54card');if(card){card.style.transition='transform .22s ease-in, opacity .22s';card.style.transform=`translateX(${v?420:-420}px) rotate(${v?18:-18}deg)`;card.style.opacity='0';setTimeout(swShow54,200)}else swShow54()}
+function swUndo54(){const h=SW54.hist.pop();if(!h)return;const c=DET.list[h.k];c.on=h.prev;delete c.sw54;SW54.i=Math.max(0,SW54.i-1);try{detDraw();detList()}catch(e){}swShow54()}
+function swClose54(){const d=$('#sw54');if(d)d.remove();try{SW54.hl&&SW54.hl.clearLayers()}catch(e){}}
+function swDrag54(card){if(!card)return;let x0=null,dx=0,id=null;const yes=card.querySelector('.yes'),no=card.querySelector('.no');
+  card.addEventListener('pointerdown',e=>{if(e.button)return;x0=e.clientX;dx=0;id=e.pointerId;try{card.setPointerCapture(id)}catch(err){}card.style.transition='none'});
+  card.addEventListener('pointermove',e=>{if(x0==null)return;dx=e.clientX-x0;card.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;const t=Math.min(1,Math.abs(dx)/110);yes.style.opacity=dx>0?t:0;no.style.opacity=dx<0?t:0});
+  const end=()=>{if(x0==null)return;x0=null;if(Math.abs(dx)>=110)swDecide54(dx>0);else{card.style.transition='transform .2s';card.style.transform='';yes.style.opacity=0;no.style.opacity=0}};
+  card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sw]');if(!b)return;const a=b.dataset.sw;
+  if(a==='yes')swDecide54(true);else if(a==='no')swDecide54(false);else if(a==='undo')swUndo54();else if(a==='x')swClose54();else if(a==='add'){swClose54();const d=$('#detAdd');if(d&&!d.disabled)d.click()}else if(a==='open')swOpen54()});
+document.addEventListener('keydown',e=>{if(!$('#sw54')||e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight'){e.preventDefault();swDecide54(true)}else if(e.key==='ArrowLeft'){e.preventDefault();swDecide54(false)}else if(e.key==='Backspace'){e.preventDefault();swUndo54()}else if(e.key==='Escape'){swClose54()}});
+/* bouton dans la détection, et ouverture automatique à la fin de la détection (et de la vérification par l’IA) */
+{const _dl54=detList;detList=function(){_dl54();const box=$('#detList');if(!box)return;const n=DET.list.filter(unsure54).length;let b=$('#sw54go');
+  if(n){if(!b){box.insertAdjacentHTML('afterbegin','<div class="sw54go" id="sw54go"></div>');b=$('#sw54go')}b.innerHTML=`<span><b>${n} élément${n>1?'s':''} incertain${n>1?'s':''}</b> : validez-les un par un, en glissant à droite ou à gauche.</span><button type="button" class="pri" data-sw="open">👆 Trier</button>`}else if(b)b.remove()}}
+{const _dg54=detGo;detGo=async function(){await _dg54();try{if(DET.list&&DET.list.some(unsure54)&&$('#detCard')&&!$('#detCard').hidden)setTimeout(swOpen54,300)}catch(e){}}}
+window.__sw54={open:swOpen54,yes:()=>swDecide54(true),no:()=>swDecide54(false),undo:swUndo54,close:swClose54};
+
+/* ================= v54 : détection en deux temps : 1. le construit (maison, abris, terrasses, allées), 2. le végétal (arbres, haies) ================= */
+window.DST54=null;
+const BUILT54=c=>c.cat==='bat'||c.cat==='path'||c.cat==='fence',VEG54=c=>c.cat==='tree'||c.cat==='hedge'||c.cat==='shrub';
+function stageHead54(){const c=$('#detCard');if(!c)return;let h=$('#dst54');const st=window.DST54;if(!st){if(h)h.remove();return}
+  if(!h){const hd=c.querySelector('.dethead');if(!hd)return;hd.insertAdjacentHTML('afterend','<div class="dst54" id="dst54" role="group" aria-label="Étapes de la détection"></div>');h=$('#dst54')}
+  h.innerHTML=`<ol class="dst54s"><li class="${st==='built'?'on':'done'}"><span>1</span> Le construit <small>maison, abris, terrasses, allées</small></li><li class="${st==='veg'?'on':''}"><span>2</span> Le végétal <small>arbres, haies</small></li></ol>${st==='built'?'<p class="small">Validez d’abord le construit : il servira à ne pas confondre un toit ou une terrasse avec un arbre à l’étape 2.</p><button type="button" data-ds54="skip">Passer au végétal sans rien ajouter →</button>':'<p class="small">Le construit est connu : arbres et haies sont cherchés en dehors.</p>'}`;
+  const a=$('#detAdd');if(a&&st==='built'){const n=DET.list.filter(x=>x.on).length;a.textContent=n?`Ajouter ${n} élément${n>1?'s':''} et passer au végétal →`:'Passer au végétal →';a.disabled=false}}
+{const _dl=detList;detList=function(){_dl();stageHead54()}}
+/* la détection garde tout, mais ne montre d’abord que le construit */
+{const _dr54=detRun;detRun=async function(prog){const L=await _dr54(prog);if(!DET.two54){window.DST54=null;return L}
+  DET.veg54=L.filter(VEG54);const B=L.filter(c=>!VEG54(c));if(!B.length){window.DST54='veg';DET.veg54=null;return L.filter(VEG54).map((c,i)=>({...c,n:i+1}))}
+  window.DST54='built';return B.map((c,i)=>({...c,n:i+1}))};if(window.__p31)window.__p31.detRun=detRun}
+{const _dg=detGo;detGo=async function(){DET.two54=true;try{await _dg()}finally{DET.two54=false}stageHead54()}}
+/* l’IA ne travaille que sur l’étape en cours */
+{const _da=detAI;detAI=async function(){const st=window.DST54;await _da();if(!st)return;const n0=DET.list.length;DET.list=DET.list.filter(c=>st==='built'?!VEG54(c):!BUILT54(c));if(DET.list.length!==n0){try{detDraw();detList()}catch(e){}}stageHead54()}}
+async function vegStage54(){const acc=(S.shapes||[]).filter(s=>s.kind==='obsPoly').map(s=>s.pts).concat((S.paths||[]).map(p=>p.pts)).filter(P=>P&&P.length>2);
+  const inB=p=>acc.some(P=>{try{return inPolyLL(p,P)}catch(e){return false}});
+  let V=(DET.veg54||[]).filter(c=>{if(c.cat==='tree')return!inB(c.pt);if(c.cat==='hedge'){const S_=lineSamples47(c.pts,1);return S_.filter(inB).length<S_.length*0.5}return true});
+  window.DST54='veg';DET.veg54=null;DET.list=V.map((c,i)=>({...c,n:i+1}));try{detDraw();detList()}catch(e){}stageHead54();
+  const m=$('#detAImsg');if(aiReady()&&['wal','vla','bxl'].includes(regionKey())){if(m)m.textContent='🤖 L’IA vérifie maintenant les arbres et les haies sur la photo aérienne…';try{await detAI()}catch(e){}}
+  try{detDraw();detList()}catch(e){}if(DET.list.some(unsure54))setTimeout(swOpen54,300);else if(!DET.list.length)toast('Aucun arbre ni haie nettement visible : dessinez-les vous-même si besoin.')}
+document.addEventListener('click',e=>{const b=e.target.closest('#detAdd,[data-ds54]');if(!b||window.DST54!=='built')return;e.preventDefault();e.stopImmediatePropagation();
+  const L_=b.id==='detAdd'?DET.list.filter(c=>c.on):[];if(L_.length){if(curPhase()!=='exist'){S.phase='exist';applyPhase()}const n=detAccept(L_);toast(`${n} élément${n>1?'s':''} construit${n>1?'s':''} ajouté${n>1?'s':''} à l’existant. Étape 2 : le végétal.`)}
+  vegStage54()},true);
+/* fermer la détection remet à zéro les étapes */
+document.addEventListener('click',e=>{const b=e.target.closest('#detCard [data-dx="close"]');if(b){window.DST54=null;DET.veg54=null}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#detAdd');if(b&&window.DST54==='veg')setTimeout(()=>{window.DST54=null},0)});
+
+/* ================= v54 : « Décrire mon projet » : les envies comprises par l’assistant s’affichent dans « Mes envies » ================= */
+function envSys54(){try{return `\nSi la personne exprime des envies, ajoute aussi dans ACTIONS : "envies" (liste de clés parmi : ${WANTS.map(w=>w[0]+' = '+w[1]).join(' ; ')}), "qui" (liste parmi kids, pets, bio, senior), "entretien" ("low","mid","high"), "arrosage" ("ok","auto","none"), "realisation" ("me","pro"), "budget" ("s" moins de 500 €, "m" 500 à 3 000 €, "l" plus). N’ajoute une envie que si la personne la demande clairement, jamais si elle la refuse ou hésite.`}catch(e){return''}}
+function envFromActs54(a){if(!a||typeof a!=='object')return[];const r={want:Array.isArray(a.envies)?a.envies.filter(k=>WANTS.some(w=>w[0]===k)):[],who:Array.isArray(a.qui)?a.qui:[]};
+  if(a.entretien)r.care=a.entretien;if(a.arrosage)r.water=a.arrosage;if(a.realisation)r.diy=a.realisation;if(a.budget)r.budget=a.budget;
+  if(!r.want.length&&!r.who.length&&!r.care&&!r.water&&!r.diy&&!r.budget)return[];const before=new Set(S.want);envApply(r,'ia');return r.want.filter(k=>!before.has(k)).map(k=>WANTS.find(w=>w[0]===k)[1])}
+function envNote54(added){if(!added.length)return'';try{toast(`Ajouté à « Mes envies » : ${added.join(', ')}.`)}catch(e){}return`envies ajoutées à « Mes envies » : ${added.join(', ')}`}
+{const _aa54=applyActions;applyActions=function(a){const done=_aa54(a);try{const n=envNote54(envFromActs54(a));if(n)done.push(n)}catch(e){}return done}}
+{const _la54=localAssistant;localAssistant=function(t){let out=_la54(t);try{const before=new Set(S.want),r=envParse(t);if(r.want.length||r.who.length){envApply(r,'kw');const added=r.want.filter(k=>!before.has(k)).map(k=>WANTS.find(w=>w[0]===k)[1]);const n=envNote54(added);if(n)out+='\n\n✔ '+n.charAt(0).toUpperCase()+n.slice(1)+'.'}}catch(e){}return out}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
