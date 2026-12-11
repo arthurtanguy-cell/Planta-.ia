@@ -5164,9 +5164,13 @@ function relay59(L,r){
     for(let j=0;j<k;j++){const pool=free.filter(c=>!taken.has(c));if(!pool.length)break;const c=pool[Math.floor(rand()*pool.length)];blob(c,sz,v,'f'+(gid++))}});
   L.meth59='mix';L.layers59={M:M.map(v=>v.i),S:St.map(v=>v.i),C:Co.map(v=>v.i),F:Fi.map(v=>v.i)};
 }
+function split59(L){/* un groupe coupé en morceaux devient plusieurs groupes : chaque numéro reste dans sa tache */
+  const at=new Map(L.cells.map(c=>[c.ix+','+c.iy,c])),seen=new Set();let k=0;
+  L.cells.forEach(c=>{if(seen.has(c)||typeof c.sp!=='number'||c.g==='line')return;const g=c.g,st=[c],id=g+'·'+(k++);seen.add(c);
+    while(st.length){const q=st.pop();q.g=id;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const z=at.get((q.ix+a)+','+(q.iy+b));if(z&&!seen.has(z)&&z.g===g&&z.sp===q.sp){seen.add(z);st.push(z)}})}})}
 {const _lay59=layout;layout=function(r){const d=S.dispo;
   if(d==='bandes'){S.dispo='forme';try{return _lay59(r)}finally{S.dispo='bandes'}}
-  const L=_lay59(r);if(L&&r&&d==='forme'){try{relay59(L,r)}catch(e){console.warn('disposition',e)}}return L}}
+  const L=_lay59(r);if(L&&r&&d==='forme'){try{relay59(L,r)}catch(e){console.warn('disposition',e)}}try{if(L&&L.cells)split59(L)}catch(e){}return L}}
 const METHTXT59={drift:'longues dérives parallèles au fond qui se chevauchent (principe de Gertrude Jekyll), des plus hautes au fond aux plus basses devant, chaque plante répétée sur la longueur pour le rythme.',
   clump:'touffes d’effectifs impairs (3, 5, 7) disposées de façon asymétrique, avec le minéral comme respiration.',
   mix:'plantation en mélange (méthode des mélanges de vivaces de Veitshöchheim) : une nappe de fond couvre le sol, les plantes de structure sont réparties seules ou par 2-3, les compagnes en petits groupes autour d’elles, les ponctuations et les bulbes dispersés.'};
@@ -5180,6 +5184,27 @@ const METHTXT59={drift:'longues dérives parallèles au fond qui se chevauchent 
   const tg=evgCfg59(r.key).t,pc=Math.round(e.share*100),ok=e.share>=tg-0.05;
   d.insertAdjacentHTML('beforeend',` <span class="evg59 ${ok?'ok':'in'}" title="Part de la surface plantée qui reste verte en hiver">🌿 Persistants : ${pc} % · repère pour ce style : ${Math.round(tg*100)} %.</span>`);
   const tb=$('#compo tbody');if(tb)[...tb.querySelectorAll('tr')].forEach((tr,i)=>{const x=r.rows[i];if(!x)return;const v=evg59(x.p),cell=tr.children[2]&&tr.children[2].querySelector('.pcell>div:last-child');if(v&&cell&&!cell.querySelector('.evg59b'))cell.insertAdjacentHTML('beforeend',`<br><span class="evg59b">${v===1?'persistant':'semi-persistant'}</span>`)})}catch(err){console.warn('indicateur v59',err)}}}
+/* v61 : massif sans vide au dessin — cases du bord complétées (toutes formes et tailles), couleurs distinctes entre plantes, blanc lisible */
+function edge59(L){if(!L||!L.cells||!L.cells.length||!L.geo)return[];if(L.edge59)return L.edge59;
+  const cs=L.cs,P=L.geo.poly,n=P.length,c0=L.cells[0],x0=c0.x-(c0.ix+.5)*cs,y0=c0.y-(c0.iy+.5)*cs,at=new Map(L.cells.map(c=>[c.ix+','+c.iy,c]));
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),i0=Math.floor((Math.min(...xs)-x0)/cs)-1,i1=Math.ceil((Math.max(...xs)-x0)/cs)+1,j0=Math.floor((Math.min(...ys)-y0)/cs)-1,j1=Math.ceil((Math.max(...ys)-y0)/cs)+1;
+  const out=[];
+  for(let ix=i0;ix<=i1;ix++)for(let iy=j0;iy<=j1;iy++){if(at.has(ix+','+iy))continue;const x=x0+(ix+.5)*cs,y=y0+(iy+.5)*cs;
+    let dmin=1e9;for(let k=0;k<n;k++){const a=P[k],b=P[(k+1)%n];dmin=Math.min(dmin,segDist(x,y,a[0],a[1],b[0],b[1]))}
+    if(dmin>cs*.72&&!pip(x,y,P))continue;
+    let best=null,bd=1e9;for(let r=1;r<=3&&!best;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const q=at.get((ix+a)+','+(iy+b));if(q&&q.sp!=null){const d=a*a+b*b;if(d<bd){bd=d;best=q}}}
+    if(best)out.push({x,y,ix,iy,sp:best.sp,g:best.g,edge59:1,t:best.t,t59:best.t59,e:0,d:best.d,lat:best.lat})}
+  L.edge59=out;return out}
+const hex59=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return null;const v=parseInt(m[1],16);return[v>>16&255,v>>8&255,v&255]};
+const shade59=(c,f)=>{const r=hex59(c);if(!r)return c;return'#'+r.map(v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)))).map(v=>v.toString(16).padStart(2,'0')).join('')};
+function palette59(rows){const used=new Map(),map=new Map(),steps=[-.22,.25,-.4,.42,-.55];
+  (rows||[]).forEach(x=>{let c=seasonColor59o(x.p,x.col);const rgb=hex59(c);if(rgb&&(rgb[0]*.299+rgb[1]*.587+rgb[2]*.114)>226)c='#e2dcc0';
+    if(!S.planMonth){const k=c.toLowerCase(),n=used.get(k)||0;used.set(k,n+1);if(n)c=shade59(c,steps[(n-1)%steps.length])}map.set(x.p.l+'|'+(x.col||''),c)});return map}
+let seasonColor59o=null;
+{const _dp59=drawPlan;drawPlan=function(r,Lg){if(!Lg||!Lg.cells)return _dp59(r,Lg);const ex=edge59(Lg),cells=Lg.cells;seasonColor59o=seasonColor;const pal=palette59(Lg.rows);
+  const sc=seasonColor;seasonColor=function(p,col){const k=p&&(p.l+'|'+(col||''));return pal.has(k)?pal.get(k):sc(p,col)};
+  try{Lg.cells=cells.concat(ex);return _dp59(r,Lg)}finally{Lg.cells=cells;seasonColor=sc}}}
+{const _bp59=bedPlants45;bedPlants45=function(){const L=S.lastLayout;if(!L||!L.cells)return _bp59();const cells=L.cells;try{L.cells=cells.concat(edge59(L));return _bp59()}finally{L.cells=cells}}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
