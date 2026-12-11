@@ -4892,6 +4892,7 @@ function envFromActs54(a){if(!a||typeof a!=='object')return[];const r={want:Arra
 function envNote54(added){if(!added.length)return'';try{toast(`Ajouté à « Mes envies » : ${added.join(', ')}.`)}catch(e){}return`envies ajoutées à « Mes envies » : ${added.join(', ')}`}
 {const _aa54=applyActions;applyActions=function(a){const done=_aa54(a);try{const n=envNote54(envFromActs54(a));if(n)done.push(n)}catch(e){}return done}}
 {const _la54=localAssistant;localAssistant=function(t){let out=_la54(t);try{const before=new Set(S.want),r=envParse(t);if(r.want.length||r.who.length){envApply(r,'kw');const added=r.want.filter(k=>!before.has(k)).map(k=>WANTS.find(w=>w[0]===k)[1]);const n=envNote54(added);if(n)out+='\n\n✔ '+n.charAt(0).toUpperCase()+n.slice(1)+'.'}}catch(e){}return out}}
+try{TOXG.push('Pulsatilla','Lamprocapnos')}catch(e){}
 
 /* ================= v56 : comptes (Supabase) : compte gratuit, sauvegarde en ligne, partie pro réservée, statistiques d’usage avec accord ================= */
 /* L’URL et la clé publique (publishable) de Supabase sont faites pour être publiques : la sécurité repose sur les règles RLS de la base. */
