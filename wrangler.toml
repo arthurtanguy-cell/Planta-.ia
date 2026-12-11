@@ -1,4 +1,4 @@
-# Relais Plantañ.ia (Cloudflare Worker). Ce fichier, à la racine du dépôt, fait déployer par Cloudflare
+# Relais Plantania (Cloudflare Worker). Ce fichier, à la racine du dépôt, fait déployer par Cloudflare
 # le relais (relais/worker.js) et non les pages du site, même si le dossier racine choisi dans Cloudflare est « / ».
 # Les clés (ANTHROPIC_API_KEY, OPENAI_API_KEY) ne vont JAMAIS ici : Cloudflare → Worker → Settings → Variables and Secrets, type « Secret ».
 name = "planta--ia"
@@ -7,3 +7,8 @@ compatibility_date = "2026-12-01"
 
 [vars]
 ALLOWED_ORIGIN = "https://arthurtanguy-cell.github.io"
+# Comptes (Supabase) : adresse et clé PUBLIQUE (publishable), faites pour être publiques.
+SUPABASE_URL = "https://dvhvlblbzzvmflkzlubq.supabase.co"
+SUPABASE_KEY = "sb_publishable_qrXAbp2rMy2Apbr-sclaCA_3TyLkUrY"
+# "1" : seule une personne connectée à son compte peut utiliser l’IA ; "0" : tout le monde.
+REQUIRE_ACCOUNT = "0"

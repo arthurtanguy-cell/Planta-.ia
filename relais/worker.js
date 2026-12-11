@@ -86,7 +86,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': ok ? origin : (origin || '*'),
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'content-type',
+      'Access-Control-Allow-Headers': 'content-type, x-plantania-token',
       'Vary': 'Origin'
     };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -98,6 +98,7 @@ export default {
       adresses_autorisees: list0.length ? list0 : 'ALLOWED_ORIGIN manquante',
       cle_anthropic: env.ANTHROPIC_API_KEY ? 'présente' : 'MANQUANTE (ANTHROPIC_API_KEY)',
       cle_openai: env.OPENAI_API_KEY ? 'présente' : 'absente (rendus IA désactivés)',
+      comptes: env.REQUIRE_ACCOUNT === '1' ? (env.SUPABASE_URL && env.SUPABASE_KEY ? 'compte connecté exigé' : 'MAL CONFIGURÉ : SUPABASE_URL ou SUPABASE_KEY manquante') : 'non exigé',
       votre_origine: origin || '(aucune : ouverture directe)',
       origine_acceptee: origin ? ok : null
     });
@@ -106,6 +107,10 @@ export default {
     if (!ok) return json({ error: { message: 'Origine non autorisée (' + (origin || 'aucune') + ') : mettez ' + (origin || 'l’adresse du site') + ' dans ALLOWED_ORIGIN' } }, 403);
     if (!env.ANTHROPIC_API_KEY) return json({ error: { message: 'Relais mal configuré : clé ANTHROPIC_API_KEY manquante dans Cloudflare' } }, 500);
     if (req.method !== 'POST') return json({ error: { message: 'Méthode non autorisée' } }, 405);
+    if (env.REQUIRE_ACCOUNT === '1') {
+      const who = await account(req, env);
+      if (!who) return json({ error: { message: 'Connectez-vous à votre compte Plantania (gratuit) pour utiliser l’IA.', code: 'compte_requis' } }, 401);
+    }
 
     try {
       return await handle(req, env, json, cors);
@@ -114,6 +119,25 @@ export default {
     }
   }
 };
+
+// Comptes : le site envoie le jeton de connexion Supabase dans l’en-tête x-plantania-token ;
+// le relais le fait vérifier par Supabase (résultat gardé 5 minutes) avant toute demande à l’IA.
+const seen = new Map();
+async function account(req, env) {
+  const t = req.headers.get('x-plantania-token') || '';
+  if (!t || t.length > 4000 || !env.SUPABASE_URL || !env.SUPABASE_KEY) return null;
+  const now = Date.now(), c = seen.get(t);
+  if (c && now - c.at < 300000) return c.id;
+  try {
+    const r = await fetch(env.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + t } });
+    if (!r.ok) { seen.delete(t); return null; }
+    const u = await r.json();
+    if (!u || !u.id) return null;
+    if (seen.size > 5000) seen.clear();
+    seen.set(t, { id: u.id, at: now });
+    return u.id;
+  } catch (e) { return null; }
+}
 
 async function handle(req, env, json, cors) {
     const now = Date.now();
