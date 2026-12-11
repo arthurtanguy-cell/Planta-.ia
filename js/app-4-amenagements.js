@@ -5046,6 +5046,21 @@ const EVG59={'Geranium macrorrhizum':1,'Epimedium × versicolor':1,'Ajuga reptan
   "Lysimachia nummularia 'Aurea'":.5,'Verbascum chaixii':.5,'Digitalis purpurea':.5,'Leucanthemum × superbum':.5,'Pseudofumaria lutea':.5,"Penstemon digitalis 'Husker Red'":.5,'Dianthus carthusianorum':.5,'Omphalodes verna':.5,'Centranthus ruber':.5,'Persicaria affinis':.5};
 PL.forEach(p=>{const v=EVG59[p.l];if(v===1)p.pers=1;else if(v)p.semi=v});
 const EVGT59=0.4;
+/* repère de persistants propre à chaque style (40 % = repère général, adapté aux préceptes de chaque composition) */
+const EVGS59={
+ ang:{t:.3,keep:/Bulbes/,why:'Mixed border : la structure d’hiver vient des arbustes et de quelques persistants en bordure ; les vivaces fleuries restent majoritaires.'},
+ ros:{t:.2,keep:/Rosiers/,why:'Roseraie : les rosiers perdent leurs feuilles ; les persistants se limitent à la bordure et aux compagnes.'},
+ nw:{t:.2,keep:/structurantes|Ponctuations/,noAdd:1,why:'New wave : l’hiver repose surtout sur les tiges, les épis et les graines laissés debout ; seules les graminées précoces de la matrice (seslérie, laîches) sont persistantes.'},
+ fr:{t:.3,noSwap:1,noAdd:1,why:'Jardin à la française : la structure persistante vient de la bordure taillée et des topiaires.'},
+ jap:{t:.6,why:'Jardin japonais : une scène dominée par les persistants (arbustes taillés, fougères, mousses), calme toute l’année.'},
+ med:{t:.5,why:'Jardin sec : beaucoup de sous-arbrisseaux au feuillage gris persistant (lavande, santoline, sauge, thym).'},
+ viv:{t:.2,why:'Jardin vivrier : la récolte prime ; les aromatiques persistantes (thym, sauge, romarin) structurent l’hiver.'},
+ eco:{t:.3,keep:/mellifères|précoces|Bulbes/,why:'Jardin écologique : les tiges creuses et les graines laissées l’hiver abritent la faune ; les persistants (lierre, laîches, fougères) offrent un couvert d’hiver.'},
+ gra:{t:.4,noAdd:1,why:'Jardin graphique : les persistants taillés et les masses de graminées gardent le dessin en hiver.'},
+ tal:{t:.5,why:'Talus : un couvert persistant protège le sol de l’érosion tout l’hiver.'},
+ nat:{t:.4,why:'Sous-bois et lisière : la strate basse est souvent persistante (lierre, luzule, fougères, pervenche).'},
+ medi:{t:.3,keep:/médicinales/,why:'Jardin médicinal : les aromatiques persistantes forment la structure.'}};
+const evgCfg59=k=>EVGS59[k]||{t:EVGT59,why:''};
 const bulb59=p=>isBulb(p)||/^(Scilla|Leucojum|Fritillaria|Erythronium|Allium (sphaerocephalon|cristophii|ursinum)|Galanthus|Crocus|Narcissus|Tulipa|Muscari|Camassia)/.test(p.l);
 const evg59=p=>p?(p.pers?1:(p.semi||(p.base&&(p.base.pers?1:p.base.semi))||0)):0;
 function foot59(x){if(x.m==='area')return x.qty/(x.p.d||7);if(x.m==='line')return x.qty*0.06;if(x.p.t==='arbre')return 0;const r=Math.max(.4,Math.min(x.p.h*.4,2.5));return Math.PI*r*r*x.qty}
@@ -5056,13 +5071,13 @@ function soc59(p,role){role=role||'';if(bulb59(p))return{k:'tuf',n:[5,15]};if(/M
 function socTxt59(x){const s=soc59(x.p,x.role);return s.k==='tuf'?'en touffes de 5 à 15 bulbes':s.k==='mat'?'en matrice continue':s.k==='pon'?'pieds isolés dispersés':s.k==='nap'?'en nappes de 10 à 30':s.k==='iso'?'isolées ou par 2-3':`par groupes de ${s.n[0]} à ${s.n[1]}`}
 function setArea59(x,a,key){x.qty=Math.max(1,Math.round(a*(x.p.d||7)));if(key!=='fr'&&!(key==='nw'&&x.p.t==='graminee'))x.qty=oddify(x.qty);x.det=`${nf(a,1)} m² · ${x.p.d}/m²`}
 function evgFix59(r){
-  const key=r.key,info={before:evgShare59(r.rows),tgt:EVGT59,swaps:[],added:null};r.evg59=info;info.share=info.before;
-  if(r.custom||key==='fr'||info.before>=EVGT59||!r.rows.length)return;
+  const key=r.key,cfg=evgCfg59(key),tg=cfg.t,info={before:evgShare59(r.rows),tgt:tg,swaps:[],added:null};r.evg59=info;info.share=info.before;
+  if(r.custom||cfg.noSwap&&cfg.noAdd||info.before>=tg-0.05||!r.rows.length)return;
   const roles=(r.st&&r.st.roles)||[],used=new Set(r.rows.map(x=>(x.p.base||x.p).l)),strict=['viv','medi','ros'].includes(key);
   const pool=scored().filter(x=>x.ok&&x.p.t!=='annuelle'&&evg59(x.p)>0&&passF(x.p,true)&&colOk(x.p,r.cset));
-  const cands=r.rows.filter(x=>x.m==='area'&&evg59(x.p)<1&&!bulb59(x.p)&&!x.p.rose&&!/Floraison complémentaire/.test(x.role)).sort((a,b)=>a.score-b.score);
-  const maxSw=Math.ceil(r.rows.filter(x=>x.m==='area').length/2);
-  for(const x of cands){if(info.swaps.length>=maxSw||evgShare59(r.rows)>=EVGT59)break;
+  const cands=r.rows.filter(x=>x.m==='area'&&evg59(x.p)<1&&!bulb59(x.p)&&!x.p.rose&&!/Floraison complémentaire/.test(x.role)&&!(cfg.keep&&cfg.keep.test(x.role))).sort((a,b)=>a.score-b.score);
+  const maxSw=cfg.noSwap?0:Math.ceil(r.rows.filter(x=>x.m==='area').length/2);
+  for(const x of cands){if(info.swaps.length>=maxSw||evgShare59(r.rows)>=tg)break;
     const rd=roles.find(o=>o.r===x.role),f=rd?rd.f:(p=>p.t===x.p.t);
     const others=new Set();r.rows.forEach(y=>{if(y!==x)y.p.f.forEach(m=>others.add(m))});const lost=x.p.f.filter(m=>!others.has(m));
     const best=pool.filter(y=>!used.has(y.p.l)&&f(y.p)&&(y.p.st.includes(key)||(x.off&&!strict))&&Math.abs(y.p.h-x.p.h)<=Math.max(.35,x.p.h*.6)&&y.score>=x.score-15&&evg59(y.p)>evg59(x.p)&&!bulb59(y.p)&&(!lost.length||y.p.f.filter(m=>lost.includes(m)).length>=Math.ceil(lost.length/2)))
@@ -5070,9 +5085,9 @@ function evgFix59(r){
     if(!best)continue;const a=x.qty/(x.p.d||7),old=x.p.n,p=best.y.p;used.add(p.l);
     x.p=p;x.score=best.y.score;x.off=!p.st.includes(key);x.col=pickCol(p,r.cset);x.warn='';setArea59(x,a,key);x.evgSwap59=old;info.swaps.push([old,p.n])}
   let sh=evgShare59(r.rows);
-  if(sh<EVGT59&&key!=='fr'&&key!=='gra'){
+  if(sh<tg-0.05&&!cfg.noAdd){
     const T=r.rows.reduce((s,x)=>s+foot59(x),0),E=r.rows.reduce((s,x)=>s+foot59(x)*evg59(x.p),0),shrink=r.rows.filter(x=>x.m==='area'&&!evg59(x.p)&&!x.p.rose&&!bulb59(x.p)),Ns=shrink.reduce((s,x)=>s+foot59(x),0);
-    const need=Math.min(EVGT59*T-E,Ns*.6);
+    const need=Math.min(tg*T-E,Ns*.6);
     const gc=pool.filter(y=>!used.has(y.p.l)&&evg59(y.p)===1&&(y.p.p==='couvre'||(y.p.h<=.45&&['vivace','graminee','fougere'].includes(y.p.t)))&&(y.p.st.includes(key)||!strict))
       .map(y=>({y,v:y.score+(y.p.st.includes(key)?12:0)+(y.p.p==='couvre'?6:0)})).sort((a,b)=>b.v-a.v)[0];
     if(gc&&need>0.01*T){const p=gc.y.p,k=1-need/Ns;
@@ -5155,15 +5170,15 @@ function relay59(L,r){
 const METHTXT59={drift:'longues dérives parallèles au fond qui se chevauchent (principe de Gertrude Jekyll), des plus hautes au fond aux plus basses devant, chaque plante répétée sur la longueur pour le rythme.',
   clump:'touffes d’effectifs impairs (3, 5, 7) disposées de façon asymétrique, avec le minéral comme respiration.',
   mix:'plantation en mélange (méthode des mélanges de vivaces de Veitshöchheim) : une nappe de fond couvre le sol, les plantes de structure sont réparties seules ou par 2-3, les compagnes en petits groupes autour d’elles, les ponctuations et les bulbes dispersés.'};
-{const _pr59=principles;principles=function(r,Lg){_pr59(r,Lg);try{const out=S.lastChecks;if(!out||!r)return;const e=r.evg59||{share:evgShare59(r.rows),tgt:EVGT59,swaps:[],added:null};
-  const pc=Math.round(e.share*100),ok=e.share>=EVGT59-0.005,i=out.findIndex(o=>o.t==='Intérêt en hiver');
-  const d=`${pc} % de la surface plantée reste verte en hiver (objectif : ${Math.round(EVGT59*100)} %, les semi-persistants comptent pour moitié).`+(e.swaps.length?` Persistants mis à la place d’autres plantes : ${e.swaps.map(s=>s[1]).join(', ')}.`:'')+(e.added?` Couvre-sol persistant ajouté : ${e.added}.`:'')+(!ok&&!r.custom?' Pas assez de persistants adaptés à ces conditions et à ce style : ajoutez des graminées ou des arbustes persistants à la main.':'')+(!ok&&r.custom?' Ajoutez des persistants (laîches, luzules, géraniums à grosses racines, épimédiums, fougères persistantes…).':'');
-  const it={s:ok?'ok':(['fr','gra','ros','viv','medi'].includes(r.key)?'in':'ko'),t:'Persistants (structure en hiver)',d};if(i>=0)out[i]=it;else out.push(it);
+{const _pr59=principles;principles=function(r,Lg){_pr59(r,Lg);try{const out=S.lastChecks;if(!out||!r)return;const cfg=evgCfg59(r.key),e=r.evg59||{share:evgShare59(r.rows),tgt:cfg.t,swaps:[],added:null};
+  const pc=Math.round(e.share*100),tg=cfg.t,ok=e.share>=tg-0.05,i=out.findIndex(o=>o.t==='Intérêt en hiver');
+  const d=`${pc} % de la surface plantée reste verte en hiver. Repère pour ce style : ${Math.round(tg*100)} %. Repère général : 40 %, les semi-persistants comptant pour moitié.`+(cfg.why?' '+cfg.why:'')+(e.swaps.length?` Persistants mis à la place d’autres plantes : ${e.swaps.map(s=>s[1]).join(', ')}.`:'')+(e.added?` Couvre-sol persistant ajouté : ${e.added}.`:'')+(!ok&&!r.custom?' Pas assez de persistants adaptés à ces conditions et à ce style : ajoutez des graminées ou des arbustes persistants à la main.':'')+(!ok&&r.custom?' Ajoutez des persistants (laîches, luzules, géraniums à grosses racines, épimédiums, fougères persistantes…).':'');
+  const it={s:ok?'ok':'in',t:'Persistants (structure en hiver)',d};if(i>=0)out[i]=it;else out.push(it);
   if(Lg&&Lg.meth59){const j=out.findIndex(o=>o.t==='Groupes et rythme');const g={s:'ok',t:'Groupes et rythme',d:'Disposition : '+METHTXT59[Lg.meth59]+' La taille des groupes suit le caractère de chaque plante (niveaux de sociabilité de Hansen et Stahl), indiquée dans la colonne « Détail ».'};if(j>=0)out[j]=g;else out.push(g)}
   $('#checks').innerHTML=out.map(o=>`<li><span class="st ${o.s}">${o.s==='ok'?'OK':o.s==='ko'?'À revoir':'Info'}</span><b>${esc(o.t)}</b><span>${esc(o.d)}</span></li>`).join('')}catch(err){console.warn('principes v59',err)}}}
 {const _rc59=renderCompo;renderCompo=function(){_rc59.apply(this,arguments);try{const r=S.lastCompo,d=$('#stydesc');if(!r||!d||!r.rows||!r.rows.length)return;const e=r.evg59||{share:evgShare59(r.rows)};
-  const pc=Math.round(e.share*100),ok=e.share>=EVGT59-0.005;
-  d.insertAdjacentHTML('beforeend',` <span class="evg59 ${ok?'ok':'ko'}" title="Part de la surface plantée qui reste verte en hiver">🌿 Persistants : ${pc} % de la surface plantée (objectif : ${Math.round(EVGT59*100)} %).</span>`);
+  const tg=evgCfg59(r.key).t,pc=Math.round(e.share*100),ok=e.share>=tg-0.05;
+  d.insertAdjacentHTML('beforeend',` <span class="evg59 ${ok?'ok':'in'}" title="Part de la surface plantée qui reste verte en hiver">🌿 Persistants : ${pc} % · repère pour ce style : ${Math.round(tg*100)} %.</span>`);
   const tb=$('#compo tbody');if(tb)[...tb.querySelectorAll('tr')].forEach((tr,i)=>{const x=r.rows[i];if(!x)return;const v=evg59(x.p),cell=tr.children[2]&&tr.children[2].querySelector('.pcell>div:last-child');if(v&&cell&&!cell.querySelector('.evg59b'))cell.insertAdjacentHTML('beforeend',`<br><span class="evg59b">${v===1?'persistant':'semi-persistant'}</span>`)})}catch(err){console.warn('indicateur v59',err)}}}
 
 /* ---------- Démarrage ---------- */
