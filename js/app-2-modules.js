@@ -2242,7 +2242,7 @@ plantShape=function(p,x,base,w,h,col,rnd){
 const GOOGLE_MAPS_CLE_DU_SITE='';
 /* MENTIONS LÉGALES ET CONFIDENTIALITÉ : complétez ces champs (affichés dans « Mentions légales » et « Confidentialité », en bas de page et dans le Menu).
    statut : « personne physique », « entreprise individuelle » ou la forme de la société (SRL, SA…). bce : numéro d’entreprise (0123.456.789), si vous en avez un. */
-const EDITEUR={nom:'Arthur Tanguy',statut:'personne physique',adresse:'Avenue d’Italie 43',email:'arthur.tanguy13@yahoo.com',telephone:'',bce:'',tva:'',responsable:'Arthur Tanguy'};
+const EDITEUR={nom:'Arthur Tanguy',statut:'personne physique',adresse:'Avenue d’Italie 43, 1050 Ixelles (Bruxelles), Belgique',email:'arthur.tanguy13@yahoo.com',telephone:'',bce:'',tva:'',responsable:'Arthur Tanguy'};
 const GCAT=[['paysagiste','Paysagistes'],['entrepreneur de jardins','Entrepreneurs de jardins'],['architecte de jardin','Architectes de jardin'],['pépinière','Pépinières'],['jardinerie','Jardineries'],['matériaux de construction clôture','Matériaux et clôtures'],['location de matériel de jardin','Location de matériel']];
 const GM={q:'paysagiste'};
 function gmWhere(){return PLACE.commune?`${PLACE.commune}${PLACE.cp?' '+PLACE.cp:''}, Belgique`:(S.lat!=null?`${S.lat.toFixed(5)},${S.lon.toFixed(5)}`:'Belgique')}
