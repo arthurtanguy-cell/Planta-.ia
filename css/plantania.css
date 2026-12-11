@@ -1190,3 +1190,7 @@ a.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;
 .evg59{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:10px;font-size:.86em;background:#e7efdc;color:#2f4a22}
 .evg59.in{background:#f3ecdc;color:#5a4a2a}
 .evg59b{display:inline-block;font-size:.78em;padding:0 6px;border-radius:8px;background:#e7efdc;color:#2f4a22;margin-top:2px}
+/* v62 formes des propositions */
+.psh62{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.psh62 p{flex-basis:100%;margin:2px 0 0}
+.psh62 .chip[aria-pressed="true"]{background:var(--acc,#b5651d);color:#fff;border-color:transparent}

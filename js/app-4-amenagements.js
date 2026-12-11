@@ -5206,6 +5206,89 @@ let seasonColor59o=null;
   try{Lg.cells=cells.concat(ex);return _dp59(r,Lg)}finally{Lg.cells=cells;seasonColor=sc}}}
 {const _bp59=bedPlants45;bedPlants45=function(){const L=S.lastLayout;if(!L||!L.cells)return _bp59();const cells=L.cells;try{L.cells=cells.concat(edge59(L));return _bp59()}finally{L.cells=cells}}}
 
+/* v62 : forme des aménagements proposés — lignes droites, courbes simples ou formes libres (organiques complexes) */
+const PHI=(1+Math.sqrt(5))/2,IPHI2=1/(PHI*PHI);/* 0,382 */
+const PSH62={auto:'Selon l’ambiance',droit:'Lignes droites',orga:'Courbes simples',libre:'Formes libres'};
+const PSHD62={droit:'Lignes droites : massifs, bassins et pelouses rectangulaires, alignés sur le terrain, pour un jardin structuré ou contemporain.',
+  orga:'Courbes simples : lignes souples en S et proportions du nombre d’or ; un massif adossé garde un fond droit contre le mur et s’avance vers le jardin au point d’or de sa longueur.',
+  libre:'Formes libres : contours en S plus marqués, baies et avancées asymétriques, proportions du nombre d’or, élément d’appel sur un point d’or du jardin.'};
+if(!S.propShape)S.propShape='auto';
+function shapeMode62(){const m=S.propShape||'auto';if(m!=='auto')return m;const a=S.env&&S.env.amb;return({gra:'droit',viv:'droit',jap:'libre',nat:'libre',eco:'libre',nw:'libre',ang:'orga',ros:'orga',med:'orga'})[a]||'orga'}
+function rng62(seed){let s=(seed*2654435761>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const area62=Q=>{let a=0;for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a/2)};
+function segD62(p,pts){let d=1e9;for(let k=0;k<pts.length-1;k++)d=Math.min(d,distPtPoly(p,[pts[k],pts[k+1],pts[k]]));return d}
+/* côté adossé : bâtiment, mur, clôture, haie, limite, terrasse ou allée à moins de 1,6 m */
+function anchor62(P,R){const D=propDomain(),polys=[...S.shapes.filter(s=>s.kind==='obsPoly').map(s=>s.pts),...(S.amen||[]).map(a=>a.pts),...R.props.filter(p=>/^a_/.test(p.k)&&p.pts.length>2).map(p=>p.pts)],
+  lines=[...S.shapes.filter(s=>s.kind==='obsLine').map(s=>s.pts),...(S.fences||[]).map(f=>f.pts),...(S.hedges||[]).map(h=>h.pts),...(S.walls41||[]).map(w=>w.pts)];
+  let best=-1,bd=1.6,bl=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],len=llDist(a,b);if(len<2)continue;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    let d=D?distEdge(m,D):9;polys.forEach(Q=>{if(Q&&Q.length>2)d=Math.min(d,distPtPoly(m,Q))});lines.forEach(Q=>{if(Q&&Q.length>1)d=Math.min(d,segD62(m,Q))});
+    if(d<bd-0.05||(Math.abs(d-bd)<0.05&&len>bl)){bd=d;best=i;bl=len}}return best}
+function frame62(P){const o=cen(P),mp=mPer(o[0]);return{X:p=>[(p[1]-o[1])*mp,(p[0]-o[0])*111320],L:([x,y])=>[o[0]+y/111320,o[1]+x/mp]}}
+function axis62(Q){let th=0,bl=0;Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>bl){bl=l;th=Math.atan2(q[1]-p[1],q[0]-p[0])}});return th}
+/* massif adossé : fond droit, avant arrondi (courbes simples) ou ondulé (formes libres) */
+function anchored62(P,ai,mode,rand){const F=frame62(P),Q=P.map(F.X),A0=area62(Q),a=Q[ai],b=Q[(ai+1)%Q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l;
+  const c=Q.reduce((s,p)=>[s[0]+p[0]/Q.length,s[1]+p[1]/Q.length],[0,0]);let nx=-uy,ny=ux;if((c[0]-a[0])*nx+(c[1]-a[1])*ny<0){nx=-nx;ny=-ny}
+  const UV=Q.map(p=>[(p[0]-a[0])*ux+(p[1]-a[1])*uy,(p[0]-a[0])*nx+(p[1]-a[1])*ny]),u0=Math.min(...UV.map(p=>p[0])),u1=Math.max(...UV.map(p=>p[0])),dep=Math.max(...UV.map(p=>p[1]));if(dep<0.5||u1-u0<2)return null;
+  const L=u1-u0,n=48,flip=rand()<.5,g1=flip?1-IPHI2:IPHI2,g2=flip?IPHI2*IPHI2:1-IPHI2*IPHI2,A=mode==='libre'?.38:.24,tp=mode==='libre'?.34:.26;
+  /* silhouette en S : avancée au point d’or (0,382 de la longueur), baie φ fois moins marquée au point d’or opposé ; formes libres : petite avancée en plus (amplitude A/φ²) */
+  const gs=(t,c,w)=>Math.exp(-Math.pow((t-c)/w,2)),prof=t=>{let w=1+A*gs(t,g1,.17)-A/PHI*gs(t,g2,.13);if(mode==='libre')w+=A/(PHI*PHI)*gs(t,flip?.09:.91,.07);return Math.max(.6,w)*Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,t))),tp)};
+  const mk=k=>{const pts=[[u0,0]];for(let i=0;i<=n;i++){const t=i/n;pts.push([u0+t*L,Math.max(0.02,dep*k*prof(t))])}pts.push([u1,0]);return pts};
+  let pts=mk(1);const k=Math.min(1.3,A0/(area62(pts)||1));pts=mk(k);
+  const XY=pts.map(([u,v])=>[a[0]+ux*u+nx*v,a[1]+uy*u+ny*v]);return XY.map(F.L)}
+/* forme isolée : rectangle (droites), rectangle très arrondi ou ovale souple (courbes simples), contour libre (formes libres) */
+function hAxis62(F){const hs=S.shapes.filter(s=>s.kind==='obsPoly'&&(!s.nat||s.nat==='bat'));let H=hs.sort((a,b)=>areaLL(b.pts)-areaLL(a.pts))[0];let Q=H?H.pts.map(F.X):(propDomain()||[]).map(F.X);if(!Q||Q.length<3)return null;return axis62(Q)}
+function free62(P,mode,rand,kind){const F=frame62(P),Q=P.map(F.X),A0=area62(Q),th=(mode==='droit'&&hAxis62(F)!=null)?hAxis62(F):axis62(Q),ct=Math.cos(th),st=Math.sin(th);
+  const UV=Q.map(([x,y])=>[x*ct+y*st,-x*st+y*ct]),cu=(Math.min(...UV.map(p=>p[0]))+Math.max(...UV.map(p=>p[0])))/2,cv=(Math.min(...UV.map(p=>p[1]))+Math.max(...UV.map(p=>p[1])))/2;
+  let ru=(Math.max(...UV.map(p=>p[0]))-Math.min(...UV.map(p=>p[0])))/2,rv=(Math.max(...UV.map(p=>p[1]))-Math.min(...UV.map(p=>p[1])))/2;if(ru<.5||rv<.5)return null;
+  const rectish=P.length<=6;let pts,rot=false;if(rv>ru){const t_=ru;ru=rv;rv=t_;rot=true}
+  /* proportions du nombre d’or : longueur = 1,618 × largeur (si la place le permet) */
+  const asp=ru/rv;if((kind==='pond'||kind==='lawn'||!rectish||mode!=='droit')&&asp>=1&&asp<=2.8){const m=Math.sqrt(ru*rv);ru=m*Math.sqrt(PHI);rv=m/Math.sqrt(PHI)}
+  if(mode==='droit'){pts=[[-ru,-rv],[ru,-rv],[ru,rv],[-ru,rv]]}
+  else{const n=64,pe=kind==='lawn'?(mode==='libre'?2.5:3.4):kind==='pond'?2.1:(rectish?(mode==='libre'?2.6:3.2):2.3),flip=rand()<.5?1:-1,
+      egg=(PHI-1)/(PHI+1)*(kind==='lawn'?.6:1),/* œuf doré : grand bout / petit bout = φ */
+      bay=mode==='libre'?.17:.08,ph3=rand()*6.28,tb=Math.acos(flip*(2*IPHI2-1)),tc=2*Math.PI-Math.acos(-flip*(2*IPHI2-1));
+    pts=[];for(let i=0;i<n;i++){const t=i/n*2*Math.PI,c=Math.cos(t),s_=Math.sin(t);let r=1-bay*Math.exp(-Math.pow((t-tb)/.42,2))+bay/PHI*Math.exp(-Math.pow((t-tc)/.5,2));
+      if(mode==='libre')r+=.05*Math.sin(3*t+ph3);const x=ru*r*Math.sign(c)*Math.pow(Math.abs(c),2/pe),y=rv*r*Math.sign(s_)*Math.pow(Math.abs(s_),2/pe)*(1+flip*egg*c);pts.push([x,y])}}
+  if(rot)pts=pts.map(([x,y])=>[-y,x]);
+  const k=Math.sqrt(A0/(area62(pts)||1));pts=pts.map(([u,v])=>[cu+u*k,cv+v*k]);
+  return pts.map(([u,v])=>[u*ct-v*st,u*st+v*ct]).map(F.L)}
+const SHK62={bed:1,pond:1,lawn:1,z_pluie:1,z_foret:1};
+function shape62(pr,mode,rand,R){if(!SHK62[pr.k]&&!/^z_/.test(pr.k))return null;if(!pr.pts||pr.pts.length<3||pr.k==='z_potager')return null;let P=null;
+  try{if(pr.k==='bed'||pr.k==='z_pluie'){const ai=anchor62(pr.pts,R);if(ai>=0&&mode!=='droit')P=anchored62(pr.pts,ai,mode,rand)}
+    if(!P&&!(mode==='droit'&&pr.pts.length<=6))P=free62(pr.pts,mode,rand,pr.k==='pond'?'pond':pr.k==='lawn'?'lawn':'')}catch(e){console.warn('forme',e)}
+  return P&&P.length>2&&P.every(p=>isFinite(p[0])&&isFinite(p[1]))?P:null}
+/* points d’or du jardin : là où converge la spirale de Fibonacci (0,382 / 0,618 de la longueur et de la largeur, vus depuis la maison) */
+function goldPts62(){const D=propDomain();if(!D)return[];const F=frame62(D),Q=D.map(F.X),th=axis62(Q),ct=Math.cos(th),st=Math.sin(th),UV=Q.map(([x,y])=>[x*ct+y*st,-x*st+y*ct]);
+  const u0=Math.min(...UV.map(p=>p[0])),u1=Math.max(...UV.map(p=>p[0])),v0=Math.min(...UV.map(p=>p[1])),v1=Math.max(...UV.map(p=>p[1])),g=[IPHI2,1-IPHI2],out=[];
+  g.forEach(a=>g.forEach(b=>{const u=u0+(u1-u0)*a,v=v0+(v1-v0)*b;out.push(F.L([u*ct-v*st,u*st+v*ct]))}));return out.filter(p=>inPolyLL(p,D))}
+function place62(R){const G=goldPts62();if(!G.length)return;const hs=S.shapes.filter(x=>x.kind==='obsPoly'&&(!x.nat||x.nat==='bat')).map(x=>x.pts);
+  const foc=R.props.filter(p=>p.k==='pond'||(p.k==='tree'&&/^Arbre( isolé|$)/.test(p.lab||'')));
+  foc.forEach(pr=>{const c=pr.pts.length>2?cen(pr.pts):pr.pts[0],cands=G.filter(g=>!hs.some(H=>inPolyLL(g,H)||distPtPoly(g,H)<3)).map(g=>[g,llDist(g,c)]).sort((a,b)=>a[1]-b[1]);
+    for(const [g] of cands){if(llDist(g,c)<0.8){pr.gold62=1;break}
+      const dl=g[0]-c[0],dn=g[1]-c[1],mv=pr.pts.map(q=>[q[0]+dl,q[1]+dn]),others=R.props.filter(o=>o!==pr).map(o=>({...o,pts:o.pts.map(q=>q.slice())})),tmp={props:[...others,{...pr,pts:mv}]};
+      try{check40(tmp)}catch(e){continue}const m=tmp.props.find(o=>o.k===pr.k&&o.lab===pr.lab&&!others.includes(o));
+      if(m&&llDist(m.pts.length>2?cen(m.pts):m.pts[0],g)<1.5&&(pr.pts.length<3||areaLL(m.pts)>=areaLL(pr.pts)*0.9)){pr.pts=m.pts;pr.gold62=1;pr.why=(pr.why||'')+' ; sur un point d’or du jardin (œil de la spirale de Fibonacci), là où le regard se pose naturellement';break}}})}
+function balance62(R){const D=propDomain();if(!D)return null;const At=areaLL(D);if(!At)return null;let bld=0,pl=0;
+  S.shapes.filter(x=>x.kind==='obsPoly').forEach(x=>{const a=areaLL(x.pts);if(x.nat==='arbu')pl+=a;else bld+=a});
+  const PA=P=>P&&P.length>2?areaLL(P):0;if(S.bed&&S.bed.ll)pl+=PA(S.bed.ll);(S.potagers||[]).forEach(x=>pl+=PA(x.pts));(S.zones||[]).forEach(x=>pl+=PA(x.pts));(S.taluses||[]).forEach(x=>pl+=PA(x.pts));(S.orchards||[]).forEach(x=>pl+=PA(x.pts)*.5);
+  (S.hedges||[]).forEach(h=>pl+=lenLL(h.pts)*1.5);(R&&R.props||[]).filter(p=>!p.off).forEach(p=>{if(['bed','potager','z_foret','z_pluie','orchard'].includes(p.k)||/^z_/.test(p.k))pl+=PA(p.pts);else if(p.k==='hedge')pl+=lenLL(p.pts)*1.5});
+  const open=Math.max(0,At-bld-pl),tot=open+pl;return tot?{pl:pl/tot,open:open/tot}:null}
+function reshape62(R){const mode=shapeMode62();R.shape62=mode;if(!R||!R.props)return;if(mode!=='droit')try{place62(R)}catch(e){console.warn('points d’or',e)}const orig=new Map(),drop=R.drop40||[],levels=mode==='libre'?['libre','orga']:[mode];
+  R.props.forEach(pr=>{if(pr.pts)orig.set(pr,{pts:pr.pts,why:pr.why})});const order=R.props.slice();let todo=order.slice();
+  levels.forEach((m,li)=>{const rand=rng62(PSEED*7919+13+li*101);let n=0;todo.forEach(pr=>{const o=orig.get(pr);if(!o)return;const P=shape62({...pr,pts:o.pts},m,rand,R);if(P){pr.pts=P;pr.why=o.why;pr.shape62=m;n++}});if(!n)return;
+    const before=R.props.slice();try{check40(R)}catch(e){console.warn(e)}const keep=new Set(R.props);
+    const failed=before.filter(pr=>pr.shape62===m&&(!keep.has(pr)||areaLL(pr.pts)<areaLL(orig.get(pr).pts)*0.7));
+    failed.forEach(pr=>{const o=orig.get(pr);pr.pts=o.pts;pr.why=o.why;pr.shape62=null;if(!keep.has(pr))R.props.push(pr)});todo=failed});
+  R.props.sort((a,b)=>order.indexOf(a)-order.indexOf(b));R.drop40=drop}
+{const _pl62=proposeLayout;proposeLayout=function(){const R=_pl62();try{if(R&&R.props&&R.props.length)reshape62(R)}catch(e){console.warn('formes',e)}return R}}
+{const _rp62=renderProps;renderProps=function(){_rp62();const box=$('#propBox');if(!box||box.hidden||!PROP19)return;if(box.querySelector('.psh62'))return;
+  const m=S.propShape||'auto',eff=shapeMode62(),amb=S.env&&S.env.amb&&S.env.amb!=='auto';
+  const html=`<div class="psh62" role="group" aria-label="Forme des aménagements"><span class="small"><b>Formes :</b></span> ${Object.entries(PSH62).map(([k,l])=>`<button type="button" class="chip" data-psh="${k}" aria-pressed="${m===k}">${esc(l)}</button>`).join('')}<p class="small">${m==='auto'?esc(amb?'Selon l’ambiance choisie dans « Mes envies » : ':'Aucune ambiance choisie : ')+esc(PSH62[eff].toLowerCase())+'. ':''}${esc(PSHD62[eff])}</p>${(()=>{const bl=balance62(PROP19);if(!bl)return'';const o=Math.round(bl.open*100),pl=100-o,ok=o>=52&&o<=72;return`<p class="small bal62 ${ok?'ok':'in'}">⚖️ Plein / vide : ${pl} % planté, ${o} % ouvert. L’espace ouvert compte la pelouse, la terrasse, l’eau et les allées. Repère du nombre d’or : 38 % planté, 62 % ouvert.${ok?' Équilibre harmonieux.':o<52?' Le jardin est très rempli : gardez un espace ouvert plus généreux pour que les plantations respirent.':' Beaucoup d’espace ouvert : un massif ou une haie en plus structurerait le jardin.'}</p>`})()}</div>`;
+  const h=box.querySelector('h4');if(h)h.insertAdjacentHTML('afterend',html);else box.insertAdjacentHTML('afterbegin',html)}}
+$('#propBox')&&$('#propBox').addEventListener('click',e=>{const b=e.target.closest('[data-psh]');if(!b)return;S.propShape=b.dataset.psh;try{saveNow()}catch(err){}runProps()});
+{const _ser62=serialize;serialize=function(){const d=_ser62();d.set.propShape=S.propShape||'auto';return d}}
+{const _rs62=restoreSettings;restoreSettings=function(t){_rs62(t);S.propShape=(t&&t.propShape)||'auto'}}
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
