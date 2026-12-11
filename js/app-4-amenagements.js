@@ -3619,12 +3619,12 @@ function cut43(a){const o={...ADEF(a.kind),...(a.opts||{})},sol=soilOf43(a),car=
   else if(base==='her'){kind='slab';add('Béton désactivé C25/30',car?15:12,'granulats apparents, treillis 150 × 150 × 6 mm à mi-épaisseur','beton');add('Film ou géotextile',0.3,'','geo');add('Empierrement 0/32 compacté',fd,'compacté par couches de 15 cm au plus','c032');if(sf)add('Sous-fondation 0/56',sf,'concassé grossier, pour répartir les charges sur un sol mou','c056');add('Géotextile de séparation 150 g/m²',0.5,'empêche le mélange avec le sol','geo');add('Fond de forme compacté',0,'','fond');
     N.push('Joints de dilatation tous les 4 m (cases de 16 m² au plus) et le long de la façade.','Pente de 1,5 à 2 % ; béton coulé par temps doux, protégé du gel et du soleil.')}
   else if(o.mat==='pasjap'){kind='stack';add('Pas en pierre ou béton',4,'40 à 60 cm de diamètre, posés au pas (60 à 65 cm d’axe à axe)','dalle');add('Sable ou gravillon 2/6',4,'pour caler le pas à 1 cm sous le gazon','sable');add('Terre compactée',0,'','fond');N.push('Le pas affleure le gazon : la tondeuse passe dessus.')}
-  else if(o.mat==='dolomie'){kind='stack';add('Dolomie ou gravier 0/7 damé',car?8:6,'arrosé puis compacté à la plaque vibrante','dolo');add('Empierrement 0/32 compacté',fd,'','c032');if(sf)add('Sous-fondation 0/56',sf,'','c056');add('Géotextile 150 g/m²',0.5,'','geo');add('Fond de forme compacté',0,'','fond');N.push('Bordures (acier, bois classe 4 ou béton) indispensables pour tenir la dolomie.')}
+  else if(o.mat==='dolomie'||o.mat==='concasse'){kind='stack';add(o.mat==='concasse'?'Gravier concassé 6/14 (10/14 pour une voiture)':'Dolomie ou gravier 0/7 damé',car?8:6,'arrosé puis compacté à la plaque vibrante','dolo');add('Empierrement 0/32 compacté',fd,'','c032');if(sf)add('Sous-fondation 0/56',sf,'','c056');add('Géotextile 150 g/m²',0.5,'','geo');add('Fond de forme compacté',0,'','fond');N.push('Bordures (acier, bois classe 4 ou béton) indispensables pour tenir la dolomie.')}
   else if(o.mat==='gravier'){kind='stack';add('Gravier 6/14 dans les alvéoles',3,'1 cm au-dessus des alvéoles','grav');add('Dalles alvéolaires (stabilisateur)',3,car?'modèle carrossable (charge 400 t/m²)':'modèle piéton','block');add('Lit de pose 2/6',3,'','c26');add('Empierrement 0/32 compacté',fd,'','c032');if(sf)add('Sous-fondation 0/56',sf,'','c056');add('Géotextile 150 g/m²',0.5,'','geo');add('Fond de forme compacté',0,'','fond');N.push('Perméable : l’eau de pluie s’infiltre sur place.')}
-  else{kind='paved';const th={paves:car?8:6,pnat:car?10:8,dalle:car?8:4,pierre:car?8:3}[o.mat]||5;const nm={paves:'Pavés béton ou klinkers',pnat:'Pavés en pierre naturelle',dalle:'Dalles en béton',pierre:'Dalles en pierre bleue'}[o.mat]||M.l;
-    add(nm,th,`épaisseur ${th} cm${car?' (carrossable)':''} ; joints ${o.mat==='paves'||o.mat==='pnat'?'au sable fin ou mortier perméable':'de 3 à 5 mm'}`,o.mat==='pierre'?'pierre':o.mat==='dalle'?'dalle':'paves');
+  else{kind='paved';const th={paves:car?8:6,pnat:car?10:8,dalle:car?8:4,pierre:car?8:3,klinker:car?8:5,drain:8,gazon:car?12:8}[o.mat]||5;const nm={paves:'Pavés béton ou klinkers',pnat:'Pavés en pierre naturelle',dalle:'Dalles en béton',pierre:'Dalles en pierre bleue',klinker:'Klinkers en terre cuite',drain:'Pavés béton drainants',gazon:'Dalles gazon (alvéoles engazonnées)'}[o.mat]||M.l;
+    add(nm,th,`épaisseur ${th} cm${car?' (carrossable)':''} ; joints ${o.mat==='drain'?'élargis, remplis de gravillon 2/4 sans fines (drainant)':o.mat==='gazon'?'alvéoles remplies de terre végétale et semées':o.mat==='paves'||o.mat==='pnat'||o.mat==='klinker'?'au sable fin ou mortier perméable':'de 3 à 5 mm'}`,o.mat==='pierre'?'pierre':o.mat==='dalle'?'dalle':'paves');
     add(o.mat==='pierre'?'Lit de pose : mortier drainant':'Lit de pose : concassé 2/6',o.mat==='pierre'?4:3,o.mat==='pierre'?'mortier drainant (ou 2/6 non lié pour les dalles épaisses), barbotine d’accrochage':'réglé à la règle, non compacté avant la pose','c26');
-    add('Fondation : empierrement 0/32',fd,`concassé calcaire ou recyclé certifié, compacté par couches de 15 cm${car?' (portance ≥ 35 MPa)':''}`,'c032');if(sf)add('Sous-fondation : concassé 0/56',sf,arg?'sol argileux : couche de répartition indispensable':'','c056');
+    add(o.mat==='drain'||o.mat==='gazon'?'Fondation drainante : concassé 2/32 sans fines':'Fondation : empierrement 0/32',fd,`concassé calcaire ou recyclé certifié, compacté par couches de 15 cm${car?' (portance ≥ 35 MPa)':''}`,'c032');if(sf)add('Sous-fondation : concassé 0/56',sf,arg?'sol argileux : couche de répartition indispensable':'','c056');
     add('Géotextile de séparation 150 g/m²',0.5,'','geo');add('Fond de forme compacté',0,'terre végétale retirée, pente de 1 à 2 %','fond');
     N.push('Bordures béton posées sur une fondation de béton maigre (10 à 15 cm) avec contrebutage, avant le revêtement.',car?'Pour une voiture, ne jamais poser sur sable seul : les pavés s’enfoncent sous les roues.':'Pour une terrasse contre la façade : 15 cm sous le seuil et pente vers le jardin.')}
   if(lim)N.push('Sol limoneux : il perd sa portance quand il est mouillé et gèle ; ne compactez pas sous la pluie et gardez la fondation drainante.');if(arg)N.push('Sol argileux : fondation épaissie et géotextile ; évacuez l’eau (pente, caniveau ou drain), sinon elle stagne sous la terrasse.');
@@ -5288,6 +5288,241 @@ function reshape62(R){const mode=shapeMode62();R.shape62=mode;if(!R||!R.props)re
 $('#propBox')&&$('#propBox').addEventListener('click',e=>{const b=e.target.closest('[data-psh]');if(!b)return;S.propShape=b.dataset.psh;try{saveNow()}catch(err){}runProps()});
 {const _ser62=serialize;serialize=function(){const d=_ser62();d.set.propShape=S.propShape||'auto';return d}}
 {const _rs62=restoreSettings;restoreSettings=function(t){_rs62(t);S.propShape=(t&&t.propShape)||'auto'}}
+
+/* v63 : le sol n’est jamais laissé sans affectation — le reste du terrain devient de la pelouse (sauf l’existant dessiné) */
+if(S.lawnAuto63==null)S.lawnAuto63=true;
+const gone63=(k,it)=>{try{return fateOf(k,it)==='del'}catch(e){return false}};
+const pt63=x=>x&&(x.pts&&x.pts[0]&&x.pts.length===1?x.pts[0]:x.lat!=null?[x.lat,x.lng]:null);
+function manualLawn63(l){return !l.auto||l._sig!==JSON.stringify(l.pts)}
+function occ63(){const polys=[],lines=[],pts=[],P=(a,why)=>{if(a&&a.length>2)polys.push(a)};
+  (S.shapes||[]).forEach(s=>{if(gone63('shapes',s))return;if(s.kind==='obsPoly')P(s.pts);else if(s.kind==='obsLine')lines.push({pts:s.pts,b:(s.w||0.4)/2+0.05})});
+  if(S.bed&&S.bed.ll)P(S.bed.ll);['ponds','potagers','orchards','zones','taluses','amen'].forEach(k=>(S[k]||[]).forEach(x=>P(x.pts)));
+  (S.paths||[]).forEach(x=>{if(gone63('paths',x))return;if(x.pts&&x.pts.length>2)P(x.pts);else if(x.pts&&x.pts.length>1)lines.push({pts:x.pts,b:0.5})});
+  (S.lawns||[]).filter(manualLawn63).forEach(l=>P(l.pts));
+  (S.hedges||[]).forEach(h=>lines.push({pts:h.pts,b:(h.w||1)/2+0.05}));(S.walls41||[]).forEach(w=>lines.push({pts:w.pts,b:0.3}));(S.fences||[]).forEach(f=>lines.push({pts:f.pts,b:0.08}));
+  (S.obs||[]).forEach(o=>{if(gone63('obs',o))return;pts.push({p:[o.lat,o.lng],r:o.type==='bat'?(o.w||8)/2:0.6})});
+  [...(S.trees||[]),...(S.fruits||[])].forEach(t=>{const p=pt63(t);if(p)pts.push({p,r:0.5})});
+  return{polys,lines,pts}}
+function started63(){if(S.phase==='create')return true;return!!(S.bed||['ponds','potagers','orchards','zones','taluses','amen','trees','fruits'].some(k=>(S[k]||[]).length)||(S.lawns||[]).some(manualLawn63))}
+/* trame du terrain libre → morceaux sans trou → contours simplifiés */
+function lawnPieces63(D,O){const o=D[0],mp=mPer(o[0]),X=p=>[(p[1]-o[1])*mp,(p[0]-o[0])*111320],LL=([x,y])=>[o[0]+y/111320,o[1]+x/mp],Dx=D.map(X);
+  const xs=Dx.map(p=>p[0]),ys=Dx.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),W=Math.max(...xs)-x0,H=Math.max(...ys)-y0;
+  const r=Math.max(.4,Math.sqrt(areaLL(D)/50000),Math.max(W,H)/420),nx=Math.ceil(W/r),ny=Math.ceil(H/r);
+  const bb=Q=>{const a=Q.map(p=>p[0]),b=Q.map(p=>p[1]);return[Math.min(...a),Math.max(...a),Math.min(...b),Math.max(...b)]};
+  const PX=O.polys.map(P=>{const q=P.map(X);return{q,b:bb(q)}}),LX=O.lines.map(l=>{const q=l.pts.map(X),b=bb(q);return{q,b:[b[0]-l.b,b[1]+l.b,b[2]-l.b,b[3]+l.b],w:l.b}}),TX=O.pts.map(t=>({c:X(t.p),r:t.r}));
+  const free=new Uint8Array(nx*ny);
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=x0+(i+.5)*r,y=y0+(j+.5)*r;if(!pip(x,y,Dx))continue;
+    if(PX.some(P=>x>=P.b[0]&&x<=P.b[1]&&y>=P.b[2]&&y<=P.b[3]&&pip(x,y,P.q)))continue;
+    if(LX.some(L=>x>=L.b[0]&&x<=L.b[1]&&y>=L.b[2]&&y<=L.b[3]&&L.q.some((a,k)=>k<L.q.length-1&&segDist(x,y,a[0],a[1],L.q[k+1][0],L.q[k+1][1])<L.w)))continue;
+    if(TX.some(t=>Math.hypot(x-t.c[0],y-t.c[1])<t.r))continue;free[i*ny+j]=1}
+  const comps=(cells)=>{const set=new Set(cells),seen=new Set(),out=[];cells.forEach(c=>{if(seen.has(c))return;const st=[c],cc=[];seen.add(c);while(st.length){const k=st.pop();cc.push(k);const i=Math.floor(k/ny),j=k%ny;
+      [[i+1,j],[i-1,j],[i,j+1],[i,j-1]].forEach(([a,b])=>{if(a<0||b<0||a>=nx||b>=ny)return;const q=a*ny+b;if(set.has(q)&&!seen.has(q)){seen.add(q);st.push(q)}})}out.push(cc)});return out};
+  const minCells=Math.ceil(0.5/(r*r));let work=comps([...free.keys()].filter(k=>free[k])).filter(c=>c.length>=minCells),pieces=[];
+  pieces=work;
+  const trace=cc=>{const set=new Set(cc),E=new Map(),add=(a,b)=>{const k=a[0]+','+a[1];(E.get(k)||E.set(k,[]).get(k)).push(b)},has=(i,j)=>i>=0&&j>=0&&i<nx&&j<ny&&set.has(i*ny+j);
+    cc.forEach(k=>{const i=Math.floor(k/ny),j=k%ny;if(!has(i,j-1))add([i,j],[i+1,j]);if(!has(i+1,j))add([i+1,j],[i+1,j+1]);if(!has(i,j+1))add([i+1,j+1],[i,j+1]);if(!has(i-1,j))add([i,j+1],[i,j])});
+    const loops=[];const used=new Set();for(const [sk,lst] of E){for(const e0 of lst){const id0=sk+'>'+e0;if(used.has(id0))continue;const loop=[];let cur=sk.split(',').map(Number),nxt=e0,prevD=null,n=0;used.add(id0);
+      while(n++<200000){loop.push(cur);const d=[nxt[0]-cur[0],nxt[1]-cur[1]];cur=nxt;if(cur[0]+','+cur[1]===sk)break;const cand=(E.get(cur[0]+','+cur[1])||[]).filter(t=>!used.has(cur[0]+','+cur[1]+'>'+t));if(!cand.length)break;
+        const pick=cand.slice().sort((a,b)=>{const ta=[a[0]-cur[0],a[1]-cur[1]],tb=[b[0]-cur[0],b[1]-cur[1]],s=t=>{const c=d[0]*t[1]-d[1]*t[0],dt=d[0]*t[0]+d[1]*t[1];return c>0?0:dt>0?1:2};return s(ta)-s(tb)})[0];used.add(cur[0]+','+cur[1]+'>'+pick);nxt=pick}
+      if(loop.length>3)loops.push(loop)}}
+    const dp=(Q,tol)=>{if(Q.length<3)return Q;let m=0,id=0;const a=Q[0],b=Q[Q.length-1];for(let k=1;k<Q.length-1;k++){const d=segDist(Q[k][0],Q[k][1],a[0],a[1],b[0],b[1]);if(d>m){m=d;id=k}}return m>tol?dp(Q.slice(0,id+1),tol).slice(0,-1).concat(dp(Q.slice(id),tol)):[a,b]};
+    const simp=L0=>{let P=L0.map(([i,j])=>[x0+i*r,y0+j*r]);P=P.filter((p,k)=>{const a=P[(k-1+P.length)%P.length],b=P[(k+1)%P.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-9});
+      if(P.length>8){let far=0,fi=0;P.forEach((p,k)=>{const d=Math.hypot(p[0]-P[0][0],p[1]-P[0][1]);if(d>far){far=d;fi=k}});const A=dp(P.slice(0,fi+1),r*.55),B=dp(P.slice(fi).concat([P[0]]),r*.55);P=A.slice(0,-1).concat(B.slice(0,-1))}return P};
+    const sa=Q=>{let a=0;for(let k=0;k<Q.length;k++){const p=Q[k],q=Q[(k+1)%Q.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2};
+    const L2=loops.map(simp).filter(Q=>Q.length>2).sort((a,b)=>Math.abs(sa(b))-Math.abs(sa(a)));if(!L2.length)return null;
+    /* les éléments enclavés (mare, massif…) restent des « trous » : reliés au contour par une coupure de largeur nulle, la pelouse reste d’un seul tenant */
+    let P=L2[0];L2.slice(1).forEach(H=>{let bi=0,bj=0,bd=1e18,bq=null;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],dx=c[0]-a[0],dy=c[1]-a[1],l2=dx*dx+dy*dy;
+      H.forEach((h,j)=>{let t=l2?((h[0]-a[0])*dx+(h[1]-a[1])*dy)/l2:0;t=Math.max(0,Math.min(1,t));const q=[a[0]+t*dx,a[1]+t*dy],d=(q[0]-h[0])**2+(q[1]-h[1])**2;if(d<bd){bd=d;bi=i;bj=j;bq=q}})}
+    P=P.slice(0,bi+1).concat([bq],H.slice(bj),H.slice(0,bj+1),[bq],P.slice(bi+1))});
+    return P.length>2?P.map(LL):null};
+  return pieces.sort((a,b)=>b.length-a.length).slice(0,24).map(trace).filter(Boolean)}
+let law63T=0,law63Sig='',law63Busy=false;
+function autoLawn63(force){if(law63Busy)return;const D=propDomain();
+  const autos=(S.lawns||[]).filter(l=>!manualLawn63(l));(S.lawns||[]).forEach(l=>{if(l.auto&&manualLawn63(l)){delete l.auto;delete l._sig}});
+  if(!S.lawnAuto63||!D||!started63()){if(autos.length){S.lawns=S.lawns.filter(manualLawn63);law63Sig='';law63Busy=true;try{itemsChanged(false)}finally{law63Busy=false}}return}
+  const O=occ63(),sig=JSON.stringify([D,O.polys,O.lines.map(l=>[l.pts,l.b]),O.pts.map(t=>[t.p,t.r])]);if(!force&&sig===law63Sig&&autos.length)return;
+  let pcs=[];try{pcs=lawnPieces63(D,O)}catch(e){console.warn('pelouse auto',e);return}law63Sig=sig;
+  const fresh=pcs.map(pts=>({id:++itemId,pts,auto:1,_sig:JSON.stringify(pts)}));S.lawns=S.lawns.filter(manualLawn63).concat(fresh);
+  law63Busy=true;try{itemsChanged(false)}finally{law63Busy=false}}
+const law63Soon=()=>{clearTimeout(law63T);law63T=setTimeout(()=>{try{autoLawn63()}catch(e){console.warn(e)}},350)};
+{const _ic63=itemsChanged;itemsChanged=function(a){_ic63(a);if(!law63Busy)law63Soon()}}
+{const _sv63=saveNow;saveNow=function(){const r=_sv63.apply(this,arguments);if(!law63Busy)law63Soon();return r}}
+{const _fb63=finishBed;finishBed=function(){const r=_fb63.apply(this,arguments);law63Soon();return r}}
+{const _pl63=proposeLayout;proposeLayout=function(){const keep=S.lawns;S.lawns=(keep||[]).filter(manualLawn63);try{return _pl63()}finally{S.lawns=keep}}}
+{const _di63=delItem;delItem=function(kind,id){const l=kind==='lawns'&&(S.lawns||[]).find(x=>x.id==id);const wasAuto=l&&!manualLawn63(l);_di63(kind,id);
+  if(wasAuto){S.lawnAuto63=false;S.lawns=S.lawns.filter(manualLawn63);try{itemsChanged(false)}catch(e){}toast('Remplissage automatique en pelouse désactivé. Vous pouvez le réactiver sous « Éléments sur la carte ».')}}}
+{const _ril63=renderItemsList;renderItemsList=function(){_ril63();const el=$('#itemsList');if(!el)return;
+  const autos=(S.lawns||[]).map((l,i)=>[l,i]).filter(([l])=>!manualLawn63(l));
+  el.querySelectorAll('li span:not(.sw)').forEach(sp=>{autos.forEach(([l,i])=>{if(new RegExp('^Pelouse '+(i+1)+'(\\D|$)').test(sp.textContent)&&!sp.querySelector('.law63t'))sp.insertAdjacentHTML('beforeend',' <span class="law63t">· reste du terrain (automatique)</span>')})});
+  if(!el.querySelector('.law63'))el.insertAdjacentHTML('beforeend',`<p class="small law63"><label class="chk"><input type="checkbox" id="law63"${S.lawnAuto63?' checked':''}> Remplir automatiquement le reste du terrain en pelouse</label> <span>(sauf l’existant dessiné ; une pelouse dessinée à la main ou modifiée n’est jamais touchée)</span></p>`);
+  else{const c=el.querySelector('#law63');if(c)c.checked=!!S.lawnAuto63}}}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='law63'){S.lawnAuto63=e.target.checked;law63Sig='';autoLawn63(true);try{saveNow()}catch(err){}}});
+{const _ser63=serialize;serialize=function(){const d=_ser63();d.set.lawnAuto63=S.lawnAuto63!==false;return d}}
+{const _rs63=restoreSettings;restoreSettings=function(t){_rs63(t);S.lawnAuto63=!(t&&t.lawnAuto63===false);law63Sig='';law63Soon()}}
+window.__law63={autoLawn63,occ63,lawnPieces63};
+/* la pelouse de fond ne masque jamais un autre élément au clic */
+{const _h63=hits36;hits36=function(lat,lng){const H=_h63(lat,lng);const isAuto=h=>{if(h.k!=='lawns')return false;const l=(S.lawns||[]).find(x=>String(x.id)===String(h.i));return l&&!manualLawn63(l)};
+  return H.some(h=>!isAuto(h))?H.filter(h=>!isAuto(h)):H}}
+
+/* v64 : bordures des massifs — côtés choisis selon ce qui touche le massif, matériau selon le style et la forme */
+const EDGE64={
+ anglaise:{l:'Bordure « à l’anglaise » (découpe nette, sans matériau)',pro:[3,6],sup:[0,0],flex:1,c:'#6b5640',h:'tranchée de 7 à 8 cm',life:'à recouper 2 à 3 fois par an',care:'Recouper le bord à la bêche ou au coupe-bordure ; garder une marche d’environ 7,5 cm entre pelouse et massif',hr:.08},
+ ecolat:{l:'Bordure souple en plastique recyclé (type Ecolat, 14 cm)',pro:[12,22],sup:[5,10],flex:1,c:'#555b57',h:'14 cm, dont 1 à 2 cm hors sol',life:'très longue (imputrescible)',care:'Aucun ; vérifier les piquets (tous les 50 cm environ)',hr:.12},
+ corten:{l:'Acier corten (1,5 à 3 mm, 15 à 20 cm)',pro:[20,45],sup:[12,30],flex:1,c:'#9a4a1f',h:'15 à 20 cm, 1 à 2 cm hors sol',life:'50 ans et plus',care:'Aucun : la patine rouille protège l’acier (elle tache les pierres claires au début)',hr:.12},
+ acier:{l:'Acier galvanisé ou thermolaqué noir',pro:[20,40],sup:[10,25],flex:1,c:'#2f3437',h:'10 à 20 cm, 1 à 2 cm hors sol',life:'30 ans et plus',care:'Aucun',hr:.12},
+ alu:{l:'Aluminium thermolaqué',pro:[25,50],sup:[15,35],flex:1,c:'#8c9399',h:'10 à 15 cm',life:'30 ans et plus',care:'Aucun ; ne rouille pas (bord de mer, sols humides)',hr:.12},
+ bois:{l:'Bois (robinier, chêne ou azobé) sur piquets',pro:[15,35],sup:[6,18],flex:0,c:'#8a6a43',h:'15 à 20 cm',life:'10 à 20 ans (robinier, azobé : 20 ans et plus)',care:'Remplacer les planches abîmées ; éviter le pin non traité',hr:.2},
+ paves:{l:'Bordure de tonte en pavés ou klinkers (1 rang au ras du gazon)',pro:[30,60],sup:[10,25],flex:1,c:'#9c5a3c',h:'au niveau du gazon, sur béton maigre',life:'30 ans et plus',care:'La tondeuse roule dessus : plus de finition au coupe-bordure',hr:.35},
+ pierre:{l:'Pierre naturelle (pierre bleue, grès, granit)',pro:[50,85],sup:[25,55],flex:0,c:'#5e6b73',h:'posée sur béton maigre',life:'50 ans et plus',care:'Aucun',hr:.4},
+ beton:{l:'Bordure en béton préfabriquée',pro:[15,30],sup:[5,12],flex:0,c:'#a9a59b',h:'posée sur béton maigre',life:'30 ans et plus',care:'Aucun',hr:.35}};
+const ESTY64={ang:'paves',ros:'paves',viv:'bois',medi:'bois',eco:'anglaise',nat:'anglaise',nw:'corten',gra:'acier',med:'corten',jap:'pierre',fr:'acier',tal:'bois'};
+const EWHY64={pelouse:['Pelouse','oui','le gazon envahit le massif et la tondeuse doit pouvoir longer le bord : une bordure au ras du sol (bordure de tonte) évite le coupe-bordure'],
+ gravier:['Gravier ou dolomie','oui','la bordure retient le gravier et la terre, et évite qu’ils se mélangent'],
+ dur:['Dallage, pavés ou bois','non','le revêtement a déjà son bord ; gardez la terre et le paillis 3 à 5 cm sous le niveau du dallage'],
+ bati:['Façade ou bâtiment','non','le mur contient déjà le massif'],mur:['Mur, palissade ou clôture','non','la construction contient déjà le massif'],haie:['Haie','non','une transition plantée, sans bordure, est plus naturelle'],
+ fond:['Fond du massif (mur ou haie)','non','côté fermé'],eau:['Mare ou bassin','non','la berge a son propre bord'],plante:['Autre plantation','non','les plantations se rejoignent sans bordure'],
+ limite:['Limite de propriété','option','utile seulement si le voisin a une pelouse ou du gravier de ce côté'],sol:['Terre ou sol non aménagé','option','à décider selon ce que deviendra ce sol']};
+if(!S.edge64)S.edge64={mat:'auto',ov:{}};
+const mkey64=m=>m[0].toFixed(6)+','+m[1].toFixed(6);
+function edgeSide64(P,i,bi){const a=P[i],b=P[(i+1)%P.length],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],mp=mPer(m[0]),dx=(b[1]-a[1])*mp,dy=(b[0]-a[0])*111320,l=Math.hypot(dx,dy)||1;
+  let nx=-dy/l,ny=dx/l;const off=(d,s)=>[m[0]+s*ny*d/111320,m[1]+s*nx*d/mp];let sg=1;if(inPolyLL(off(.3,1),P))sg=-1;const q=off(.35,sg),q2=off(.8,sg);
+  if(bi&&(bi.has(i)))return'fond';const D=propDomain();if(D&&!inPolyLL(q,D))return'limite';
+  const gone=(k,it)=>{try{return fateOf(k,it)==='del'}catch(e){return false}};
+  for(const s of S.shapes||[]){if(gone('shapes',s))continue;if(s.kind==='obsPoly'&&(inPolyLL(q,s.pts)||distPtPoly(q,s.pts)<.25))return s.nat==='arbu'?'plante':'bati';
+    if(s.kind==='obsLine'&&s.pts.some((p,k)=>k<s.pts.length-1&&distPtPoly(q,[p,s.pts[k+1],p])<(s.w||.4)/2+.4))return(s.nat==='haie'||s.nat==='caduc')?'haie':'mur'}
+  if((S.hedges||[]).some(h=>h.pts.some((p,k)=>k<h.pts.length-1&&distPtPoly(q,[p,h.pts[k+1],p])<(h.w||1)/2+.5)))return'haie';
+  if((S.fences||[]).some(f=>f.pts.some((p,k)=>k<f.pts.length-1&&distPtPoly(q,[p,f.pts[k+1],p])<.4)))return'mur';
+  for(const a of S.amen||[]){if(a.pts&&a.pts.length>2&&(inPolyLL(q,a.pts)||inPolyLL(q2,a.pts))){const mt=(a.opts||{}).mat;if(a.kind==='piscine')return'dur';return(mt==='gravier'||mt==='dolomie')?'gravier':mt==='pasjap'?'pelouse':'dur'}}
+  for(const p of S.paths||[]){if(p.pts&&p.pts.length>2&&inPolyLL(q,p.pts))return p.nat==='pasjap'?'pelouse':'dur'}
+  if((S.ponds||[]).some(p=>inPolyLL(q,p.pts)))return'eau';
+  if([...(S.potagers||[]),...(S.orchards||[]),...(S.zones||[]),...(S.taluses||[])].some(p=>p.pts&&p.pts.length>2&&inPolyLL(q,p.pts)))return'plante';
+  if((S.lawns||[]).some(l=>inPolyLL(q,l.pts)||inPolyLL(q2,l.pts)))return'pelouse';
+  return'sol'}
+function edgeRuns64(){if(!S.bed||!S.bed.ll||S.bed.ll.length<3)return[];const P=S.bed.ll,n=P.length,E=S.bed.edges||[],bi=new Set();
+  E.forEach((v,i)=>{if(v===1||v===2)bi.add(i)});try{if(!bi.size){const g=bedGeo(),b=backIdx(g);if(b>=0)(typeof backSet==='function'?backSet(b,n):[b]).forEach(k=>bi.add(k))}}catch(e){}
+  const seg=P.map((_,i)=>({i,k:edgeSide64(P,i,bi),len:llDist(P[i],P[(i+1)%n])}));
+  /* côtés regroupés : segments consécutifs de même nature */
+  let st=seg.findIndex((s,i)=>s.k!==seg[(i-1+n)%n].k);if(st<0)st=0;const runs=[];
+  for(let j=0;j<n;j++){const s=seg[(st+j)%n];const r=runs[runs.length-1];if(r&&r.k===s.k)r.segs.push(s);else runs.push({k:s.k,segs:[s]})}
+  runs.forEach((r,j)=>{r.len=r.segs.reduce((a,s)=>a+s.len,0);r.pts=[P[r.segs[0].i],...r.segs.map(s=>P[(s.i+1)%n])];r.key=mkey64(r.pts[Math.floor(r.pts.length/2)]);const w=EWHY64[r.k]||EWHY64.sol;r.lab=w[0];r.def=w[1]==='oui';r.why=w[2];r.opt=w[1]==='option';
+    const o=S.edge64.ov[r.key];r.on=o==null?r.def:!!o;r.n=j+1});
+  return runs.filter(r=>r.len>=0.2)}
+function edgeMat64(){const m=S.edge64.mat;if(m&&m!=='auto'&&EDGE64[m])return m;let k=ESTY64[S.style]||'acier';
+  const curved=S.bed&&(S.bed.smooth||(S.bed.ll||[]).length>10);if(curved&&!EDGE64[k].flex)k=k==='pierre'?'corten':k==='bois'?'ecolat':'acier';return k}
+function edgePlan64(){const runs=edgeRuns64(),k=edgeMat64(),M=EDGE64[k],L=runs.filter(r=>r.on).reduce((a,r)=>a+r.len,0);
+  const pro=[M.pro[0]*L,M.pro[1]*L],sup=[M.sup[0]*L,M.sup[1]*L],hrs=L*M.hr;return{runs,k,M,L,pro,sup,hrs}}
+function edgeCard64(){if(!S.bed||!S.bed.ll)return'';const E=edgePlan64(),auto=!S.edge64.mat||S.edge64.mat==='auto';
+  const rows=E.runs.map(r=>`<tr><td><b>${r.n}</b></td><td>${nf(r.len,1)} m</td><td>${esc(r.lab)}</td><td><label class="chk"><input type="checkbox" data-e64="${esc(r.key)}"${r.on?' checked':''}> ${r.def?'conseillée':r.opt?'au choix':'inutile'}</label></td><td class="small">${esc(r.why)}</td></tr>`).join('');
+  return`<div class="card edge64"><h4>Bordures du massif</h4>
+   <p class="small">Le site regarde ce qui touche chaque côté du massif : une bordure est conseillée contre la pelouse (elle empêche le gazon d’envahir le massif et permet de tondre au ras) et contre le gravier (elle le retient) ; elle est inutile contre un mur, une haie, un dallage ou le fond du massif. Cochez ou décochez chaque côté.</p>
+   <label>Matériau <select id="e64mat"><option value="auto"${auto?' selected':''}>Choisi pour moi : ${esc(EDGE64[edgeMat64()].l.toLowerCase())}</option>${Object.entries(EDGE64).map(([k,m])=>`<option value="${k}"${!auto&&S.edge64.mat===k?' selected':''}>${esc(m.l)}${m.flex?'':' (lignes droites ou grandes courbes)'}</option>`).join('')}</select></label>
+   <table class="tbl"><thead><tr><th>Côté</th><th class="n">Longueur</th><th>Contre</th><th>Bordure</th><th>Pourquoi</th></tr></thead><tbody>${rows}</tbody></table>
+   <p><b>${nf(E.L,1)} m de bordure</b> · ${esc(E.M.l)} · ${rg(E.pro)} posée par un professionnel (fourniture seule : ${rg(E.sup)})</p>
+   <ul class="small"><li>Hauteur : ${esc(E.M.h)}. Durée de vie : ${esc(E.M.life)}. Entretien : ${esc(E.M.care)}.</li>
+    <li>Contre la pelouse, posez la bordure au ras du gazon (ou 1 à 2 cm au-dessus pour l’acier) : la tondeuse passe sans coupe-bordure. Contre le gravier, faites-la dépasser de 3 à 5 cm.</li>
+    <li>${E.M.flex?'Ce matériau suit les courbes du massif.':'Ce matériau se pose en lignes droites ou en très grandes courbes : pour un massif arrondi, préférez l’acier, le corten, l’aluminium, les pavés ou une bordure souple.'}${S.style&&ESTY64[S.style]?` Pour le style « ${esc((STY[S.style]||{}).l||'')} », le site conseille : ${esc(EDGE64[ESTY64[S.style]].l.toLowerCase())}.`:''}</li></ul></div>`}
+{const _rf64=renderFonc;renderFonc=function(){_rf64.apply(this,arguments);const box=$('#foncBox');if(!box||!S.bed)return;box.insertAdjacentHTML('beforeend',edgeCard64())}}
+$('#fonct')&&$('#fonct').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.e64!=null){S.edge64.ov[t.dataset.e64]=t.checked;drawEdges64();renderFonc();try{saveNow()}catch(err){}return}
+  if(t.id==='e64mat'){S.edge64.mat=t.value;drawEdges64();renderFonc();try{saveNow()}catch(err){}}});
+{const _bl64=budgetLines;budgetLines=function(){const L_=_bl64();try{if(S.bed&&S.bed.ll){const E=edgePlan64();if(E.L>0.1)L_.push({k:'bord64',t:'Bordures du massif',sup:[0,0],vat:21,qtxt:`${nf(E.L,1)} m · ${E.M.l}`,rent:[0,0],hDiy:E.hrs,hPro:E.hrs/1.8,fix:{diy:E.sup,pro:E.pro,lab:[E.pro[0]-E.sup[0],E.pro[1]-E.sup[1]]}})}}catch(e){console.warn('bordures',e)}return L_}}
+let edgeLay64=null;
+function drawEdges64(){try{if(!L.layerGroup||!L.polyline)return;if(!edgeLay64)edgeLay64=L.layerGroup().addTo(map);edgeLay64.clearLayers();if(!S.bed||!S.bed.ll)return;const E=edgePlan64();
+  E.runs.filter(r=>r.on).forEach(r=>{L.polyline(r.pts,{color:E.M.c,weight:4,opacity:.95,interactive:false}).addTo(edgeLay64)})}catch(e){}}
+{const _di64=drawItems;drawItems=function(){_di64();drawEdges64()}}
+{const _db64=drawBed;drawBed=function(){const r=_db64.apply(this,arguments);drawEdges64();return r}}
+{const _ser64=serialize;serialize=function(){const d=_ser64();d.set.edge64=clone(S.edge64||{mat:'auto',ov:{}});return d}}
+{const _rs64=restoreSettings;restoreSettings=function(t){_rs64(t);S.edge64=t&&t.edge64?clone(t.edge64):{mat:'auto',ov:{}}}}
+window.__edge64={edgeRuns64,edgePlan64,edgeMat64};
+
+/* v65 : allées, pas japonais, entrée carrossable ; matériaux et couleurs accordés à la maison */
+Object.assign(AMAT,{
+ klinker:{l:'Klinkers en terre cuite (pavés de brique)',sup:[25,60],pose:[45,95],base:'emp',h:0.9,perm:0.5,heat:0,life:'50 ans et plus',care:'Regarnir les joints de sable de temps en temps',for:'ta'},
+ drain:{l:'Pavés béton drainants (joints élargis ou béton poreux)',sup:[25,50],pose:[45,95],base:'emp',h:0.85,perm:1,heat:0,life:'30 ans et plus',care:'Brosser et aspirer les joints tous les 2 à 3 ans pour garder la perméabilité',for:'ta'},
+ gazon:{l:'Dalles gazon (béton-gazon ou alvéoles engazonnées)',sup:[15,40],pose:[35,70],base:'emp',h:0.6,perm:1,heat:0,life:'25 ans et plus',care:'Tondre ; regarnir terre et gazon dans les alvéoles',for:'a'},
+ concasse:{l:'Gravier concassé libre sur géotextile (calcaire, porphyre, basalte)',sup:[8,18],pose:[20,40],base:'emp',h:0.3,perm:1,heat:0,life:'10 à 15 ans (à recharger)',care:'Ratisser, recharger un peu de gravier tous les 2 à 3 ans',for:'a'}});
+/* types de gravier : couleur et aptitude au passage d’une voiture */
+const GRV65={calcaire:{l:'Calcaire concassé 6/14 (gris clair)',col:'#bdb8ad',car:1},porphyre:{l:'Porphyre concassé 6/14 (gris-rose)',col:'#9b8582',car:1},basalte:{l:'Basalte concassé 6/14 (anthracite)',col:'#4a4b4d',car:1},
+ dolomie:{l:'Dolomie 0/7 (blanc cassé, se compacte)',col:'#e6dfcc',car:1},marbre:{l:'Marbre concassé blanc 8/12',col:'#f1efea',car:1,warn:'très lumineux mais salissant ; à éviter sous les arbres'},
+ meuse:{l:'Gravier roulé de Meuse ou du Rhin 8/16 (beige)',col:'#cdb48c',car:0,warn:'les grains ronds roulent sous les pieds et les pneus : seulement dans des dalles alvéolaires'},
+ schiste:{l:'Schiste ou ardoise concassé (bleu-gris)',col:'#59646c',car:0,warn:'plaquettes fragiles : réservé aux allées piétonnes'}};
+/* façade → matériaux et couleurs assortis (un même groupe de couleurs, ou un contraste franc) */
+const FAC65={brique_rouge:{l:'Briques rouges ou rouge-brun',mats:[['klinker','klinkers rouge-brun nuancés, assortis aux briques'],['paves','pavés béton tons brun-rouge vieillis'],['concasse','gravier porphyre gris-rose (grv:porphyre)']],grv:'porphyre',edge:'Bordures en pierre bleue ou en klinkers sur chant'},
+ brique_beige:{l:'Briques jaunes, beiges ou sable',mats:[['klinker','klinkers jaune-sable'],['dolomie','dolomie blanc cassé'],['concasse','gravier calcaire clair (grv:calcaire)']],grv:'calcaire',edge:'Bordures en pierre de France ou en béton sable'},
+ brique_grise:{l:'Briques grises ou anthracite',mats:[['drain','pavés béton drainants gris anthracite'],['concasse','gravier basalte anthracite (grv:basalte)'],['dalle','dalles béton gris grand format']],grv:'basalte',edge:'Bordures en acier noir'},
+ crepi_blanc:{l:'Crépi blanc ou très clair',mats:[['pierre','pierre bleue belge'],['dolomie','dolomie blanc cassé'],['drain','pavés drainants gris clair']],grv:'dolomie',edge:'Bordures en pierre bleue ou en acier'},
+ crepi_couleur:{l:'Crépi coloré (ocre, gris, pastel)',mats:[['paves','pavés béton nuancés dans le ton du crépi'],['concasse','gravier calcaire (grv:calcaire)'],['gazon','dalles gazon pour garder du vert']],grv:'calcaire',edge:'Bordures en béton teinté ou en acier'},
+ pierre_bleue:{l:'Pierre bleue',mats:[['pierre','pierre bleue, en dalles ou en pavés'],['pnat','pavés en pierre naturelle gris'],['concasse','gravier calcaire gris (grv:calcaire)']],grv:'calcaire',edge:'Bordures en pierre bleue'},
+ gres:{l:'Grès ou pierre du pays (ocre, Condroz, Ardenne)',mats:[['pnat','pavés en grès ou pierre du pays'],['concasse','gravier porphyre ou grès concassé (grv:porphyre)'],['dolomie','dolomie']],grv:'porphyre',edge:'Bordures en grès ou en pierre du pays'},
+ bois:{l:'Bardage bois',mats:[['concasse','gravier calcaire ou basalte (grv:calcaire)'],['dalle','dalles béton gris clair'],['pasjap','pas japonais en pierre dans le gazon']],grv:'calcaire',edge:'Bordures en acier corten ou en bois'},
+ moderne:{l:'Contemporaine (enduit gris, béton, grandes baies)',mats:[['drain','pavés drainants anthracite grand format'],['ceram','dalles grès cérame gris'],['concasse','gravier basalte (grv:basalte)']],grv:'basalte',edge:'Bordures en acier noir ou corten'}};
+if(!S.house65)S.house65={fac:''};
+/* pas japonais */
+const PJS65={rond:'Ronds',carre:'Carrés',rect:'Rectangulaires (en travers du chemin)',naturel:'Pierres naturelles irrégulières'};
+const PJL65={ligne:'Alignés',decale:'Décalés (en quinconce, 10 à 15 cm de part et d’autre)'};
+const PJM65={pierre:'Pierre bleue',granit:'Granit',gres:'Grès',beton:'Béton',ardoise:'Ardoise',bois:'Rondins de bois (glissant par temps humide)'};
+const pjDef65=o=>({shape:'rond',lay:'decale',size:0.5,gap:0.65,mat:'pierre',...(o.pj||{})});
+function axis65(pts){const c=cen(pts),mp=mPer(c[0]),X=p=>[(p[1]-c[1])*mp,(p[0]-c[0])*111320],LL=([x,y])=>[c[0]+y/111320,c[1]+x/mp],Q=pts.map(X);let th=0,bl=0;Q.forEach((p,i)=>{const q=Q[(i+1)%Q.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>bl){bl=l;th=Math.atan2(q[1]-p[1],q[0]-p[0])}});
+  const ct=Math.cos(th),st=Math.sin(th),U=Q.map(([x,y])=>[x*ct+y*st,-x*st+y*ct]),u0=Math.min(...U.map(p=>p[0])),u1=Math.max(...U.map(p=>p[0])),v0=Math.min(...U.map(p=>p[1])),v1=Math.max(...U.map(p=>p[1]));
+  return{L:u1-u0,W:v1-v0,u0,v0,v1,th,pt:(u,v)=>LL([u*ct-v*st,u*st+v*ct])}}
+function pjStones65(a){const o={...ADEF('allee'),...(a.opts||{})},p=pjDef65(o),A=axis65(a.pts),n=Math.max(2,Math.floor((A.L-p.size)/p.gap)+1),vm=(A.v0+A.v1)/2,out=[];
+  const sh=p.shape==='rect'?[p.size*0.5,Math.min(A.W*0.9,p.size*1.6)]:[p.size,p.size];
+  for(let k=0;k<n;k++){const u=A.u0+p.size/2+k*((A.L-p.size)/Math.max(1,n-1)),v=vm+(p.lay==='decale'?(k%2?1:-1)*Math.min(0.13,A.W/4):0),poly=[];
+    if(p.shape==='rond'||p.shape==='naturel'){const m=p.shape==='naturel'?10:16;for(let j=0;j<m;j++){const t=j/m*2*Math.PI,r=(p.shape==='naturel'?(0.82+0.18*Math.sin(3*t+k)+0.08*Math.cos(5*t+k*2)):1)*p.size/2;poly.push(A.pt(u+r*Math.cos(t),v+r*Math.sin(t)))}}
+    else{const hu=sh[0]/2,hv=sh[1]/2;[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]].forEach(([du,dv])=>poly.push(A.pt(u+du,v+dv)))}
+    out.push(poly)}return{n,stones:out,p,A}}
+let pjLay65=null;
+function drawPj65(){try{if(!L.layerGroup||!L.polygon)return;if(!pjLay65)pjLay65=L.layerGroup().addTo(map);pjLay65.clearLayers();
+  (S.amen||[]).filter(a=>a.kind==='allee'&&(a.opts||{}).mat==='pasjap').forEach(a=>{const P=pjStones65(a),col={pierre:'#6d7880',granit:'#9a9a96',gres:'#b49a74',beton:'#b8b6b0',ardoise:'#4c555c',bois:'#8a6a43'}[P.p.mat]||'#8a8a86';
+    P.stones.forEach(s=>L.polygon(s,{color:'#3d3d3a',weight:1,fillColor:col,fillOpacity:.95,interactive:false}).addTo(pjLay65))})}catch(e){}}
+{const _di65=drawItems;drawItems=function(){_di65();drawPj65()}}
+/* nombre et prix des pas selon les options choisies */
+{const _ai65=amenInfo;amenInfo=function(a,noSun){const I=_ai65(a,noSun);try{const o={...ADEF(a.kind),...(a.opts||{})};
+  if(a.kind==='allee'&&o.mat==='pasjap'){const P=pjStones65(a),k=P.p.size>=0.6?1.6:P.p.size<=0.4?0.7:1,n=P.n;const s=[PRICE.pasjap[2]*n*k,PRICE.pasjap[3]*n*k],hh=HOURS.pasjap(n),lab=[hh/1.8*PRICE.rate[2],hh/1.8*PRICE.rate[3]];
+    I.supHT=s;I.proHT=add2(s,lab);I.pro=amenTTC(I.proHT,I.vatPro||21);I.diy=amenTTC(s,21);I.lab=[Math.max(0,I.pro[0]-s[0]*1.21),Math.max(0,I.pro[1]-s[1]*1.21)];I.hDiy=hh;I.hPro=hh/1.8;
+    I.bud=(I.bud||[]).filter(b=>b[0]!=='Pas japonais');I.bud.push(['Pas japonais',`${n} pièces`,rg(amenTTC(s,21))]);
+    I.tech=(I.tech||[]).filter(t=>t[0]!=='Nombre de pas');I.tech.push(['Pas japonais',`${n} pas ${PJS65[P.p.shape].toLowerCase()}, ${nf(P.p.size*100)} cm, ${PJM65[P.p.mat].toLowerCase()} ; ${PJL65[P.p.lay].toLowerCase()} ; ${nf(P.p.gap*100)} cm d’axe en axe`])}
+  if(a.kind==='allee'&&['gravier','dolomie','concasse'].includes(o.mat)){const g=GRV65[o.grv||(o.mat==='dolomie'?'dolomie':'calcaire')];if(g){I.tech=I.tech||[];I.tech.push(['Gravier',g.l]);if(o.use==='voiture'&&!g.car&&o.mat!=='gravier')(I.warn=I.warn||[]).push(`${g.l} : ${g.warn}.`)}}
+  if(a.kind==='allee'&&o.use==='voiture'){I.tech=I.tech||[];const w=axis65(a.pts).W;if(w<2.95)(I.warn=I.warn||[]).push(`Largeur ≈ ${nf(w,1)} m : une allée carrossable doit faire au moins 3 m (4 m pour plus d’aisance).`);
+    const M=AMAT[o.mat]||{};if((M.perm||0)<1&&regionKey()==='vla')(I.warn=I.warn||[]).push('En Flandre, depuis le 2 octobre 2023, une nouvelle surface dure doit laisser l’eau s’infiltrer (revêtement et fondation perméables) ou l’envoyer vers une zone plantée : préférez des pavés drainants, des dalles gazon ou du gravier stabilisé.')}}catch(e){console.warn('allées v65',e)}return I}}
+function pjForm65(a){const o={...ADEF('allee'),...(a.opts||{})},p=pjDef65(o),sel=(k,O,v)=>`<select data-pj="${k}" data-aid="${a.id}">${Object.entries(O).map(([x,l])=>`<option value="${x}"${String(v)===String(x)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  return`<div class="pj65"><p class="small"><b>Pas japonais</b> : un pas tous les 60 à 65 cm d’axe en axe (la longueur d’une foulée), au ras du gazon pour tondre par-dessus.</p>
+   <div class="pj65g"><label>Forme ${sel('shape',PJS65,p.shape)}</label><label>Disposition ${sel('lay',PJL65,p.lay)}</label><label>Taille ${sel('size',{0.4:'40 cm',0.5:'50 cm',0.6:'60 cm'},p.size)}</label><label>Espacement ${sel('gap',{0.55:'55 cm (petite foulée)',0.6:'60 cm',0.65:'65 cm (conseillé)',0.7:'70 cm (grande foulée)'},p.gap)}</label><label>Matériau ${sel('mat',PJM65,p.mat)}</label></div></div>`}
+function grvForm65(a){const o={...ADEF('allee'),...(a.opts||{})};if(!['gravier','dolomie','concasse'].includes(o.mat))return'';const v=o.grv||(o.mat==='dolomie'?'dolomie':'calcaire');
+  return`<label class="grv65">Type de gravier <select data-grv="${a.id}">${Object.entries(GRV65).map(([k,g])=>`<option value="${k}"${k===v?' selected':''}>${esc(g.l)}${o.use==='voiture'&&!g.car?' — pas pour une voiture':''}</option>`).join('')}</select></label>`}
+function facReco65(kind){const F=FAC65[S.house65.fac];if(!F)return'';return`<p class="small fac65">🏠 Assorti à votre façade (${esc(F.l.toLowerCase())}) : ${F.mats.filter(([k])=>AMAT[k]&&AMAT[k].for.includes(kind==='terrasse'?'t':'a')).map(([k,t])=>`<button type="button" class="linkb" data-fac65="${k}" data-grv65="${(t.match(/grv:(\w+)/)||[])[1]||''}">${esc(t.replace(/ \(grv:\w+\)/,''))}</button>`).join(' · ')}. ${esc(F.edge)}. Restez dans un même groupe de couleurs que la façade, ou jouez un contraste franc.</p>`}
+{const _ac65=amenCard;amenCard=function(a,I){let h=_ac65(a,I);try{if(a.kind!=='allee'&&a.kind!=='terrasse')return h;const o={...ADEF(a.kind),...(a.opts||{})};let add=facReco65(a.kind);
+  if(a.kind==='allee'){if(o.mat==='pasjap')add+=pjForm65(a);add+=grvForm65(a);if(o.use==='voiture')add+=`<p class="small">Allée carrossable : 3 m de large au minimum (4 m pour plus d’aisance), fondation de 25 à 30 cm d’empierrement compacté sur géotextile ; jamais de pavés posés sur sable seul.</p>`}
+  if(add){const i=h.lastIndexOf('</div>');h=i>0?h.slice(0,i)+`<div class="am65" data-aid="${a.id}">${add}</div>`+h.slice(i):h+add}}catch(e){console.warn(e)}return h}}
+/* entrée carrossable devant la maison */
+function drive65(R){const D=propDomain(),hs=S.shapes.filter(s=>s.kind==='obsPoly'&&(!s.nat||s.nat==='bat'));if(!D||!hs.length)return null;const H=hs.slice().sort((a,b)=>areaLL(b.pts)-areaLL(a.pts))[0].pts;
+  const hc=cen(H),mp=mPer(hc[0]),X=p=>[(p[1]-hc[1])*mp,(p[0]-hc[0])*111320],LL=([x,y])=>[hc[0]+y/111320,hc[1]+x/mp],Dx=D.map(X),Hx=H.map(X);
+  /* la rue : le côté du terrain le plus proche de la maison */
+  let best=null;Dx.forEach((a,i)=>{const b=Dx[(i+1)%Dx.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<4)return;const d=Math.min(...Hx.map(p=>segDist(p[0],p[1],a[0],a[1],b[0],b[1])));if(!best||d<best.d)best={a,b,l,d}});if(!best)return null;
+  const ux=(best.b[0]-best.a[0])/best.l,uy=(best.b[1]-best.a[1])/best.l;let nx=-uy,ny=ux;if((0-best.a[0])*nx+(0-best.a[1])*ny<0){nx=-nx;ny=-ny}
+  const hu=Hx.map(p=>(p[0]-best.a[0])*ux+(p[1]-best.a[1])*uy),hv=Hx.map(p=>(p[0]-best.a[0])*nx+(p[1]-best.a[1])*ny),dep0=Math.max(5.5,Math.min(...hv)-0.3),W=best.l>=12?3.5:3;
+  const cands=[Math.min(...hu)-W-0.6,Math.max(...hu)+0.6,Math.min(...hu)+0.3,Math.max(...hu)-W-0.3].filter(u=>u>=0.3&&u+W<=best.l-0.3);
+  for(const u of cands){const dep=Math.min(dep0,12),Q=[[u,0.2],[u+W,0.2],[u+W,dep],[u,dep]].map(([s,t])=>LL([best.a[0]+ux*s+nx*t,best.a[1]+uy*s+ny*t]));
+    const pr={k:'a_allee',w:'allee',lab:'Allée carrossable devant la maison',pts:Q,opts65:{use:'voiture',who:'pro'},why:`${nf(W,1)} m de large sur ${nf(dep,1)} m, depuis la rue jusqu’à la maison (place pour une voiture : 5 m × 2,5 m au moins)`};
+    const tmp={props:[...R.props.map(o=>({...o,pts:o.pts.map(q=>q.slice())})),pr]};try{check40(tmp)}catch(e){continue}const m=tmp.props.find(o=>o.lab===pr.lab);if(m&&areaLL(m.pts)>=W*dep*0.8){pr.pts=m.pts;return pr}}
+  return null}
+{const _pl65=proposeLayout;proposeLayout=function(){const R=_pl65();try{if(R&&R.props&&S.drive65&&!(S.amen||[]).some(a=>a.kind==='allee'&&(a.opts||{}).use==='voiture')){const F=FAC65[S.house65.fac],dv=drive65(R);
+    if(dv){const m=F?F.mats.find(([k])=>AMAT[k]&&(AMAT[k].perm>=0.5||regionKey()!=='vla')&&k!=='pasjap'&&k!=='ceram'):null;dv.opts65.mat=m?m[0]:(regionKey()==='vla'?'drain':'gravier');const g=m&&(m[1].match(/grv:(\w+)/)||[])[1];if(g)dv.opts65.grv=g;
+      dv.why+=` ; ${AMAT[dv.opts65.mat].l.toLowerCase()}${F?' assorti à la façade':''}`;R.props.push(dv)}else(R.drop40=R.drop40||[]).push({lab:'Allée carrossable devant la maison',why:'la place entre la rue et la maison'})}}catch(e){console.warn('entrée carrossable',e)}return R}}
+/* options d’une proposition reportées sur l’allée créée */
+{const _fs65=finishShape;finishShape=function(){const pts=(S.drawPts||[]).map(q=>q.join(','));const pr=typeof PROP19!=='undefined'&&PROP19&&PROP19.props?PROP19.props.find(p=>p.opts65&&p.pts.length===pts.length&&p.pts.every((q,i)=>q.join(',')===pts[i])):null;
+  const n0=(S.amen||[]).length;const r=_fs65.apply(this,arguments);if(pr&&(S.amen||[]).length>n0){const a=S.amen[S.amen.length-1];a.opts={...(a.opts||{}),...pr.opts65};try{itemsChanged()}catch(e){}}return r}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
+  if(t.dataset.pj){const a=(S.amen||[]).find(x=>String(x.id)===t.dataset.aid);if(!a)return;a.opts=a.opts||{};a.opts.pj={...pjDef65(a.opts),[t.dataset.pj]:/size|gap/.test(t.dataset.pj)?+t.value:t.value};drawPj65();try{renderFonc();saveNow()}catch(err){}return}
+  if(t.dataset.grv){const a=(S.amen||[]).find(x=>String(x.id)===t.dataset.grv);if(!a)return;a.opts=a.opts||{};a.opts.grv=t.value;try{renderFonc();saveNow()}catch(err){}return}
+  if(t.id==='fac65'){S.house65.fac=t.value;try{renderFonc();saveNow()}catch(err){}}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fac65]');if(b){const box=b.closest('.am65'),a=box&&(S.amen||[]).find(x=>String(x.id)===box.dataset.aid);if(!a)return;a.opts=a.opts||{};a.opts.mat=b.dataset.fac65;if(b.dataset.grv65)a.opts.grv=b.dataset.grv65;try{itemsChanged();renderFonc();saveNow()}catch(err){}return}
+  const d=e.target.closest&&e.target.closest('#drive65');if(d){S.drive65=true;try{runProps();const box=$('#propBox');if(box)box.scrollIntoView({block:'nearest'})}catch(err){}}});
+{const _rf65=renderFonc;renderFonc=function(){_rf65.apply(this,arguments);const box=$('#foncBox');if(!box)return;
+  box.insertAdjacentHTML('afterbegin',`<section class="card house65"><h4>Votre maison</h4><label>Façade <select id="fac65"><option value="">— choisir pour des conseils de matériaux et de couleurs —</option>${Object.entries(FAC65).map(([k,f])=>`<option value="${k}"${S.house65.fac===k?' selected':''}>${esc(f.l)}</option>`).join('')}</select></label>
+   <p class="small">Allées et terrasses sont proposées dans les matériaux et les teintes de la maison. Une allée carrossable devant la maison : 3 m de large au minimum, revêtement perméable de préférence.</p><div class="chips"><button type="button" id="drive65">🚗 Proposer une allée carrossable devant la maison</button></div></section>`)}}
+{const _ser65=serialize;serialize=function(){const d=_ser65();d.set.house65=clone(S.house65||{fac:''});return d}}
+{const _rs65=restoreSettings;restoreSettings=function(t){_rs65(t);S.house65=t&&t.house65?clone(t.house65):{fac:''}}}
+window.__v65={pjStones65,drive65,FAC65,GRV65};
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

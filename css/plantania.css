@@ -1194,3 +1194,10 @@ a.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;
 .psh62{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .psh62 p{flex-basis:100%;margin:2px 0 0}
 .psh62 .chip[aria-pressed="true"]{background:var(--acc,#b5651d);color:#fff;border-color:transparent}
+/* v63 pelouse automatique */
+.law63{margin:8px 0 2px}.law63t{color:var(--muted,#6b6b5f);font-size:.9em}
+/* v64 bordures */
+.edge64 table{margin:8px 0}.edge64 td{vertical-align:top}.edge64 select{max-width:100%}
+/* v65 allées */
+.pj65g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 10px;margin:6px 0}.pj65 select,.grv65 select,.house65 select{max-width:100%}
+.am65{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line,#ddd)}.fac65 .linkb{font-weight:600}
