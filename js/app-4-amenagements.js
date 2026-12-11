@@ -5037,6 +5037,135 @@ function cguHtml(){const nom=esc((typeof ED!=='undefined'&&ED.nom)||'l’éditeu
 document.addEventListener('click',e=>{const a=e.target.closest('a[href="#conditions-utilisation"],#mCgu,[data-a55="cgu"]');if(!a)return;e.preventDefault();legOpen('conditions')});
 if(location.hash==='#conditions-utilisation')setTimeout(()=>legOpen('conditions'),400);
 
+/* v59 : massifs — 40 % de persistants, sociabilité des plantes, disposition propre à chaque style
+   Sources : mélanges de vivaces de Veitshöchheim (LWG Bavière : 5-15 % structure, 30-40 % compagnes, ≥ 50 % couvre-sol, plantés dans cet ordre),
+   niveaux de sociabilité de Hansen et Stahl (I isolé, II 3-10, III 10-20, IV-V nappes), matrice d’Oudolf (60-70 %), couches de Rainer et West,
+   longues dérives de Gertrude Jekyll. */
+const EVG59={'Geranium macrorrhizum':1,'Epimedium × versicolor':1,'Ajuga reptans':1,'Stachys byzantina':1,'Asphodeline lutea':1,'Ballota pseudodictamnus':1,'Stipa gigantea':1,'Cyclamen hederifolium':1,'Cyclamen coum':1,
+  'Kniphofia uvaria (hybrides)':.5,'Lamium maculatum':.5,'Pulmonaria officinalis':.5,'Deschampsia cespitosa':.5,'Geum rivale':.5,"Geum 'Totally Tangerine'":.5,'Viola odorata':.5,'Primula vulgaris':.5,'Iris germanica (hybrides)':.5,
+  "Lysimachia nummularia 'Aurea'":.5,'Verbascum chaixii':.5,'Digitalis purpurea':.5,'Leucanthemum × superbum':.5,'Pseudofumaria lutea':.5,"Penstemon digitalis 'Husker Red'":.5,'Dianthus carthusianorum':.5,'Omphalodes verna':.5,'Centranthus ruber':.5,'Persicaria affinis':.5};
+PL.forEach(p=>{const v=EVG59[p.l];if(v===1)p.pers=1;else if(v)p.semi=v});
+const EVGT59=0.4;
+const bulb59=p=>isBulb(p)||/^(Scilla|Leucojum|Fritillaria|Erythronium|Allium (sphaerocephalon|cristophii|ursinum)|Galanthus|Crocus|Narcissus|Tulipa|Muscari|Camassia)/.test(p.l);
+const evg59=p=>p?(p.pers?1:(p.semi||(p.base&&(p.base.pers?1:p.base.semi))||0)):0;
+function foot59(x){if(x.m==='area')return x.qty/(x.p.d||7);if(x.m==='line')return x.qty*0.06;if(x.p.t==='arbre')return 0;const r=Math.max(.4,Math.min(x.p.h*.4,2.5));return Math.PI*r*r*x.qty}
+function evgShare59(rows){let E=0,T=0;(rows||[]).forEach(x=>{const a=foot59(x);if(!a)return;T+=a;E+=a*evg59(x.p)});return T?E/T:0}
+function soc59(p,role){role=role||'';if(bulb59(p))return{k:'tuf',n:[5,15]};if(/Matrice/.test(role))return{k:'mat',n:[15,40]};if(/Ponctuation/.test(role))return{k:'pon',n:[1,1]};
+  if(p.p==='couvre')return{k:'nap',n:[10,30]};if(p.t==='graminee')return p.h>=1.2?{k:'iso',n:[1,3]}:{k:'grp',n:[7,15]};if(p.t==='fougere')return{k:'grp',n:[3,9]};
+  if(p.h>=1.2)return{k:'iso',n:[1,3]};if(p.h>=0.6)return{k:'grp',n:[3,7]};return{k:'grp',n:[5,11]}}
+function socTxt59(x){const s=soc59(x.p,x.role);return s.k==='tuf'?'en touffes de 5 à 15 bulbes':s.k==='mat'?'en matrice continue':s.k==='pon'?'pieds isolés dispersés':s.k==='nap'?'en nappes de 10 à 30':s.k==='iso'?'isolées ou par 2-3':`par groupes de ${s.n[0]} à ${s.n[1]}`}
+function setArea59(x,a,key){x.qty=Math.max(1,Math.round(a*(x.p.d||7)));if(key!=='fr'&&!(key==='nw'&&x.p.t==='graminee'))x.qty=oddify(x.qty);x.det=`${nf(a,1)} m² · ${x.p.d}/m²`}
+function evgFix59(r){
+  const key=r.key,info={before:evgShare59(r.rows),tgt:EVGT59,swaps:[],added:null};r.evg59=info;info.share=info.before;
+  if(r.custom||key==='fr'||info.before>=EVGT59||!r.rows.length)return;
+  const roles=(r.st&&r.st.roles)||[],used=new Set(r.rows.map(x=>(x.p.base||x.p).l)),strict=['viv','medi','ros'].includes(key);
+  const pool=scored().filter(x=>x.ok&&x.p.t!=='annuelle'&&evg59(x.p)>0&&passF(x.p,true)&&colOk(x.p,r.cset));
+  const cands=r.rows.filter(x=>x.m==='area'&&evg59(x.p)<1&&!bulb59(x.p)&&!x.p.rose&&!/Floraison complémentaire/.test(x.role)).sort((a,b)=>a.score-b.score);
+  const maxSw=Math.ceil(r.rows.filter(x=>x.m==='area').length/2);
+  for(const x of cands){if(info.swaps.length>=maxSw||evgShare59(r.rows)>=EVGT59)break;
+    const rd=roles.find(o=>o.r===x.role),f=rd?rd.f:(p=>p.t===x.p.t);
+    const others=new Set();r.rows.forEach(y=>{if(y!==x)y.p.f.forEach(m=>others.add(m))});const lost=x.p.f.filter(m=>!others.has(m));
+    const best=pool.filter(y=>!used.has(y.p.l)&&f(y.p)&&(y.p.st.includes(key)||(x.off&&!strict))&&Math.abs(y.p.h-x.p.h)<=Math.max(.35,x.p.h*.6)&&y.score>=x.score-15&&evg59(y.p)>evg59(x.p)&&!bulb59(y.p)&&(!lost.length||y.p.f.filter(m=>lost.includes(m)).length>=Math.ceil(lost.length/2)))
+      .map(y=>({y,v:y.score+10*evg59(y.p)+6*y.p.f.filter(m=>lost.includes(m)).length+(y.p.st.includes(key)?8:0)})).sort((a,b)=>b.v-a.v)[0];
+    if(!best)continue;const a=x.qty/(x.p.d||7),old=x.p.n,p=best.y.p;used.add(p.l);
+    x.p=p;x.score=best.y.score;x.off=!p.st.includes(key);x.col=pickCol(p,r.cset);x.warn='';setArea59(x,a,key);x.evgSwap59=old;info.swaps.push([old,p.n])}
+  let sh=evgShare59(r.rows);
+  if(sh<EVGT59&&key!=='fr'&&key!=='gra'){
+    const T=r.rows.reduce((s,x)=>s+foot59(x),0),E=r.rows.reduce((s,x)=>s+foot59(x)*evg59(x.p),0),shrink=r.rows.filter(x=>x.m==='area'&&!evg59(x.p)&&!x.p.rose&&!bulb59(x.p)),Ns=shrink.reduce((s,x)=>s+foot59(x),0);
+    const need=Math.min(EVGT59*T-E,Ns*.6);
+    const gc=pool.filter(y=>!used.has(y.p.l)&&evg59(y.p)===1&&(y.p.p==='couvre'||(y.p.h<=.45&&['vivace','graminee','fougere'].includes(y.p.t)))&&(y.p.st.includes(key)||!strict))
+      .map(y=>({y,v:y.score+(y.p.st.includes(key)?12:0)+(y.p.p==='couvre'?6:0)})).sort((a,b)=>b.v-a.v)[0];
+    if(gc&&need>0.01*T){const p=gc.y.p,k=1-need/Ns;
+      shrink.forEach(x=>setArea59(x,foot59(x)*k,key));
+      const row={role:'Couvre-sol persistant (sol couvert l’hiver)',m:'area',p,score:gc.y.score,qty:0,det:'',off:!p.st.includes(key),place:'',col:pickCol(p,r.cset),evgAdd59:1};
+      setArea59(row,need,key);r.rows.push(row);info.added=p.n}
+  }
+  info.share=evgShare59(r.rows);
+}
+{const _co59=compose;compose=function(...a){const r=_co59(...a);try{if(r&&r.rows){(typeof withSoil25==='function'&&S.bed?f=>withSoil25(S.bed,f):f=>f())(()=>evgFix59(r));
+  if(!r.custom)r.rows.forEach(x=>{if(x.m==='area'&&x.det&&!/ · (en |par |isolées|pieds isolés)/.test(x.det))x.det+=' · '+socTxt59(x)})}}catch(e){console.warn('persistants',e)}return r}}
+
+/* ---- disposition ---- */
+DISPO.forme='Selon le style (recommandé)';DISPO.bandes='Bandes parallèles aux bords';
+try{$('#oDispo').innerHTML=opts(DISPO,S.dispo)}catch(e){}
+const METH59={ang:'drift',ros:'drift',nw:'mix',nat:'mix',eco:'mix',med:'mix',tal:'mix',jap:'clump'};
+function relay59(L,r){
+  const meth=METH59[r.key];if(!meth||!L||!L.cells)return;
+  const rows=L.rows,free=L.cells.filter(c=>typeof c.sp==='number'&&c.g!=='line'&&rows[c.sp]&&rows[c.sp].m==='area');const N=free.length;if(N<4)return;
+  const items=rows.filter(x=>x.m==='area').map(x=>({x,i:x.i,a:x.qty/(x.p.d||7),h:x.p.h,soc:soc59(x.p,x.role)}));if(!items.length)return;
+  const totA=items.reduce((s,v)=>s+v.a,0)||1,cs2=L.cs*L.cs,back=L.bi>=0,rand=rng(Math.round(L.geo.area*997)+r.key.length*59);
+  items.forEach(v=>{v.n=Math.max(1,Math.round(N*v.a/totA));v.pc=Math.max(1,(1/(v.x.p.d||7))/cs2)});
+  {const ord=items.filter(v=>v.soc.k!=='tuf').sort((x,y)=>y.h-x.h),ta=ord.reduce((q,v)=>q+v.a,0)||1;let cum=0;ord.forEach(v=>{v.t=Math.min(.95,Math.max(.05,(cum+v.a/2)/ta));cum+=v.a});items.forEach(v=>{if(v.t==null)v.t=.6})}
+  let ux=1,uy=0;if(back){const P=L.geo.poly,b=L.bi,A=P[b],B=P[(b+1)%P.length],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1;ux=(B[0]-A[0])/l;uy=(B[1]-A[1])/l}
+  const maxD=Math.max(...free.map(c=>c.d||0))||1,maxE=Math.max(...free.map(c=>c.e||0))||1;
+  free.forEach(c=>{c.t59=back?Math.min(1,(c.d||0)/maxD):1-(c.e||0)/maxE});
+  const depthM=back?maxD:maxE;
+  const at=new Map(free.map(c=>[c.ix+','+c.iy,c]));
+  const grow=(cells,seeds,o)=>{const n=cells.length;if(!n||!seeds.length)return;
+    const tot=seeds.reduce((a,s)=>a+s.cap,0)||1;let left=n;seeds.forEach(s=>{s.q=Math.floor(s.cap/tot*n);left-=s.q});
+    seeds.map(s=>[s,s.cap/tot*n-s.q]).sort((a,b)=>b[1]-a[1]).forEach(([s],j)=>{if(j<left)s.q++});
+    const dist=(c,s)=>{const dx=c.x-s.x,dy=c.y-s.y,ca=Math.cos(s.ang),sa=Math.sin(s.ang),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;return Math.hypot(u/s.st,v)+(o.dw?o.dw*Math.abs(c.t59-s.t):0)};
+    const pr=[];cells.forEach((c,ci)=>seeds.forEach((sd,sj)=>pr.push([dist(c,sd),ci,sj])));pr.sort((a,b)=>a[0]-b[0]);
+    const asg=new Array(n).fill(-1);for(const [,ci,sj] of pr){if(asg[ci]>=0||seeds[sj].q<=0)continue;asg[ci]=sj;seeds[sj].q--}
+    cells.forEach((c,ci)=>{const sd=seeds[asg[ci]>=0?asg[ci]:0];c.sp=sd.i;c.g=sd.g});
+    for(let pass=0;pass<2;pass++)cells.forEach(c=>{const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>at.get((c.ix+a)+','+(c.iy+b))).filter(Boolean);
+      const cnt={};nb.forEach(q=>{if(q.g!==c.g)cnt[q.g]=(cnt[q.g]||0)+1});const k=Object.keys(cnt).find(g=>cnt[g]>=3);if(k){const q=nb.find(z=>z.g===k);c.sp=q.sp;c.g=q.g}})};
+  const pickNear=(want,pool,used)=>{let best=null,bv=1e18;for(const c of pool){if(used.has(c))continue;const v=Math.abs(c.t59-want.t)*depthM*1.2+(want.x!=null?Math.hypot(c.x-want.x,c.y-want.y):0)+rand()*.4;if(v<bv){bv=v;best=c}}return best};
+  const tangent=(s)=>back?Math.atan2(uy,ux):Math.atan2(s.y-L.cy,s.x-L.cx)+Math.PI/2;
+  let gid=0;
+  if(meth==='drift'||meth==='clump'){
+    /* Jekyll : longues dérives parallèles au fond qui se chevauchent ; japonais : touffes isolées d’effectifs impairs, asymétriques */
+    const seeds=[],bulbs=items.filter(v=>v.soc.k==='tuf'),main=items.filter(v=>v.soc.k!=='tuf');
+    (main.length?main:items).forEach(v=>{const plants=v.a*(v.x.p.d||7),gs=meth==='drift'?Math.max(v.soc.n[1],5):[3,5,7][Math.floor(rand()*3)],k=Math.max(1,Math.min(6,Math.round(plants/gs)));
+      const lats=free.map(c=>c.lat),l0=Math.min(...lats),l1=Math.max(...lats);
+      for(let j=0;j<k;j++){const want={t:Math.min(.95,Math.max(.05,v.t+(rand()-.5)*(meth==='drift'?.18:.35)))};
+        if(back){const frac=(j+.5+(rand()-.5)*.5)/k;const lt=l0+(l1-l0)*frac;const cand=free.filter(c=>Math.abs(c.lat-lt)<=Math.max(L.cs*2,(l1-l0)/(k*3)));const c=pickNear(want,cand.length?cand:free,new Set(seeds.map(s=>s.c)));if(c)seeds.push({c,x:c.x,y:c.y})}
+        else{const c=pickNear(want,free.filter((_,q)=>rand()<.35),new Set(seeds.map(s=>s.c)))||free[Math.floor(rand()*N)];seeds.push({c,x:c.x,y:c.y})}
+        const s=seeds[seeds.length-1];if(!s||s.i!=null)continue;s.i=v.i;s.cap=v.n/k;s.w=1;s.t=want.t;s.g='d'+(gid++);
+        s.ang=tangent(s)+(meth==='drift'?(rand()-.5)*.6:rand()*Math.PI);s.st=meth==='drift'?2.8:1.15}});
+    grow(free,seeds.filter(s=>s.i!=null),{dw:meth==='drift'?depthM*.9:depthM*.3});
+    if(main.length)bulbs.forEach(v=>{const plants=v.a*(v.x.p.d||7),k=Math.max(1,Math.min(30,Math.round(plants/10))),sz=Math.max(1,Math.round(v.n/k));
+      for(let j=0;j<k;j++){const c0=free[Math.floor(rand()*N)];free.map(c=>[c,Math.hypot(c.x-c0.x,c.y-c0.y)]).sort((a,b)=>a[1]-b[1]).slice(0,sz).forEach(([c])=>{c.sp=v.i;c.g='b'+gid});gid++}});
+    L.meth59=meth;return}
+  /* mélange (Veitshöchheim) / matrice (Oudolf) : nappe de fond, puis structure isolée, compagnes en satellites, ponctuations dispersées */
+  const isMat=v=>/Matrice|Couvre-sol|Couvre-sols/.test(v.x.role)||v.soc.k==='nap'||v.soc.k==='mat'||(v.x.p.t==='graminee'&&v.h<=.6&&r.key!=='nw');
+  let M=items.filter(isMat);if(!M.length){const lo=items.filter(v=>v.h<=.4);M=lo.length?lo:[items.slice().sort((a,b)=>b.a-a.a)[0]]}
+  const rest=items.filter(v=>!M.includes(v)),Fi=rest.filter(v=>v.soc.k==='tuf'||v.soc.k==='pon'),St=rest.filter(v=>!Fi.includes(v)&&(v.h>=1||/structur/i.test(v.x.role))),Co=rest.filter(v=>!Fi.includes(v)&&!St.includes(v));
+  const mSeeds=[];M.forEach(v=>{const plants=v.a*(v.x.p.d||7),k=Math.max(1,Math.min(8,Math.round(plants/Math.max(12,v.soc.n[1]))));
+    for(let j=0;j<k;j++){let c;if(!mSeeds.length)c=free[Math.floor(rand()*N)];else{let bv=-1;for(let q=0;q<N;q+=Math.max(1,Math.floor(N/300))){const cc=free[q],d=Math.min(...mSeeds.map(s=>Math.hypot(cc.x-s.x,cc.y-s.y)));if(d>bv){bv=d;c=cc}}}
+      mSeeds.push({c,x:c.x,y:c.y,i:v.i,cap:N*v.a/totA/k,w:1,t:c.t59,g:'m'+(gid++),ang:rand()*Math.PI,st:1.3})}});
+  grow(free,mSeeds,{});
+  const taken=new Set(),centers=[];
+  const blob=(ctr,size,v,g)=>{const pool=free.filter(c=>!taken.has(c)).map(c=>[c,Math.hypot(c.x-ctr.x,c.y-ctr.y)]).sort((a,b)=>a[1]-b[1]).slice(0,Math.max(1,Math.round(size)));pool.forEach(([c])=>{c.sp=v.i;c.g=g;taken.add(c)});return pool.length};
+  const spread=(v,k,near)=>{for(let j=0;j<k;j++){const want={t:v.t};let pool=free.filter(c=>!taken.has(c)&&(v.h>=1?c.t59<=Math.max(.6,v.t+.4):Math.abs(c.t59-v.t)<.45)&&(c.e==null||c.e>=Math.min(.35,L.cs*1.5)||v.h<.6));if(!pool.length)pool=free.filter(c=>!taken.has(c));if(!pool.length)return;
+      let best=null,bv=-1e18;const step=Math.max(1,Math.floor(pool.length/250));
+      for(let q=0;q<pool.length;q+=step){const c=pool[q],dc=centers.length?Math.min(...centers.map(o=>Math.hypot(c.x-o.x,c.y-o.y))):3;let v2=Math.min(dc,4)-Math.abs(c.t59-want.t)*Math.min(depthM,6)*.35+rand()*.5;
+        if(near&&near.length){const dn=Math.min(...near.map(o=>Math.hypot(c.x-o.x,c.y-o.y)));v2-=Math.abs(dn-1.1)*1.5}if(v2>bv){bv=v2;best=c}}
+      if(!best)return;centers.push({x:best.x,y:best.y});blob(best,v.n/k,v,'g'+(gid++))}};
+  const anchors=[];
+  St.forEach(v=>{const plants=v.a*(v.x.p.d||7),per=r.key==='nw'?Math.max(3,v.soc.n[1]):v.soc.n[1],k=Math.max(1,Math.min(12,Math.round(plants/per)));const n0=centers.length;spread(v,k);anchors.push(...centers.slice(n0))});
+  Co.forEach(v=>{const plants=v.a*(v.x.p.d||7),k=Math.max(1,Math.min(12,Math.round(plants/((v.soc.n[0]+v.soc.n[1])/2))));spread(v,k,anchors)});
+  Fi.forEach(v=>{const plants=v.a*(v.x.p.d||7),per=v.soc.k==='tuf'?10:1,k=Math.max(1,Math.min(40,Math.round(plants/per))),sz=v.n/k;
+    for(let j=0;j<k;j++){const pool=free.filter(c=>!taken.has(c));if(!pool.length)break;const c=pool[Math.floor(rand()*pool.length)];blob(c,sz,v,'f'+(gid++))}});
+  L.meth59='mix';L.layers59={M:M.map(v=>v.i),S:St.map(v=>v.i),C:Co.map(v=>v.i),F:Fi.map(v=>v.i)};
+}
+{const _lay59=layout;layout=function(r){const d=S.dispo;
+  if(d==='bandes'){S.dispo='forme';try{return _lay59(r)}finally{S.dispo='bandes'}}
+  const L=_lay59(r);if(L&&r&&d==='forme'){try{relay59(L,r)}catch(e){console.warn('disposition',e)}}return L}}
+const METHTXT59={drift:'longues dérives parallèles au fond qui se chevauchent (principe de Gertrude Jekyll), des plus hautes au fond aux plus basses devant, chaque plante répétée sur la longueur pour le rythme.',
+  clump:'touffes d’effectifs impairs (3, 5, 7) disposées de façon asymétrique, avec le minéral comme respiration.',
+  mix:'plantation en mélange (méthode des mélanges de vivaces de Veitshöchheim) : une nappe de fond couvre le sol, les plantes de structure sont réparties seules ou par 2-3, les compagnes en petits groupes autour d’elles, les ponctuations et les bulbes dispersés.'};
+{const _pr59=principles;principles=function(r,Lg){_pr59(r,Lg);try{const out=S.lastChecks;if(!out||!r)return;const e=r.evg59||{share:evgShare59(r.rows),tgt:EVGT59,swaps:[],added:null};
+  const pc=Math.round(e.share*100),ok=e.share>=EVGT59-0.005,i=out.findIndex(o=>o.t==='Intérêt en hiver');
+  const d=`${pc} % de la surface plantée reste verte en hiver (objectif : ${Math.round(EVGT59*100)} %, les semi-persistants comptent pour moitié).`+(e.swaps.length?` Persistants mis à la place d’autres plantes : ${e.swaps.map(s=>s[1]).join(', ')}.`:'')+(e.added?` Couvre-sol persistant ajouté : ${e.added}.`:'')+(!ok&&!r.custom?' Pas assez de persistants adaptés à ces conditions et à ce style : ajoutez des graminées ou des arbustes persistants à la main.':'')+(!ok&&r.custom?' Ajoutez des persistants (laîches, luzules, géraniums à grosses racines, épimédiums, fougères persistantes…).':'');
+  const it={s:ok?'ok':(['fr','gra','ros','viv','medi'].includes(r.key)?'in':'ko'),t:'Persistants (structure en hiver)',d};if(i>=0)out[i]=it;else out.push(it);
+  if(Lg&&Lg.meth59){const j=out.findIndex(o=>o.t==='Groupes et rythme');const g={s:'ok',t:'Groupes et rythme',d:'Disposition : '+METHTXT59[Lg.meth59]+' La taille des groupes suit le caractère de chaque plante (niveaux de sociabilité de Hansen et Stahl), indiquée dans la colonne « Détail ».'};if(j>=0)out[j]=g;else out.push(g)}
+  $('#checks').innerHTML=out.map(o=>`<li><span class="st ${o.s}">${o.s==='ok'?'OK':o.s==='ko'?'À revoir':'Info'}</span><b>${esc(o.t)}</b><span>${esc(o.d)}</span></li>`).join('')}catch(err){console.warn('principes v59',err)}}}
+{const _rc59=renderCompo;renderCompo=function(){_rc59.apply(this,arguments);try{const r=S.lastCompo,d=$('#stydesc');if(!r||!d||!r.rows||!r.rows.length)return;const e=r.evg59||{share:evgShare59(r.rows)};
+  const pc=Math.round(e.share*100),ok=e.share>=EVGT59-0.005;
+  d.insertAdjacentHTML('beforeend',` <span class="evg59 ${ok?'ok':'ko'}" title="Part de la surface plantée qui reste verte en hiver">🌿 Persistants : ${pc} % de la surface plantée (objectif : ${Math.round(EVGT59*100)} %).</span>`);
+  const tb=$('#compo tbody');if(tb)[...tb.querySelectorAll('tr')].forEach((tr,i)=>{const x=r.rows[i];if(!x)return;const v=evg59(x.p),cell=tr.children[2]&&tr.children[2].querySelector('.pcell>div:last-child');if(v&&cell&&!cell.querySelector('.evg59b'))cell.insertAdjacentHTML('beforeend',`<br><span class="evg59b">${v===1?'persistant':'semi-persistant'}</span>`)})}catch(err){console.warn('indicateur v59',err)}}}
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';

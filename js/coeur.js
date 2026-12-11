@@ -252,7 +252,14 @@ P("Silène dioïque","Silene dioica","vivace",-35,"smo","f","la",[5.5, 7.5],0.6,
 P("Lychnis fleur de coucou","Silene flos-cuculi","vivace",-35,"sm","fh","la",[5.5, 7.5],0.5,[5, 6],9,"rose","vert","touffe","nat eco",{note: "Plante de prairie humide : bord de mare ou jardin de pluie."}),
 P("Cognassier du Japon","Chaenomeles × superba","arbuste",-29,"sm","df","sla",[5.5, 7.5],1.5,[3, 4],0,"rouge orange","vert","arrondi","ang jap",{note: "Fleurit tôt sur le vieux bois ; petits coings parfumés."}),
 P("Laurier-tin","Viburnum tinus","arbuste",-15,"smo","df","sla",[5.5, 8],3,[11, 12, 1, 2, 3, 4],0,"blanc rose","vert","arrondi","med fr ang",{pers: 1, note: "Fleurit tout l’hiver ; abriter des vents froids en Ardenne."}),
-P("Physocarpe 'Diabolo'","Physocarpus opulifolius 'Diabolo'","arbuste",-35,"sm","df","sla",[5.5, 8],2,[6],0,"blanc rose","pourpre","arrondi","ang nw")
+P("Physocarpe 'Diabolo'","Physocarpus opulifolius 'Diabolo'","arbuste",-35,"sm","df","sla",[5.5, 8],2,[6],0,"blanc rose","pourpre","arrondi","ang nw"),
+P("Pachysandre du Japon","Pachysandra terminalis","vivace",-29,"mo","f","la",[5, 7],0.2,[4],9,"blanc","vert","couvre","jap nat tal",{pers: 1, note: "Couvre-sol persistant de l’ombre, même sous les arbres ; préfère un sol non calcaire."}),
+P("Iris fétide","Iris foetidissima","vivace",-23,"smo","df","sla",[6, 8.5],0.5,[6],5,"violet","vert","touffe","nat eco jap",{pers: 1, note: "Feuilles persistantes et graines rouge orangé tout l’hiver ; supporte l’ombre sèche."}),
+P("Asaret d’Europe","Asarum europaeum","vivace",-35,"o","f","la",[6, 8],0.1,[3, 4],11,"","vert","couvre","nat jap",{pers: 1, note: "Feuilles rondes et brillantes toute l’année ; indigène des sous-bois. Plante toxique."}),
+P("Ibéris toujours vert","Iberis sempervirens","vivace",-29,"s","d","sl",[6, 8],0.25,[4, 5],7,"blanc","vert","couvre","med fr ang ros",{pers: 1, note: "Tapis persistant couvert de fleurs blanches au printemps ; tailler légèrement après la floraison."}),
+P("Renouée à épis","Persicaria affinis","vivace",-29,"sm","f","la",[5.5, 7.5],0.2,[7, 8, 9, 10],9,"rose","automne","couvre","ang nw eco",{note: "Feuillage semi-persistant qui roussit en hiver ; épis roses jusqu’aux gelées."}),
+P("Seslérie bleue","Sesleria caerulea","graminee",-35,"sm","df","sla",[6.5, 8.5],0.3,[3, 4],9,"","gris","touffe","nw nat med eco",{pers: 1, note: "Graminée indigène persistante, verte dès mars : une matrice idéale."})
+
 ];
 /* ---- Bibliothèque élargie (v4) ---- */
 const R_=(g,parf,rem,o={})=>({rose:{g,parf,rem,...o}});

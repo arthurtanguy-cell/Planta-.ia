@@ -1186,3 +1186,7 @@ a.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;
 .acc55f .acc55ty label{display:flex;align-items:center;gap:8px;font-weight:400}
 .acc55f label.chk{display:block;font-weight:400;line-height:1.45}
 .acc55f label.chk input{margin:0 8px 0 0;vertical-align:-2px;width:18px;height:18px}
+/* v59 persistants */
+.evg59{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:10px;font-size:.86em;background:#e7efdc;color:#2f4a22}
+.evg59.ko{background:#f6e6d2;color:#6b3f12}
+.evg59b{display:inline-block;font-size:.78em;padding:0 6px;border-radius:8px;background:#e7efdc;color:#2f4a22;margin-top:2px}
