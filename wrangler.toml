@@ -11,4 +11,4 @@ ALLOWED_ORIGIN = "https://arthurtanguy-cell.github.io"
 SUPABASE_URL = "https://dvhvlblbzzvmflkzlubq.supabase.co"
 SUPABASE_KEY = "sb_publishable_qrXAbp2rMy2Apbr-sclaCA_3TyLkUrY"
 # "1" : seule une personne connectée à son compte peut utiliser l’IA ; "0" : tout le monde.
-REQUIRE_ACCOUNT = "0"
+REQUIRE_ACCOUNT = "1"
