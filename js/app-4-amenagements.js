@@ -1236,7 +1236,7 @@ window.__p28={load:()=>loadCons(true),l08,scalePlanSvg:(p,s)=>{const r=scalePlan
 /* ================= v29 : 6 espaces, projet express, tarifs des professionnels, jardin dans le temps, eau de pluie ================= */
 /* --- 1. onglets regroupés en 6 espaces --- */
 const TGRP=[['projet','🎯 Mon projet',['envies','projet'],['envies']],['terrain','🗺️ Mon terrain',['carte','synthese','climat','sol','soleil','patri'],['carte']],
- ['veg','🌿 Végétal',['massif','plantes','coherence','arbres','amenagements','pelouse','zones','potager','verger','jardinieres','rendu'],['massif']],
+ ['veg','🌿 Végétal',['massif','plantes','coherence','arbres','amenagements','bio','pelouse','zones','potager','verger','jardinieres','rendu'],['massif']],
  ['amen','🧱 Aménagements',['fonct','cloture','demo','eau','arrosage','diy','machines'],['fonct']],['soin','🩺 Entretien et santé',['entretien','temps','ident','sante'],['entretien']],
  ['bud','💶 Budget et rapport',['budget','primes','pros','export'],['budget','export']]];
 TABS.forEach(t=>{if(!TGRP.some(g=>g[2].includes(t)))TGRP[1][2].push(t)});
@@ -5671,6 +5671,308 @@ function isoOfficial66(){try{if(typeof isoGroup==='undefined'||!map)return;const
   if(ngi66){if(on&&(reg==='vla'||reg==='bxl')){if(!map.hasLayer(ngi66))ngi66.addTo(map)}else if(map.hasLayer(ngi66))map.removeLayer(ngi66)}
   const cb=document.querySelector('#layers [data-ov=iso]');if(cb)cb.checked=on&&reg==='wal'}catch(e){}}
 {const _td66=topoDraw66;topoDraw66=function(){_td66();isoOfficial66()}}
+
+/* v67 : biodiversité — faune et flore du voisinage (iNaturalist), espèces à aider, refuges placés sur le plan, plans à construire, où acheter */
+if(!S.bio67)S.bio67={r:2,auto:true};
+const BIO={busy:false,err:'',data:null,key:'',grp:'ois',all:false,diy:'nb',sp:'mb'};
+const G67={ois:['🐦','Oiseaux'],mam:['🦔','Mammifères'],amp:['🐸','Amphibiens et reptiles'],ins:['🦋','Insectes et araignées'],pla:['🌼','Plantes sauvages']};
+const IC67={Aves:'ois',Mammalia:'mam',Amphibia:'amp',Reptilia:'amp',Insecta:'ins',Arachnida:'ins',Plantae:'pla'};
+/* refuges à l’échelle : ajoutés aux « Objets à l’échelle » (id, nom, icône, largeur, profondeur, forme, conseil) */
+const OBJ67=[
+ ['b67nm','Nichoir à mésanges','🐦',0.3,0.3,'rect','Trou de 28 mm (mésange bleue) ou 32 mm (charbonnière), à 2–5 m de haut, entrée vers l’est ou le sud-est'],
+ ['b67mo','Nichoir à moineaux (3 loges)','🏠',0.5,0.25,'rect','Colonie : trous de 32–34 mm, à 3 m au moins, sous l’avancée du toit'],
+ ['b67ma','Nichoirs à martinets','🕊️',0.45,0.3,'rect','2 ou 3 côte à côte, à 5 m au moins, entrée dégagée'],
+ ['b67rg','Nichoir semi-ouvert (rougegorge)','🐤',0.25,0.25,'rect','Caché dans le lierre ou une haie dense, à 1–2 m'],
+ ['b67cs','Gîte à chauves-souris','🦇',0.3,0.15,'rect','À 3–6 m, face au sud, sud-est ou sud-ouest, loin des éclairages'],
+ ['b67he','Abri à hérisson','🦔',0.6,0.45,'rect','Coin calme et ombragé, entrée au sud-est, couvert de branches et de feuilles'],
+ ['b67hi','Hôtel à insectes','🐝',0.5,0.3,'rect','Plein sud ou sud-est, à l’abri de la pluie, à 30 cm du sol au moins'],
+ ['b67sa','Carré de sable pour abeilles sauvages','🏜️',1.5,1.5,'rect','Plein soleil, 40 cm de sable non lavé, sans plantes'],
+ ['b67bo','Tas de bois mort','🪵',2.0,1.0,'rect','Mi-ombre, bûches de feuillus en partie enterrées'],
+ ['b67pi','Tas de pierres','🪨',1.5,1.0,'round','Au soleil : refuge des lézards et de l’orvet'],
+ ['b67ba','Bain d’oiseaux','💧',0.6,0.6,'round','Dégagé, à 2 m d’un buisson (chats), eau changée souvent'],
+ ['b67mg','Mangeoire d’hiver','🌻',0.4,0.4,'round','De novembre à mars, à 2 m d’un buisson, nettoyée chaque semaine']];
+OBJ67.forEach(r=>{if(!OBJ43.some(x=>x[0]===r[0]))OBJ43.push(r)});
+const isBio67=t=>/^b67/.test(t||'');
+/* espèces à aider : statut sourcé, besoins, gestes */
+const SPEC67=[
+ {k:'he',ic:'🦔',n:'Hérisson d’Europe',l:['Erinaceus europaeus'],st:'Quasi menacé en Europe (Liste rouge de l’UICN, 2024).',need:'Il circule de jardin en jardin la nuit : il lui faut des passages sous les clôtures, un abri sec pour l’hiver et des insectes.',acts:['he','pass','bo','light']},
+ {k:'mo',ic:'🐦',n:'Moineau domestique',l:['Passer domesticus'],st:'En fort déclin dans les villes : à Bruxelles, plus de 80 % des effectifs ont disparu depuis 1992.',need:'Il niche en colonie dans les cavités des bâtiments et vit dans les buissons denses ; il mange des graines toute l’année.',acts:['mo','haie','prairie']},
+ {k:'ma',ic:'🕊️',n:'Martinet noir',l:['Apus apus'],st:'Dépend des cavités des façades, qui disparaissent avec les rénovations.',need:'Il ne se pose que pour nicher, sous les toits, à 5 m au moins, avec un accès dégagé.',acts:['ma']},
+ {k:'hi',ic:'🏡',n:'Hirondelle de fenêtre',l:['Delichon urbicum'],st:'Espèce liée aux bâtiments, en recul.',need:'Elle niche en colonie sous les avancées de toit et cherche de la boue pour construire son nid.',acts:['hiro']},
+ {k:'ms',ic:'🐦',n:'Mésanges',l:['Cyanistes caeruleus','Parus major','Periparus ater','Poecile palustris'],st:'Communes, et précieuses : un couple nourrit ses jeunes de milliers de chenilles.',need:'Elles nichent dans des cavités : vieux arbres ou nichoirs.',acts:['nm','plantes']},
+ {k:'rg',ic:'🐤',n:'Rougegorge et troglodyte',l:['Erithacus rubecula','Troglodytes troglodytes'],st:'Communs, mais privés d’abris dans les jardins trop nets.',need:'Ils nichent bas, dans le lierre, les haies denses et les tas de branches.',acts:['rg','haie','bo']},
+ {k:'cv',ic:'🦉',n:'Chevêche d’Athéna',l:['Athene noctua'],st:'Petite chouette devenue rare, liée aux vergers hautes-tiges et aux saules têtards.',need:'Elle chasse dans les prairies pâturées ou fauchées et niche dans les cavités des vieux arbres.',acts:['verger','prairie'],big:1},
+ {k:'cs',ic:'🦇',n:'Chauves-souris',l:['Pipistrellus','Eptesicus','Myotis','Nyctalus','Plecotus'],st:'Toutes les espèces sont strictement protégées en Europe (directive Habitats).',need:'Elles chassent les insectes de nuit et ont besoin de gîtes chauds et sombres, sans éclairage.',acts:['cs','mare','light','plantes']},
+ {k:'bd',ic:'🐝',n:'Bourdons',l:['Bombus'],st:'En Belgique, près de 60 % des espèces sont menacées ou presque, et 20 % ont disparu.',need:'Ils ont besoin de fleurs dès février et de recoins pour nicher (tas de feuilles, herbes hautes).',acts:['plantes','prairie','bo']},
+ {k:'at',ic:'🐝',n:'Abeilles sauvages qui nichent dans le sol',l:['Andrena','Colletes','Lasioglossum','Halictus','Dasypoda'],st:'En Belgique, une espèce d’abeille sauvage sur trois est menacée d’extinction (Liste rouge, 2019).',need:'La plupart creusent leur nid dans un sol nu, sableux et ensoleillé.',acts:['sa','plantes']},
+ {k:'os',ic:'🐝',n:'Osmies et abeilles des tiges',l:['Osmia','Megachile','Hylaeus','Chelostoma','Heriades'],st:'Pollinisatrices précoces des fruitiers.',need:'Elles pondent dans des tiges creuses et des trous de 3 à 10 mm.',acts:['hi','plantes']},
+ {k:'pp',ic:'🦋',n:'Papillons de jour',l:['Aglais','Vanessa','Polyommatus','Gonepteryx','Anthocharis','Maniola','Pararge','Celastrina','Ochlodes'],st:'En Europe, le nombre d’espèces de papillons menacées a augmenté de 76 % en dix ans (UICN, 2025).',need:'Leurs chenilles mangent des plantes précises : sans ces plantes, pas de papillons.',acts:['plantes','prairie']},
+ {k:'lu',ic:'🪲',n:'Lucane cerf-volant',l:['Lucanus cervus'],st:'Espèce d’intérêt européen (directive Habitats, annexe II).',need:'Sa larve vit plusieurs années dans le bois mort enterré de chêne ou d’autres feuillus.',acts:['bo']},
+ {k:'am',ic:'🐸',n:'Grenouilles, crapauds et tritons',l:['Bufo bufo','Rana temporaria','Ichthyosaura alpestris','Lissotriton','Triturus','Pelophylax','Alytes obstetricans'],st:'Espèces protégées en Belgique.',need:'Une mare sans poissons à berges en pente douce, et des abris humides pour l’hiver (bois, pierres).',acts:['mare','bo','pi']},
+ {k:'re',ic:'🦎',n:'Orvet et lézards',l:['Anguis fragilis','Podarcis muralis','Zootoca vivipara','Lacerta agilis'],st:'Espèces protégées en Belgique.',need:'Des refuges chauds et secs : tas de pierres, murets sans mortier, bordures herbeuses.',acts:['pi','bo']},
+ {k:'ch',ic:'🐦',n:'Chardonneret et verdier',l:['Carduelis carduelis','Chloris chloris'],st:'Mangeurs de graines, ils profitent des tiges laissées debout en hiver.',need:'Des plantes montées en graines (cardère, centaurée, tournesol) et des arbustes pour nicher.',acts:['plantes','mg']}];
+/* plantes nourricières (espèces indigènes ou très utilisées en Belgique) */
+const HOST67=[
+ ['🦋 Chenilles de papillons',[['Ortie dioïque (dans un coin)','Paon du jour, petite tortue, vulcain'],['Lotier corniculé','Azuré commun'],['Bourdaine, nerprun purgatif','Citron'],['Cardamine des prés, alliaire','Aurore'],['Herbes hautes non tondues','Myrtil, tircis, hespéries'],['Lierre grimpant','Azuré des nerpruns']]],
+ ['🐝 Abeilles et bourdons',[['Saule marsault','pollen dès février–mars'],['Pulmonaire, lamier','printemps'],['Trèfles, lotier, vipérine','été'],['Centaurée, knautie, origan','été'],['Lierre en fleurs','automne, dernière ressource']]],
+ ['🐦 Oiseaux (baies et graines)',[['Aubépine, prunellier, églantier','baies d’hiver et abri épineux'],['Sureau noir, sorbier des oiseleurs','baies d’été et d’automne'],['Viorne obier, cornouiller sanguin','baies d’automne'],['Cardère, tournesol, centaurée','graines (chardonneret)']]],
+ ['🦇 Insectes de nuit (chauves-souris)',[['Chèvrefeuille des bois','parfum le soir, papillons de nuit'],['Onagre, silène blanc','fleurs nocturnes']]]];
+/* gestes et refuges proposés */
+const ACT67={
+ nm:{ic:'🐦',n:'Nichoir à mésanges',obj:'b67nm',diy:'nb',shop:'nichoir mésange',cost:'15–40 € (5–15 € de bois si vous le fabriquez)',tx:'À fixer sur un tronc ou un mur, entre 2 et 5 m, trou vers l’est ou le sud-est, à l’abri du soleil de midi. À poser de préférence entre fin août et mi-octobre.'},
+ mo:{ic:'🏠',n:'Nichoir à moineaux (colonie)',obj:'b67mo',diy:'mo',shop:'nichoir moineaux colonie',cost:'40–90 €',tx:'Le moineau vit en colonie : une boîte à 3 loges sous l’avancée du toit, à 3 m au moins, près d’une haie dense.'},
+ ma:{ic:'🕊️',n:'Nichoirs à martinets',obj:'b67ma',diy:'ma',shop:'nichoir martinet',cost:'30–70 € pièce',tx:'Sous l’avancée du toit, à 5 m au moins, 2 ou 3 côte à côte (20 cm entre les entrées), rien devant ni dessous sur quelques mètres. Pose de préférence en automne.'},
+ rg:{ic:'🐤',n:'Nichoir semi-ouvert',obj:'b67rg',diy:'rg',shop:'nichoir semi-ouvert rougegorge',cost:'15–30 €',tx:'Caché dans le lierre, une haie dense ou une plante grimpante, entre 1 et 2 m, hors de portée des chats.'},
+ cs:{ic:'🦇',n:'Gîte à chauves-souris',obj:'b67cs',diy:'cs',shop:'gîte chauves-souris',cost:'15–80 €',tx:'Fixé solidement sur un mur ou un tronc, à 3–6 m, face au sud, au sud-est ou au sud-ouest, loin de tout éclairage. Ne jamais l’ouvrir s’il est occupé.'},
+ he:{ic:'🦔',n:'Abri à hérisson',obj:'b67he',diy:'he',shop:'abri hérisson',cost:'40–95 € (10–25 € de bois)',tx:'Dans un coin calme, à l’ombre, entrée vers le sud-est et à l’abri des vents dominants ; couvrez-le de branchages et de feuilles. À installer en septembre–octobre, sans le déranger de novembre à mars.'},
+ hi:{ic:'🐝',n:'Hôtel à insectes ou bûche percée',obj:'b67hi',diy:'hi',shop:'hôtel à insectes',cost:'10–50 € (presque rien si vous le fabriquez)',tx:'Plein sud ou sud-est, dos aux vents dominants, à l’abri de la pluie, à 30 cm du sol au moins, près de fleurs. Plusieurs petits abris valent mieux qu’un grand.'},
+ sa:{ic:'🏜️',n:'Carré de sable pour abeilles sauvages',obj:'b67sa',diy:'sa',cost:'30–80 € de sable',tx:'Près de 70 % des abeilles sauvages nichent dans le sol. Un carré de sable non lavé, en plein soleil, sans plantes, leur offre un lieu de ponte.'},
+ bo:{ic:'🪵',n:'Tas de bois mort',obj:'b67bo',cost:'gratuit (bois de taille)',tx:'Bûches et branches de feuillus en tas, à mi-ombre, quelques bûches enterrées debout sur 30 à 50 cm : larves de coléoptères, hérissons, amphibiens et troglodytes y trouvent refuge.'},
+ pi:{ic:'🪨',n:'Tas de pierres ou muret sec',obj:'b67pi',cost:'0–50 €',tx:'Pierres empilées sans mortier, au soleil, avec des interstices : refuge chaud pour l’orvet, les lézards et de nombreux insectes.'},
+ ba:{ic:'💧',n:'Bain d’oiseaux',obj:'b67ba',shop:'bain oiseaux',cost:'15–60 €',tx:'Une coupelle de 2 à 5 cm d’eau, dans un endroit dégagé, à 2 m d’un buisson pour que les chats ne s’y cachent pas. Eau changée tous les 2 ou 3 jours.'},
+ mg:{ic:'🌻',n:'Mangeoire d’hiver',obj:'b67mg',shop:'mangeoire oiseaux',cost:'15–50 €',tx:'De novembre à mars seulement : graines de tournesol, boules de graisse sans filet ; jamais de pain. Nettoyez-la chaque semaine pour éviter les maladies.'},
+ pass:{ic:'🚪',n:'Passages à hérisson dans les clôtures',cost:'gratuit',tx:'Une ouverture de 13 × 13 cm au bas de chaque clôture ou mur mitoyen relie les jardins entre eux. Prévenez vos voisins : c’est le geste le plus utile pour le hérisson.'},
+ light:{ic:'🌙',n:'Nuit noire au jardin',cost:'0 €',tx:'Éclairage extérieur limité au strict nécessaire, orienté vers le sol, avec détecteur ou minuterie, en lumière chaude (ambre). Robot de tonte jamais la nuit.'},
+ hiro:{ic:'🏡',n:'Nids artificiels d’hirondelles',shop:'nid hirondelle fenêtre',cost:'20–40 € pièce',tx:'Plusieurs nids sous l’avancée du toit, à 4 m au moins, avec une planchette à 50 cm en dessous pour les fientes ; une flaque de boue au printemps les aide à construire.'},
+ plantes:{ic:'🌼',n:'Plantes nourricières',go:'massif',cost:'selon les plantes',tx:'Des fleurs de février à octobre et les plantes hôtes des chenilles : voir la liste ci-dessous. Les plantes indigènes accueillent le plus d’espèces.'},
+ prairie:{ic:'🌾',n:'Prairie fleurie ou tonte différenciée',go:'pelouse',cost:'30–60 € de semences pour 100 m²',tx:'Une partie de la pelouse fauchée seulement une ou deux fois par an (fin juin et septembre), ou au minimum une bande non tondue le long des haies jusqu’en juillet.'},
+ verger:{ic:'🍎',n:'Verger haute-tige',go:'verger',cost:'40–80 € par arbre',tx:'Des fruitiers haute-tige de variétés anciennes, sur une prairie fauchée : nichoirs naturels, fleurs au printemps, fruits pour la faune en automne.'},
+ haie:{ic:'🌳',n:'Haie champêtre indigène',go:'amenagements',cost:'3–6 € par plant',tx:'Au moins 5 essences indigènes mélangées (aubépine, charme, noisetier, viorne, cornouiller…), taillée hors période de nidification (pas d’avril à fin juillet).'},
+ mare:{ic:'🐸',n:'Mare naturelle',go:'amenagements',cost:'voir la mare',tx:'Une mare sans poissons, avec une berge en pente très douce et une zone de 60 cm de profondeur au moins : amphibiens, libellules et chauves-souris en profitent.'}};
+/* 1. données iNaturalist (observations validées autour du site) */
+async function inat67(q){const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),15000):0;
+  try{const r=await fetch('https://api.inaturalist.org/v1/observations/species_counts?'+q,ac?{signal:ac.signal}:{});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.results||[]).filter(x=>x&&x.taxon)}finally{if(tm)clearTimeout(tm)}}
+async function bioFetch67(force){if(S.lat==null||BIO.busy)return;const r=S.bio67.r||2,lg=typeof LANG!=='undefined'&&LANG==='nl'?'nl':typeof LANG!=='undefined'&&LANG==='en'?'en':'fr',key=`${S.lat.toFixed(3)},${S.lon.toFixed(3)},${r},${lg}`;
+  if(!force&&BIO.key===key&&BIO.data)return;const ck='plantania:bio67:'+key;
+  if(!force){try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<7*864e5&&c.d){BIO.data=c.d;BIO.key=key;BIO.err='';renderBio67();return}}catch(e){}}
+  BIO.busy=true;BIO.err='';renderBio67();
+  const base=`lat=${S.lat.toFixed(5)}&lng=${S.lon.toFixed(5)}&radius=${r}&quality_grade=research&locale=${lg}`;
+  try{const [fa,pl,th,intro]=await Promise.all([inat67(base+'&iconic_taxa=Aves,Mammalia,Amphibia,Reptilia,Insecta,Arachnida&per_page=500'),inat67(base+'&iconic_taxa=Plantae&per_page=300'),
+      inat67(base+'&threatened=true&per_page=200').catch(()=>[]),inat67(base+'&introduced=true&per_page=500').catch(()=>[])]);
+    const all=[...fa,...pl],n=all.length;let T=new Set(th.map(x=>x.taxon.id)),I=new Set(intro.map(x=>x.taxon.id));
+    /* filtres ignorés par l’API : on ne s’y fie pas */
+    if(n&&T.size>n*0.5)T=new Set();if(n&&I.size>n*0.6)I=new Set();
+    const sp=all.map(x=>{const t=x.taxon,g=IC67[t.iconic_taxon_name];return g?{id:t.id,l:t.name,n:t.preferred_common_name||'',g,c:x.count||0,ph:t.default_photo&&t.default_photo.square_url||'',thr:T.has(t.id)||t.threatened===true?1:0,intro:I.has(t.id)||t.introduced===true?1:0}:null}).filter(Boolean);
+    BIO.data={sp,t:Date.now(),r};BIO.key=key;try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),d:BIO.data}))}catch(e){}}
+  catch(e){BIO.err='Les observations naturalistes ne répondent pas pour le moment. Réessayez plus tard.'}
+  finally{BIO.busy=false;renderBio67();try{renderSyn()}catch(e){}}}
+const obsHas67=L_=>{const sp=BIO.data?BIO.data.sp:[];return sp.filter(x=>!x.intro&&L_.some(l=>x.l===l||x.l.startsWith(l+' ')))};
+/* 2. emplacements conseillés (soleil, ombre, façades, arbres) */
+function dom67(){try{return propDomain()}catch(e){return null}}
+function free67(p,O,D){if(D&&!inPolyLL(p,D))return false;if(O.polys.some(P=>inPolyLL(p,P)))return false;
+  if(O.lines.some(l=>{for(let k=0;k<l.pts.length-1;k++)if(distPtPoly(p,[l.pts[k],l.pts[k+1],l.pts[k]])<l.b+0.2)return true;return false}))return false;
+  if(O.pts.some(q=>llDist(p,q.p)<q.r+0.3))return false;if((S.obj43||[]).some(o=>llDist(p,[o.lat,o.lng])<1.2))return false;return true}
+function cands67(){const D=dom67();if(!D)return{D:null,C:[]};let O={polys:[],lines:[],pts:[]};try{O=occ63()}catch(e){}
+  const A=areaLL(D),mp=mPer(D[0][0]),la=D.map(p=>p[0]),lo=D.map(p=>p[1]),st=Math.max(0.7,Math.sqrt(A/350)),C=[];
+  for(let y=Math.min(...la);y<=Math.max(...la);y+=st/111320)for(let x=Math.min(...lo);x<=Math.max(...lo);x+=st/mp){const p=[y,x];if(free67(p,O,D))C.push(p)}
+  const B=bldList().filter(b=>b.length>2),dB=p=>B.length?Math.min(...B.map(b=>distPtPoly(p,b))):20,dE=p=>{try{return distEdge(p,D)}catch(e){return 5}};
+  const sh=[...(S.hedges||[]).flatMap(h=>h.pts),...(S.bed&&S.bed.ll?S.bed.ll:[]),...(S.obs||[]).filter(o=>o.type==='caduc'||o.type==='pers').map(o=>[o.lat,o.lng])];
+  const dS=p=>sh.length?Math.min(...sh.map(q=>llDist(p,q))):20,bed=S.bed&&S.bed.ll,dF=p=>bed?distPtPoly(p,bed):12;
+  let T=null,OB=null;try{T=sunTable();OB=obsAll()}catch(e){}
+  return{D,C:C.map(p=>({p,b:dB(p),e:dE(p),s:dS(p),f:dF(p),sun:null})),sun:c=>{if(c.sun==null){try{c.sun=T?sunHoursAt(c.p,T,OB):6}catch(e){c.sun=6}}return c.sun}}}
+function facade67(want){const B=bldList().filter(b=>b.length>2),D=dom67();let best=null;
+  B.forEach(P=>{const mp=mPer(P[0][0]);for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L_=llDist(a,b);if(L_<1.5)continue;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],eE=(b[1]-a[1])*mp,eN=(b[0]-a[0])*111320;
+    let nE=eN,nN=-eE;const nl=Math.hypot(nE,nN)||1;nE/=nl;nN/=nl;let q=[m[0]+nN*0.4/111320,m[1]+nE*0.4/mp];if(inPolyLL(q,P)){nE=-nE;nN=-nN}
+    const brg=(Math.atan2(nE,nN)*180/Math.PI+360)%360,dev=Math.min(...want.map(w=>Math.abs(((brg-w+540)%360)-180)));if(dev>70)continue;
+    /* plusieurs nichoirs sur une même façade : décalés le long du mur */
+    q=null;for(const f of [.5,.3,.7,.15,.85]){const c=[a[0]+(b[0]-a[0])*f+nN*0.4/111320,a[1]+(b[1]-a[1])*f+nE*0.4/mp];if(!(S.obj43||[]).some(o=>llDist(c,[o.lat,o.lng])<1.1)){q=c;break}}if(!q)continue;
+    const sc=-dev+Math.min(L_,8)*2+(D&&inPolyLL(q,D)?25:0);if(!best||sc>best.sc)best={p:q,sc,brg}}});
+  return best}
+function tree67(minH){const T=[...(S.obs||[]).filter(o=>(o.type==='caduc'||o.type==='pers')&&(o.h||6)>=minH).map(o=>[o.lat,o.lng]),...(S.trees||[]).map(t=>t.pts&&t.pts[0]).filter(Boolean)];
+  const free=T.filter(p=>!(S.obj43||[]).some(o=>isBio67(o.t)&&llDist(p,[o.lat,o.lng])<1.5));if(!free.length)return null;const p=free[0];return[p[0]-0.35/111320,p[1]+0.35/mPer(p[0])]}
+function place67(k){const A=ACT67[k];if(!A||!A.obj)return null;
+  if(k==='nm'){const t=tree67(4);if(t)return{p:t,w:'sur l’arbre'};const f=facade67([90,135]);if(f)return{p:f.p,w:'sur la façade est ou sud-est'}}
+  if(k==='mo'){const f=facade67([90,45,135]);if(f)return{p:f.p,w:'sous l’avancée du toit'}}
+  if(k==='ma'){const f=facade67([0,45,90]);if(f)return{p:f.p,w:'sous l’avancée du toit, façade la plus fraîche'}}
+  if(k==='cs'){const f=facade67([180,135,225]);if(f)return{p:f.p,w:'sur la façade ensoleillée'};const t=tree67(6);if(t)return{p:t,w:'sur un grand arbre'}}
+  if(k==='rg'){const h=(S.hedges||[])[0];if(h&&h.pts.length){const p=h.pts[Math.floor(h.pts.length/2)];return{p,w:'dans la haie'}}}
+  const K=cands67();if(!K.C.length)return null;
+  const top=(f,n)=>K.C.map(c=>({c,v:f(c)})).sort((a,b)=>b.v-a.v).slice(0,n||40);
+  const pick=(pre,fin)=>{const T=top(pre,40);T.forEach(t=>{t.v2=fin(t.c,K.sun(t.c))});T.sort((a,b)=>b.v2-a.v2);return T[0]&&T[0].v2>-1e8?T[0].c.p:null};
+  let p=null,w='';
+  if(k==='sa'){p=pick(c=>-c.f*0.3+Math.min(c.b,6)*0.2-c.e*0.1,(c,s)=>s<5?-1e9:s*2-c.f*0.3);w='au plus ensoleillé, près des fleurs'}
+  else if(k==='hi'){p=pick(c=>-c.e*0.6-c.f*0.2,(c,s)=>s<4.5?-1e9:s*1.5-c.e-c.f*0.2);w='au soleil, contre une limite, près des fleurs'}
+  else if(k==='he'){p=pick(c=>Math.min(c.b,15)*0.4-c.e-c.s*0.3,(c,s)=>-Math.abs(s-3)-c.e*0.8+Math.min(c.b,15)*0.3);w='dans un coin calme et ombragé'}
+  else if(k==='bo'){p=pick(c=>Math.min(c.b,15)*0.3-c.e*0.8,(c,s)=>-Math.abs(s-4)-c.e*0.6+Math.min(c.b,15)*0.2);w='à mi-ombre, en fond de jardin'}
+  else if(k==='pi'){p=pick(c=>-c.e*0.6,(c,s)=>s*1.2-c.e*0.5);w='au soleil, en bordure'}
+  else if(k==='rg'){p=pick(c=>-c.s-c.e*0.5,(c,s)=>-c.s-c.e*0.4);w='près des arbustes'}
+  else if(k==='ba'||k==='mg'){p=pick(c=>(c.s>=2?2:-5)-Math.abs(c.b-6)*0.3,(c,s)=>(c.s>=2?2:-5)-Math.abs(c.b-6)*0.3);w='dégagé, visible depuis la maison'}
+  else{p=pick(c=>-c.e,(c,s)=>s-c.e);w=''}
+  return p?{p,w}:null}
+function addObj67(k,auto){const A=ACT67[k];const R=place67(k);if(!R)return null;const o={id:Date.now()+Math.floor(Math.random()*1000),t:A.obj,lat:R.p[0],lng:R.p[1],rot:(()=>{try{return houseAx43()}catch(e){return 0}})()};if(auto)o.auto=1;S.obj43.push(o);return{o,w:R.w}}
+/* 3. contexte et priorités */
+function ctx67(){const D=dom67(),A=D?areaLL(D):0,reg=regionKey(),placed=t=>(S.obj43||[]).filter(o=>o.t===t).length,B=bldList().filter(b=>b.length>2).length,
+  trees=(S.obs||[]).filter(o=>o.type==='caduc'||o.type==='pers').length+(S.trees||[]).length;return{D,A,reg,placed,B,trees,obs:!!(BIO.data&&BIO.data.sp.length)}}
+function prio67(k,c){const s=SPEC67.filter(x=>x.acts.includes(k)),seen=s.some(x=>obsHas67(x.l).length);let v={he:6,nm:6,hi:6,sa:5,cs:5,mo:4,ma:4,rg:4,bo:4,pi:3,ba:3,mg:2,pass:6,light:3,hiro:2,plantes:7,prairie:5,verger:3,haie:5,mare:4}[k]||1;
+  if(seen)v+=3;if(c.reg==='bxl'&&(k==='mo'||k==='ma'||k==='hiro'))v+=3;
+  if(['mo','ma','hiro','cs'].includes(k)&&!c.B)v-=6;if(k==='verger'&&c.A<400)v-=6;if(k==='he'&&c.A<40)v-=4;if(['bo','pi','sa'].includes(k)&&c.A<30)v-=4;if(k==='mare'&&(S.ponds||[]).length)v-=10;
+  if(k==='haie'&&(S.hedges||[]).some(h=>h.type==='champetre'))v-=10;if(k==='pass'&&!(S.fences||[]).length&&!(S.walls41||[]).length)v-=2;
+  const A=ACT67[k];if(A.obj&&c.placed(A.obj))v-=3;return v}
+/* 4. plans à construire (cotes en mm) */
+const NB67={mb:{n:'Mésange bleue, nonnette, huppée',a:130,H:230,hT:170,d:28,pose:'2 à 5 m'},mc:{n:'Mésange charbonnière, sittelle, moineau friquet',a:140,H:230,hT:170,d:32,pose:'2 à 6 m'},mn:{n:'Mésange noire',a:100,H:170,hT:110,d:26,pose:'2 à 4 m'}};
+function diyPlan67(k){const t=20;
+  if(k==='nb'){const S_=NB67[BIO.sp]||NB67.mb,a=S_.a,Hf=S_.H+t,Hb=Hf+30;
+    return{title:`Nichoir « boîte aux lettres » — ${S_.n}`,intro:`Intérieur ${a/10} × ${a/10} cm, hauteur ${S_.H/10} cm, trou de ${S_.d} mm dont le bas est à ${S_.hT/10} cm du fond. Bois brut non traité de ${t} mm (sapin, mélèze, douglas).`,
+      pieces:[{n:'Arrière',w:a,h:Hb+80,note:'dépasse de 8 cm sous le fond pour la fixation'},{n:'Avant',w:a,h:Hf-5,hole:{d:S_.d,y:S_.hT+t+S_.d/2}},{n:'Côté ×2',w:a+2*t,h:Hf,h2:Hb,trap:1},{n:'Fond',w:a,h:a,drain:1},{n:'Toit',w:a+2*t+40,h:a+2*t+50}],
+      mat:[`Planche de ${a+2*t+40 > 200?220:200} × ${t} mm, longueur ≈ ${nf((Hb+80+Hf+2*Hb+a+a+2*t+50+60)/1000,2)} m`,'Vis inox 4 × 40 mm (une vingtaine)','Charnière ou bande de caoutchouc pour le toit','Scie cloche ou mèche plate de '+S_.d+' mm, foret de 6 mm'],
+      steps:['Tracez et sciez les pièces ; ne poncez pas l’intérieur de la façade (les jeunes s’y agrippent pour sortir).',`Percez le trou de ${S_.d} mm, et 4 trous de 6 mm dans le fond pour l’écoulement de l’eau.`,'Vissez les côtés sur l’arrière, posez le fond à l’intérieur (8 cm au-dessus du bas de l’arrière), puis l’avant : laissez 5 mm sous le toit pour l’aération.','Fixez le toit avec la charnière ou la bande de caoutchouc côté arrière : il doit s’ouvrir pour le nettoyage.','Ni perchoir (il aide les prédateurs), ni peinture ou vernis à l’intérieur ; l’extérieur peut recevoir de l’huile de lin.'],
+      pose:[['Hauteur',S_.pose],['Orientation','est ou sud-est, jamais face aux vents dominants ni au soleil de midi'],['Période','fin août à mi-octobre (ou avant février)'],['Distance','15 à 20 m entre deux nichoirs de mésange bleue, 40 à 50 m pour la charbonnière'],['Entretien','vider et brosser à l’eau bouillante en septembre–octobre, après la nichée']]}}
+  if(k==='rg'){const a=120,Hf=t+100,Hb=t+200;return{title:'Nichoir semi-ouvert — rougegorge, rougequeue noir, bergeronnette',intro:'Intérieur 12 × 12 cm, façade basse de 10 cm laissant une large ouverture. Bois brut non traité de 20 mm.',
+      pieces:[{n:'Arrière',w:a,h:Hb+80},{n:'Avant (bas)',w:a,h:Hf},{n:'Côté ×2',w:a+2*t,h:Hf+60,h2:Hb,trap:1},{n:'Fond',w:a,h:a,drain:1},{n:'Toit',w:a+2*t+40,h:a+2*t+60}],
+      mat:['Planche de 200 × 20 mm, longueur ≈ 1,2 m','Vis inox 4 × 40 mm','Charnière ou bande de caoutchouc'],
+      steps:['Sciez les pièces ; la façade ne monte qu’à 10 cm : l’oiseau entre par le haut.','Assemblez côtés, arrière et fond, puis la façade basse.','Fixez le toit ouvrant, débordant de 6 cm à l’avant pour protéger l’entrée de la pluie.'],
+      pose:[['Hauteur','1 à 2 m'],['Emplacement','caché dans le lierre, une haie dense ou une plante grimpante, hors de portée des chats'],['Orientation','est à sud-est, à l’ombre'],['Entretien','vider en automne']]}}
+  if(k==='mo'){const a=140,Hf=230+t,Hb=Hf+30,W=3*a+2*t;return{title:'Nichoir à moineaux domestiques — 3 loges',intro:`Trois loges de ${a/10} × ${a/10} cm séparées par des cloisons, trous de 34 mm. Le moineau niche en colonie : une seule boîte loge trois couples.`,
+      pieces:[{n:'Arrière',w:W,h:Hb+80},{n:'Avant',w:W,h:Hf-5,holes:[0,1,2].map(i=>({d:34,x:a/2+i*(a+t),y:170+t+17}))},{n:'Côté ×2',w:a+2*t,h:Hf,h2:Hb,trap:1},{n:'Cloison ×2',w:a,h:Hf-t},{n:'Fond',w:W,h:a,drain:1},{n:'Toit',w:W+2*t+40,h:a+2*t+50}],
+      mat:['Panneau ou planches de 20 mm (bois massif non traité ou contreplaqué extérieur), ≈ 0,45 m²','Vis inox 4 × 40 mm','Mèche de 34 mm'],
+      steps:['Sciez les pièces, percez les trois trous de 34 mm au milieu de chaque loge.','Assemblez arrière, côtés et fond, puis glissez les deux cloisons.','Vissez l’avant (5 mm d’aération sous le toit) et fixez le toit ouvrant.'],
+      pose:[['Hauteur','3 m au moins (jusqu’à 8 m)'],['Emplacement','sous l’avancée du toit, près d’une haie dense ou de buissons'],['Orientation','est ou nord-est, à l’abri du plein soleil'],['Entretien','nettoyer en automne']]}}
+  if(k==='ma'){const t2=15,L_=400,P=250,H=110;return{title:'Nichoir à martinets noirs',intro:`Intérieur ${L_/10} × ${P/10} cm pour ${H/10} cm de haut ; entrée ovale ou rectangulaire de 3 × 6,5 cm au moins, décentrée, dans le bas de la façade. Bois de 15 mm.`,
+      pieces:[{n:'Avant',w:L_+2*t2,h:H+t2,slot:{w:65,h:30,x:60,y:t2+5}},{n:'Arrière',w:L_+2*t2,h:H+t2+100},{n:'Côté ×2',w:P,h:H+t2},{n:'Fond (rugueux)',w:L_,h:P},{n:'Toit',w:L_+2*t2+30,h:P+2*t2+30}],
+      mat:['Planches de 15 mm non rabotées (fond rugueux ou rainuré)','Vis inox 3,5 × 30 mm','Scie sauteuse pour l’entrée'],
+      steps:['Découpez l’entrée près d’une extrémité, à quelques mm du fond : l’intérieur reste sombre de l’autre côté.','Rainurez ou laissez brut le fond pour que les oiseaux s’y déplacent.','Assemblez ; le nichoir doit rester horizontal, jamais incliné vers le haut.'],
+      pose:[['Hauteur','5 m au moins, le plus haut possible'],['Emplacement','sous l’avancée du toit, 2 ou 3 nichoirs côte à côte, 20 cm entre les entrées'],['Accès','rien devant ni sous l’entrée sur quelques mètres (pas d’arbre, de câble ou de grimpante)'],['Période','de préférence en automne ; les martinets sont présents de mai à début août'],['Sécurité','travail en hauteur : à faire à plusieurs ou par un professionnel']]}}
+  if(k==='cs'){return{title:'Gîte à chauves-souris (pipistrelles)',intro:'Caisson plat, sans fond : les chauves-souris entrent par une fente de 20 mm en bas et s’accrochent à la planche arrière, laissée brute et rainurée. Bois brut non traité et non poncé de 20 mm au moins.',
+      pieces:[{n:'Arrière (rainuré)',w:200,h:400,grooves:1,note:'dépasse de 10 cm sous l’avant : piste d’atterrissage'},{n:'Avant',w:200,h:300},{n:'Tasseau ×2',w:20,h:300,note:'20 × 20 mm : lame d’air de 20 mm'},{n:'Toit',w:250,h:120,note:'recouvert d’ardoise ou de roofing'}],
+      mat:['Planche brute de 200 × 20 mm, ≈ 0,8 m','2 tasseaux de 20 × 20 × 300 mm','Ardoise ou morceau de roofing','Vis inox'],
+      steps:['Rainurez l’intérieur de la planche arrière (traits de scie horizontaux tous les 1 à 2 cm).','Vissez les deux tasseaux sur les bords de l’arrière, en haut, puis l’avant sur les tasseaux : il reste 10 cm d’arrière libre en bas.','Fermez le haut par le toit, bien jointif (pas de courant d’air), et couvrez-le d’ardoise ou de roofing.','Aucun produit (ni peinture, ni vernis, ni traitement) : il intoxiquerait les animaux.'],
+      pose:[['Hauteur','3 à 6 m'],['Orientation','sud, sud-est ou sud-ouest, au soleil une bonne partie de la journée'],['Fixation','solide (un gîte qui bouge n’est pas occupé), sur un mur ou un tronc, entrée dégagée'],['À éviter','tout éclairage nocturne à proximité'],['Entretien','aucun : ne jamais ouvrir un gîte occupé']]}}
+  if(k==='he'){const T=18;return{title:'Abri à hérisson',intro:'Chambre de 40 × 30 cm pour 30 cm de haut, entrée de 13 × 13 cm par un couloir en chicane : le hérisson passe, le chat et le renard non. Bois brut non traité de 18 mm.',
+      pieces:[{n:'Plancher',w:440,h:340,drain:1},{n:'Grand côté ×2',w:440,h:300},{n:'Petit côté (entrée)',w:340-2*T,h:300,slot:{w:130,h:130,x:20,y:0}},{n:'Petit côté',w:340-2*T,h:300},{n:'Cloison (chicane)',w:200,h:300},{n:'Couloir : côtés ×2',w:300,h:130},{n:'Couloir : dessus',w:300,h:130+2*T},{n:'Toit amovible',w:520,h:420}],
+      mat:['≈ 1,3 m² de planches de 18 mm non traitées (une caisse à vin peut servir de base)','Roofing ou bâche pour le toit','4 briques pour surélever','Feuilles mortes sèches ou paille pour la litière'],
+      steps:['Découpez l’entrée de 13 × 13 cm au ras du sol dans un petit côté.','Vissez la cloison à 15 cm de l’entrée : elle forme un couloir qui protège la chambre.','Ajoutez le couloir extérieur de 30 cm devant l’entrée.','Percez quelques trous de 8 mm dans le plancher et en haut d’une paroi pour l’aération.','Posez la caisse sur 4 briques, couvrez le toit de roofing, puis le tout de branchages et de feuilles. Garnissez l’intérieur de feuilles sèches.'],
+      pose:[['Emplacement','coin calme, à l’ombre, au pied d’une haie ou d’un tas de bois'],['Entrée','vers le sud-est, à l’abri des vents dominants et de la pluie'],['Période','septembre–octobre ; ne pas déranger de novembre à mars (hibernation)'],['Entretien','changer la litière en avril, quand l’abri est vide'],['Accès','un passage de 13 × 13 cm sous les clôtures pour qu’il puisse venir']]}}
+  if(k==='hi'){return{title:'Bûche percée et fagot de tiges pour abeilles solitaires',intro:'Les osmies pondent dans des trous lisses et borgnes de 3 à 10 mm, profonds d’environ 10 fois leur diamètre. Une bûche de bois dur percée et un fagot de tiges creuses suffisent.',
+      pieces:[{n:'Bûche de feuillu (chêne, hêtre, frêne)',w:150,h:200,grid:1},{n:'Fagot de tiges creuses',w:150,h:150,stems:1},{n:'Petit toit',w:220,h:150}],
+      mat:['Bûche de bois dur sec et non traité, ≈ 15 × 20 cm','Tiges creuses de 3 à 9 mm (roseau, bambou, ronce, sureau), coupées à 15 cm, fermées d’un côté par un nœud','Forets de 4, 6 et 8 mm','Planchette pour le toit, ficelle ou boîte de conserve'],
+      steps:['Percez dans le côté de la bûche (pas dans le bout, qui se fend) des trous de 4, 6 et 8 mm, profonds de 5 à 10 cm, espacés de 2 cm, sans traverser.','Poncez l’entrée des trous : les échardes abîment les ailes.','Liez une vingtaine de tiges en fagot, nœud au fond, et glissez-le dans une boîte ou sous un petit toit.','Évitez les pommes de pin, la paille et les trous trop gros : ils attirent surtout araignées et perce-oreilles.'],
+      pose:[['Orientation','plein sud ou sud-est, dos aux vents dominants'],['Hauteur','30 à 50 cm du sol au moins, fixé solidement'],['Abri','sous un débord de toit, à l’abri de la pluie'],['Fleurs','à moins de 200 m de fleurs indigènes (les abeilles solitaires volent peu loin)'],['Entretien','renouveler les tiges tous les 2 ans ; garder celles qui sont bouchées (occupées)']]}}
+  if(k==='sa'){return{title:'Carré de sable pour abeilles sauvages terricoles',intro:'Près de 70 % des abeilles sauvages nichent dans le sol. Un carré de sable non lavé, en plein soleil et sans plantes, leur offre un lieu de ponte.',
+      section:1,pieces:[],
+      mat:['Sable non lavé (de carrière ou de rivière, un peu limoneux) : ≈ 0,4 m³ par m²','Quelques pierres et bûches pour la bordure','Bêche, brouette'],
+      steps:['Choisissez l’endroit le plus ensoleillé (6 h de soleil par jour au moins), idéalement en légère pente vers le sud.','Retirez la terre végétale sur 1,5 × 1,5 m au moins (2 à 10 m² idéalement) et creusez 40 cm.','Remplissez de sable non lavé, en formant une petite butte ou un talus de 20 cm vers le sud.','Bordez de pierres et de bois mort : refuges et repères pour les abeilles. Ne marchez pas dessus et n’arrosez pas.','Le substrat doit s’effriter sous l’ongle : ni sable de jeu lavé et trop meuble, ni argile trop dure.'],
+      pose:[['Soleil','6 h par jour au moins, sans ombre de midi'],['Surface','1,5 × 1,5 m au minimum, 2 à 10 m² idéalement'],['Profondeur','40 cm'],['Entretien','arracher les plantes qui s’installent, au printemps et tous les 3 ans à fond'],['Fleurs','des fleurs riches en pollen à proximité (saule, trèfle, vipérine, centaurée)']]}}
+  return null}
+/* dessin coté des pièces */
+function diySvg67(P){if(P.section)return sandSvg67();const sc=0.62,gap=26,maxW=980;let x=gap,y=34,rowH=0,items=[];
+  P.pieces.forEach(pc=>{const w=pc.w*sc,h=Math.max(pc.h,pc.h2||0)*sc;if(x+w+gap>maxW&&x>gap){x=gap;y+=rowH+58;rowH=0}items.push({pc,x,y,w,h});x+=Math.max(w,96)+gap;rowH=Math.max(rowH,h)});
+  const H=y+rowH+48,o=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxW} ${H}" width="${maxW}" height="${H}" font-family="system-ui,sans-serif" font-size="12" role="img" aria-label="${esc(P.title)}"><rect width="100%" height="100%" fill="#fff"/>`];
+  items.forEach(({pc,x,y,w,h})=>{const fill='#f3e3c3',st='#7a5a32';
+    if(pc.trap){const h1=pc.h*sc,h2=pc.h2*sc;o.push(`<polygon points="${x},${y+h-h1} ${x+w},${y+h-h2} ${x+w},${y+h} ${x},${y+h}" fill="${fill}" stroke="${st}" stroke-width="1.4"/>`,`<text x="${x}" y="${y+h-h1-6}" font-size="10" fill="#555">avant ${pc.h}</text><text x="${x+w}" y="${y+h-h2-6}" font-size="10" fill="#555" text-anchor="end">arrière ${pc.h2}</text>`)}
+    else o.push(`<rect x="${x}" y="${y+h-pc.h*sc}" width="${w}" height="${pc.h*sc}" fill="${fill}" stroke="${st}" stroke-width="1.4"/>`);
+    const top=y+h-(pc.trap?pc.h2:pc.h)*sc,bot=y+h;
+    if(pc.hole)o.push(`<circle cx="${x+w/2}" cy="${bot-pc.hole.y*sc}" r="${pc.hole.d*sc/2}" fill="#fff" stroke="${st}"/><text x="${x+w/2+pc.hole.d*sc/2+3}" y="${bot-pc.hole.y*sc+4}" font-size="10">Ø ${pc.hole.d}</text>`);
+    (pc.holes||[]).forEach(hl=>o.push(`<circle cx="${x+hl.x*sc}" cy="${bot-hl.y*sc}" r="${hl.d*sc/2}" fill="#fff" stroke="${st}"/>`));if(pc.holes)o.push(`<text x="${x+3}" y="${bot-pc.holes[0].y*sc-14}" font-size="10">3 × Ø ${pc.holes[0].d}</text>`);
+    if(pc.slot)o.push(`<rect x="${x+pc.slot.x*sc}" y="${bot-(pc.slot.y+pc.slot.h)*sc}" width="${pc.slot.w*sc}" height="${pc.slot.h*sc}" rx="${Math.min(pc.slot.h,pc.slot.w)*sc/2.5}" fill="#fff" stroke="${st}"/><text x="${x+(pc.slot.x+pc.slot.w)*sc+3}" y="${bot-(pc.slot.y+pc.slot.h/2)*sc+4}" font-size="10">${pc.slot.w} × ${pc.slot.h}</text>`);
+    if(pc.drain)[[.2,.2],[.8,.2],[.2,.8],[.8,.8]].forEach(([a,b])=>o.push(`<circle cx="${x+w*a}" cy="${top+(bot-top)*b}" r="2.2" fill="#fff" stroke="${st}"/>`));
+    if(pc.grooves)for(let g=top+8;g<bot-4;g+=8)o.push(`<line x1="${x+4}" y1="${g}" x2="${x+w-4}" y2="${g}" stroke="${st}" stroke-width=".5"/>`);
+    if(pc.grid){const ds=[4,6,8];let r=0;for(let gy=top+12;gy<bot-8;gy+=16,r++)for(let gx=x+12;gx<x+w-8;gx+=18)o.push(`<circle cx="${gx}" cy="${gy}" r="${ds[r%3]*sc*0.5+0.8}" fill="#5a4022"/>`)}
+    if(pc.stems)for(let gy=top+8;gy<bot-4;gy+=11)for(let gx=x+8;gx<x+w-4;gx+=11)o.push(`<circle cx="${gx}" cy="${gy}" r="4.4" fill="#e8d7a0" stroke="${st}" stroke-width=".7"/><circle cx="${gx}" cy="${gy}" r="2" fill="#6b5226"/>`);
+    o.push(`<text x="${x}" y="${bot+16}" font-weight="600">${esc(pc.n)}</text><text x="${x}" y="${bot+30}" fill="#444">${pc.w} × ${pc.trap?pc.h+'→'+pc.h2:pc.h} mm</text>`);if(pc.note)o.push(`<text x="${x}" y="${bot+43}" font-size="10" fill="#666">${esc(pc.note)}</text>`)});
+  o.push(`<text x="${gap}" y="18" font-size="13" font-weight="700">${esc(P.title)} — cotes en mm, épaisseur du bois non comprise dans les dessins</text></svg>`);return o.join('')}
+function sandSvg67(){return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" font-family="system-ui,sans-serif" font-size="12" role="img" aria-label="Coupe du carré de sable"><rect width="100%" height="100%" fill="#fff"/>
+  <text x="20" y="22" font-size="13" font-weight="700">Carré de sable pour abeilles terricoles — coupe</text>
+  <rect x="20" y="150" width="720" height="120" fill="#8b6a45" opacity=".55"/><rect x="20" y="140" width="720" height="12" fill="#6f9a4a"/>
+  <path d="M190 140 L190 230 L560 230 L560 140 L520 118 L330 104 Z" fill="#e8cf8a" stroke="#a88842"/>
+  <circle cx="200" cy="132" r="12" fill="#9b9b9b"/><circle cx="548" cy="130" r="10" fill="#9b9b9b"/><rect x="150" y="122" width="34" height="16" rx="6" fill="#7a5a32"/><rect x="566" y="124" width="40" height="14" rx="6" fill="#7a5a32"/>
+  ${[250,300,360,420,470].map((x,i)=>`<path d="M${x} ${128-(i%2)*8} l0 ${40+i*6}" stroke="#6b4f1f" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${x}" cy="${168+i*6+(i%2?-8:0)}" r="4" fill="#6b4f1f"/>`).join('')}
+  <line x1="600" y1="140" x2="600" y2="230" stroke="#333"/><text x="606" y="190">40 cm de sable non lavé</text>
+  <line x1="190" y1="248" x2="560" y2="248" stroke="#333"/><text x="300" y="264">1,5 m au moins (2 à 10 m² idéalement)</text>
+  <text x="330" y="96">butte de 20 cm, pente vers le sud ☀</text><text x="30" y="122">pierres et bois mort en bordure</text></svg>`}
+function diyHTML67(P,print){const svg=diySvg67(P);return `<h${print?1:4}>${esc(P.title)}</h${print?1:4}><p>${esc(P.intro)}</p>
+  ${P.pieces.length?`<table class="stack"><thead><tr><th>Pièce</th><th>Dimensions (mm)</th><th>Détail</th></tr></thead><tbody>${P.pieces.map(pc=>`<tr><td>${esc(pc.n)}</td><td>${pc.w} × ${pc.trap?pc.h+' à '+pc.h2:pc.h}</td><td>${esc([pc.hole?'trou Ø '+pc.hole.d+' mm, bas du trou à '+(pc.hole.y-pc.hole.d/2-20)+' mm du fond':'',pc.holes?pc.holes.length+' trous Ø '+pc.holes[0].d+' mm':'',pc.slot?'ouverture '+pc.slot.w+' × '+pc.slot.h+' mm':'',pc.drain?'trous d’écoulement Ø 6 à 8 mm':'',pc.grooves?'face intérieure rainurée':'',pc.note||''].filter(Boolean).join(' ; ')||'—')}</td></tr>`).join('')}</tbody></table>`:''}
+  <div class="diy67svg">${svg}</div>
+  <h${print?2:5}>Matériel</h${print?2:5}><ul>${P.mat.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>
+  <h${print?2:5}>Étapes</h${print?2:5}><ol>${P.steps.map(m=>`<li>${esc(m)}</li>`).join('')}</ol>
+  <h${print?2:5}>Pose et entretien</h${print?2:5}><table class="stack"><tbody>${P.pose.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table>`}
+function diyPrint67(){const P=diyPlan67(BIO.diy);if(!P)return;const w=window.open('','_blank');if(!w){toast('Autorisez l’ouverture des fenêtres pour imprimer le plan.');return}
+  w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(P.title)} — Plantania</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#222}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #bbb;padding:4px 8px;text-align:left;vertical-align:top}svg{max-width:100%;height:auto}h1{font-size:21px}h2{font-size:16px;margin:18px 0 6px}</style></head><body>${diyHTML67(P,true)}<p style="color:#666;font-size:12px">Plan proposé par Plantania — dimensions d’après les recommandations des associations de protection de la nature (Natagora, LPO, Bruxelles Environnement).</p><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);w.document.close()}
+const DIYL67=[['nb','🐦 Nichoir à mésanges'],['rg','🐤 Nichoir semi-ouvert'],['mo','🏠 Nichoir à moineaux (3 loges)'],['ma','🕊️ Nichoir à martinets'],['cs','🦇 Gîte à chauves-souris'],['he','🦔 Abri à hérisson'],['hi','🐝 Bûche percée et tiges'],['sa','🏜️ Carré de sable (abeilles)']];
+/* 5. où se procurer (associations et commerces spécialisés, sans lien commercial) */
+function shops67(q){return `<ul class="shop67">
+  <li><a href="https://www.fr.vivara.be" target="_blank" rel="noopener">Vivara</a> — nichoirs, gîtes et abris conçus avec Natagora</li>
+  <li><a href="https://protectiondesoiseaux.be" target="_blank" rel="noopener">Ligue royale belge pour la protection des oiseaux</a> — boutique dont les bénéfices financent la protection</li>
+  <li><a href="${mapsUrl(q||'nichoir oiseaux jardinerie')}" target="_blank" rel="noopener">Jardineries et magasins proches${PLACE.commune?' de '+esc(PLACE.commune):''}</a></li></ul>`}
+/* 6. rendu de l’onglet */
+function sp67(x){return `<a class="sp67" href="https://www.inaturalist.org/taxa/${x.id}" target="_blank" rel="noopener">${x.ph?`<img loading="lazy" src="${esc(x.ph)}" alt="" width="56" height="56">`:'<span class="ph67" aria-hidden="true">'+G67[x.g][0]+'</span>'}<span><b>${esc(x.n||x.l)}</b>${x.n?`<i>${esc(x.l)}</i>`:''}<small>${x.c} observation${x.c>1?'s':''}${x.thr?' · <em class="thr67">sur liste rouge</em>':''}</small></span></a>`}
+function actCard67(k,c){const A=ACT67[k],n=A.obj?c.placed(A.obj):0,sp=SPEC67.filter(x=>x.acts.includes(k)).map(x=>x.n.toLowerCase());
+  return `<div class="act67" data-k="${k}"><h5><span aria-hidden="true">${A.ic}</span> ${esc(A.n)}${n?` <span class="ok67">✓ ${n} sur le plan</span>`:''}</h5><p class="small">${esc(A.tx)}</p>${sp.length?`<p class="small note">Pour : ${esc(sp.slice(0,4).join(', '))}.</p>`:''}<p class="small">Coût indicatif : ${esc(A.cost)}</p>
+   <div class="chips">${A.obj?`<button type="button" data-b67="place" data-k="${k}">${n?'En ajouter un':'Placer sur le plan'}</button>`:''}${A.diy?`<button type="button" data-b67="diy" data-k="${A.diy}">Plan pour le fabriquer</button>`:''}${A.go?`<button type="button" data-b67="go" data-k="${A.go}">${A.go==='massif'?'Voir la composition':A.go==='pelouse'?'Voir la pelouse':A.go==='verger'?'Voir le verger':'Tracer sur la carte'}</button>`:''}${A.shop?`<a class="chip" href="${mapsUrl(A.shop)}" target="_blank" rel="noopener">Où l’acheter près de chez vous</a>`:''}</div></div>`}
+function renderBio67(){const box=$('#bioBox');if(!box)return;if(S.lat==null){box.innerHTML='<p class="state">Choisissez d’abord un site sur la carte.</p>';return}
+  const c=ctx67(),d=BIO.data,sp=d?d.sp:[],nat=sp.filter(x=>!x.intro),ex=sp.length-nat.length,grp=k=>nat.filter(x=>x.g===k).sort((a,b)=>b.thr-a.thr||b.c-a.c);
+  const acts=Object.keys(ACT67).map(k=>({k,v:prio67(k,c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),main=acts.slice(0,8),more=acts.slice(8);
+  const specs=SPEC67.filter(s=>!s.big||c.A>=1500||obsHas67(s.l).length).map(s=>({s,o:obsHas67(s.l)})).sort((a,b)=>(b.o.length?1:0)-(a.o.length?1:0));
+  const nb=(S.obj43||[]).filter(o=>isBio67(o.t)).length,G=G67[BIO.grp]?BIO.grp:'ois',list=grp(G),shown=BIO.all?list:list.slice(0,24),P=diyPlan67(BIO.diy);
+  box.innerHTML=`<p class="lead67">Les animaux et les plantes sauvages observés autour de votre terrain, ceux que votre jardin peut aider, et les refuges à installer — à acheter ou à fabriquer.</p>
+  <div class="card bio67s"><h4>Faune et flore observées autour de vous</h4>
+   <div class="frow"><label>Rayon<select id="b67r">${[1,2,5].map(r=>`<option value="${r}"${(S.bio67.r||2)===r?' selected':''}>${r} km</option>`).join('')}</select></label><button type="button" data-b67="refresh">Actualiser</button></div>
+   ${BIO.busy?'<p class="state" aria-live="polite">Recherche des observations autour du site…</p>':BIO.err?`<p class="warn" role="alert">${esc(BIO.err)}</p>`:!d?'<p class="state">Ouvrez cet onglet avec un site choisi pour charger les observations.</p>':
+    `<p class="small">${nat.length} espèces sauvages observées à moins de ${d.r} km (observations validées par la communauté iNaturalist)${ex?` · ${ex} espèce${ex>1?'s':''} exotique${ex>1?'s':''} non affichée${ex>1?'s':''}`:''}.</p>
+    <div class="chips" role="group" aria-label="Groupes">${Object.entries(G67).map(([k,[ic,l]])=>`<button type="button" class="chip" data-b67="grp" data-k="${k}" aria-pressed="${k===G}">${ic} ${l} (${grp(k).length})</button>`).join('')}</div>
+    ${list.length?`<div class="sp67g">${shown.map(sp67).join('')}</div>${list.length>24?`<button type="button" data-b67="all">${BIO.all?'Afficher moins':`Afficher les ${list.length} espèces`}</button>`:''}`:'<p class="empty">Aucune observation validée dans ce groupe autour du site. Vos propres observations sur iNaturalist enrichiront cette liste.</p>'}`}</div>
+  <div class="card"><h4>Espèces que votre jardin peut aider</h4><div class="spc67">${specs.map(({s,o})=>`<div class="spc67i"><h5><span aria-hidden="true">${s.ic}</span> ${esc(s.n)}${o.length?' <span class="ok67">✓ observations autour de chez vous</span>':''}</h5><p class="small"><b>${esc(s.st)}</b> ${esc(s.need)}</p></div>`).join('')}</div></div>
+  <div class="card"><h4>Refuges et gestes conseillés pour votre terrain</h4>
+   <p class="small">Classés selon votre terrain${d?' et les espèces observées autour':''}. « Placer sur le plan » choisit le meilleur endroit (soleil, ombre, façade, arbre) ; vous pouvez ensuite déplacer l’objet sur la carte.${nb?` <b>${nb} refuge${nb>1?'s':''} sur le plan.</b>`:''}</p>
+   <div class="chips"><button type="button" class="pri" data-b67="auto">Placer les refuges conseillés</button>${nb?'<button type="button" data-b67="clear">Retirer les refuges du plan</button>':''}</div>
+   <div class="act67g">${main.map(x=>actCard67(x.k,c)).join('')}</div>${more.length?`<details class="adv"><summary>Autres refuges et gestes (${more.length})</summary><div class="act67g">${more.map(x=>actCard67(x.k,c)).join('')}</div></details>`:''}</div>
+  <div class="card"><h4>Plantes nourricières</h4><div class="host67">${HOST67.map(([t,R_])=>`<div><h5>${esc(t)}</h5><ul class="small">${R_.map(([a,b])=>`<li><b>${esc(a)}</b> — ${esc(b)}</li>`).join('')}</ul></div>`).join('')}</div></div>
+  <div class="card diy67" id="diy67"><h4>Construire soi-même</h4><div class="frow"><label>Plan<select id="b67diy">${DIYL67.map(([k,l])=>`<option value="${k}"${k===BIO.diy?' selected':''}>${l}</option>`).join('')}</select></label>${BIO.diy==='nb'?`<label>Espèce<select id="b67sp">${Object.entries(NB67).map(([k,v])=>`<option value="${k}"${k===BIO.sp?' selected':''}>${esc(v.n)} (trou ${v.d} mm)</option>`).join('')}</select></label>`:''}</div>
+   ${P?diyHTML67(P,false):''}<div class="chips"><button type="button" data-b67="print">🖨️ Imprimer le plan</button><button type="button" data-b67="svg">Télécharger le dessin (SVG)</button></div></div>
+  <div class="card"><h4>Où se procurer nichoirs et abris</h4>${shops67()}<p class="small note">Liens indicatifs, sans partenariat commercial. Préférez du bois brut non traité, sans perchoir, avec un toit ou une façade qui s’ouvre pour le nettoyage.</p></div>
+  <details class="adv"><summary>Sources</summary><ul class="small">
+   <li>Observations : <a href="https://www.inaturalist.org" target="_blank" rel="noopener">iNaturalist</a> (observations de « qualité recherche »).</li>
+   <li>Hérisson : <a href="https://iucn.org/fr/node/42440" target="_blank" rel="noopener">UICN, mise à jour de la Liste rouge (octobre 2024)</a>.</li>
+   <li>Moineau domestique : <a href="https://environnement.brussels/node/14178" target="_blank" rel="noopener">Bruxelles Environnement, suivi des oiseaux communs</a>.</li>
+   <li>Abeilles : <a href="https://www.belspo.be/belspo/brain-be/projects/Press/20191206_ListeRougeAbeilles.pdf" target="_blank" rel="noopener">Liste rouge des abeilles de Belgique (BELBEES, 2019)</a> ; papillons et bourdons : <a href="https://iucn.org/press-release/202510/mounting-risks-threaten-survival-wild-european-pollinators-iucn-red-list?language=fr" target="_blank" rel="noopener">UICN (2025)</a>.</li>
+   <li>Nichoirs : <a href="https://alsace.lpo.fr/images/stories/Articles/docLPO/nichoir-passereaux.pdf" target="_blank" rel="noopener">LPO, nichoirs pour passereaux</a> ; martinet : <a href="https://document.environnement.brussels/opac_css/elecfile/IF%20BIODIV%20martinetnoir%20FR" target="_blank" rel="noopener">Bruxelles Environnement</a> ; chauves-souris : <a href="https://plecotus.natagora.be/fileadmin/Pole_Plecotus/biblio/Notice_Construction_d_un_nichoir.pdf" target="_blank" rel="noopener">Natagora (Plecotus)</a> ; abris à insectes : <a href="https://reseaunature.natagora.be/fileadmin/Projet_Reseau_Nature/Fiches_JNat/JNat_abris_insectes.pdf" target="_blank" rel="noopener">Natagora, Réseau Nature</a>.</li></ul></details>`;}
+/* événements */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-b67]');if(!b)return;const a=b.dataset.b67,k=b.dataset.k;
+  if(a==='refresh'){bioFetch67(true);return}
+  if(a==='grp'){BIO.grp=k;BIO.all=false;renderBio67();const f=document.querySelector(`[data-b67="grp"][data-k="${k}"]`);if(f)f.focus();return}
+  if(a==='all'){BIO.all=!BIO.all;renderBio67();return}
+  if(a==='diy'){BIO.diy=k;renderBio67();const d=$('#diy67');if(d&&d.scrollIntoView)d.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a==='print'){diyPrint67();return}
+  if(a==='svg'){const P=diyPlan67(BIO.diy);if(P)download(new Blob([diySvg67(P)],{type:'image/svg+xml'}),`plantania-plan-${BIO.diy}.svg`);return}
+  if(a==='go'){if(k==='amenagements'){showTab('amenagements',true)}else showTab(k,true);return}
+  if(a==='place'){if(typeof pushUndo==='function')try{pushUndo()}catch(err){}const r=addObj67(k);if(r){drawObj43();saveNow(true);renderBio67();toast(`${ACT67[k].n} placé ${r.w||'sur le plan'}. Faites-le glisser sur la carte pour l’ajuster.`)}
+    else{PICK43=ACT67[k].obj;showTab('carte',true);document.body.classList.add('pick43');toast('Cliquez sur le plan à l’endroit où le poser (Échap pour annuler).')}return}
+  if(a==='auto'){if(typeof pushUndo==='function')try{pushUndo()}catch(err){}const n=autoRefuges67(false);renderBio67();toast(n?`${n} refuge${n>1?'s':''} placé${n>1?'s':''} sur le plan.`:'Rien à ajouter : dessinez d’abord le terrain et la maison sur la carte.');return}
+  if(a==='clear'){S.obj43=(S.obj43||[]).filter(o=>!isBio67(o.t));SEL43=null;drawObj43();try{objCard43()}catch(err){}saveNow(true);renderBio67();return}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='b67r'){S.bio67.r=+t.value||2;saveNow(true);bioFetch67(false)}else if(t.id==='b67diy'){BIO.diy=t.value;renderBio67()}else if(t.id==='b67sp'){BIO.sp=t.value;renderBio67()}});
+/* refuges conseillés, posés d’un coup (et discrètement avec les propositions d’aménagement) */
+function autoRefuges67(quiet){const c=ctx67();if(!c.D)return 0;const want=Object.keys(ACT67).filter(k=>ACT67[k].obj&&!c.placed(ACT67[k].obj)).map(k=>({k,v:prio67(k,c)})).filter(x=>x.v>=4).sort((a,b)=>b.v-a.v).slice(0,c.A<80?3:c.A<300?5:7);
+  let n=0;want.forEach(({k})=>{if(addObj67(k,quiet))n++});if(n){drawObj43();saveNow(true)}return n}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#propBox [data-pa="add"]');if(!b||S.bio67.auto===false)return;setTimeout(()=>{try{if((S.obj43||[]).some(o=>isBio67(o.t)))return;const c=ctx67();if(!c.D||c.A<40)return;
+  let n=0;['nm','hi','he'].forEach(k=>{if(prio67(k,c)>=4&&addObj67(k,true))n++});if(n){drawObj43();saveNow(true);if(!$('#bio').classList.contains('tabhide'))renderBio67()}}catch(err){console.warn('refuges',err)}},60)},true);
+/* palette des objets : refuges regroupés à part */
+{const _op67=objPal43;objPal43=function(){_op67.apply(this,arguments);const g=$('#o43grid');if(!g)return;const bio=[...g.querySelectorAll('[data-o43t]')].filter(b=>isBio67(b.dataset.o43t));if(!bio.length||g.querySelector('.o43sep'))return;
+  const h=document.createElement('p');h.className='o43sep';h.textContent='Pour la faune';g.appendChild(h);bio.forEach(b=>g.appendChild(b))}}
+/* onglet : chargement à l’ouverture */
+{const _at67=applyTabs;applyTabs=function(sel){_at67(sel);if(sel.includes('bio')){renderBio67();bioFetch67(false)}}}
+{const _ic67=itemsChanged;itemsChanged=function(){const r=_ic67.apply(this,arguments);try{if(!$('#bio').classList.contains('tabhide'))renderBio67()}catch(e){}return r}}
+/* sauvegarde */
+{const _se67=serialize;serialize=function(){const d=_se67.apply(this,arguments);try{d.bio67={r:S.bio67.r||2,auto:S.bio67.auto!==false}}catch(e){}return d}}
+{const _rs67=restoreState;restoreState=function(d){const r=_rs67.apply(this,arguments);S.bio67=d&&d.bio67?{r:d.bio67.r||2,auto:d.bio67.auto!==false}:{r:2,auto:true};BIO.data=null;BIO.key='';try{if(!$('#bio').classList.contains('tabhide'))renderBio67()}catch(e){}return r}}
+/* budget : refuges posés sur le plan */
+const BUD67={b67nm:[15,40,1],b67mo:[40,90,1],b67ma:[60,140,2],b67rg:[15,30,1],b67cs:[15,80,1],b67he:[40,95,1.5],b67hi:[10,50,1],b67sa:[30,80,3],b67bo:[0,0,1],b67pi:[0,50,2],b67ba:[15,60,0.5],b67mg:[15,50,0.5]};
+{const _bl67=budgetLines;budgetLines=function(){const L_=_bl67();try{const O=(S.obj43||[]).filter(o=>BUD67[o.t]);if(O.length){let lo=0,hi=0,h=0;O.forEach(o=>{const b=BUD67[o.t];lo+=b[0];hi+=b[1];h+=b[2]});
+  const cnt={};O.forEach(o=>{const D=OBJ43.find(x=>x[0]===o.t);cnt[D[1]]=(cnt[D[1]]||0)+1});
+  L_.push({k:'bio67',t:'Refuges pour la faune',sup:[0,0],vat:21,qtxt:Object.entries(cnt).map(([n,q])=>q>1?`${q} × ${n.toLowerCase()}`:n.toLowerCase()).join(', '),rent:[0,0],hDiy:h,hPro:h/1.5,fix:{diy:[lo,hi],pro:[Math.round(lo*1.3+h*25),Math.round(hi*1.3+h*45)],lab:[Math.round(lo*0.3+h*25),Math.round(hi*0.3+h*45)]}})}}catch(e){console.warn('refuges budget',e)}return L_}}
+/* synthèse : les refuges comptent dans le potentiel de biodiversité */
+{const _sr67=synRows;synRows=function(){const R_=_sr67.apply(this,arguments);try{const O=(S.obj43||[]).filter(o=>isBio67(o.t)),kinds=new Set(O.map(o=>o.t)).size,i=R_.findIndex(r=>r[0]==='Biodiversité');
+  if(i>=0&&O.length){const r=R_[i];r[2]=r[2].replace(/\.$/,'')+`. Refuges installés : ${O.length} (${[...new Set(O.map(o=>(OBJ43.find(x=>x[0]===o.t)||[0,'refuge'])[1].toLowerCase()))].slice(0,4).join(', ')}).`;if(kinds>=3&&r[1]!=='ok')r[1]=r[1]==='ko'?'mid':'ok'}}catch(e){}return R_}}
+{const _sa67=synActions;synActions=function(){const a=_sa67.apply(this,arguments);try{if(!(S.obj43||[]).some(o=>isBio67(o.t))&&a.length<5)a.splice(Math.min(3,a.length),0,'Installez des nichoirs, un abri à hérisson et un hôtel à insectes : l’onglet « Biodiversité » choisit leur emplacement.')}catch(e){}return a}}
+/* choix des plantes : à adéquation égale, une légère préférence pour les espèces indigènes et mellifères */
+{const _sp67=scorePlant;scorePlant=function(p,c){const r=_sp67.apply(this,arguments);try{if(r&&r.ok&&p.st&&(p.st.includes('nat')||p.st.includes('eco')))r.score=Math.min(100,r.score+3)}catch(e){}return r}}
+/* rapport : refuges posés et gestes conseillés */
+{const _cr67=collectReport;collectReport=async function(){const R=await _cr67();try{if(R&&R.sections&&S.lat!=null){const O=(S.obj43||[]).filter(o=>isBio67(o.t)),c=ctx67();
+  const tips=Object.keys(ACT67).filter(k=>!ACT67[k].obj).map(k=>({k,v:prio67(k,c)})).filter(x=>x.v>=4).sort((a,b)=>b.v-a.v).slice(0,4);
+  if(O.length||tips.length){const rows=[];const cnt={};O.forEach(o=>{cnt[o.t]=(cnt[o.t]||0)+1});Object.entries(cnt).forEach(([t,q])=>{const D=OBJ43.find(x=>x[0]===t);const k=Object.keys(ACT67).find(x=>ACT67[x].obj===t);rows.push([D[1],String(q),D[6]||'',k?ACT67[k].cost:''])});
+    tips.forEach(({k})=>rows.push([ACT67[k].n,'—',ACT67[k].tx,ACT67[k].cost]));
+    const sp=BIO.data?BIO.data.sp.filter(x=>!x.intro):[];const at=R.sections.findIndex(s=>/BUDGET/.test(s.title));
+    R.sections.splice(at>=0?at:R.sections.length,0,{title:'REFUGES POUR LA FAUNE',intro:`${O.length?O.length+' refuge(s) placé(s) sur le plan. ':''}${sp.length?`${sp.length} espèces sauvages observées à moins de ${BIO.data.r} km du site (iNaturalist). `:''}Bois brut non traité, sans perchoir ; nettoyage des nichoirs en automne.`,tables:[{head:['Refuge ou geste','Nombre','Emplacement et conseils','Coût indicatif'],rows,w:[3400,1100,7400,2938]}]})}}}catch(e){console.warn('refuges rapport',e)}return R}}
+/* clôtures : un passage pour le hérisson, discrètement rappelé */
+{const _rf67=renderFences;renderFences=function(){_rf67.apply(this,arguments);try{const box=$('#fenceBox');if(box&&(S.fences||[]).length&&!box.querySelector('.pass67'))box.insertAdjacentHTML('beforeend','<p class="small note pass67">Laissez une ouverture de 13 × 13 cm au pied de la clôture (une par côté) : les hérissons passent d’un jardin à l’autre, pas les chiens.</p>')}catch(e){}}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
