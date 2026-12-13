@@ -243,7 +243,7 @@ function renderPros(){
   <h4>Demande de devis prête à envoyer</h4>
   <p class="note">« Envoyer avec le rapport » joint le rapport Word à votre e-mail quand l’appareil le permet (téléphone, tablette, Windows, Mac) ; sinon, le rapport est téléchargé et votre messagerie s’ouvre : il suffit d’y glisser le fichier.</p>
   <div class="chips"><button type="button" id="devisPdf">Télécharger le rapport PDF</button><button type="button" id="devisDoc">Télécharger le rapport Word</button></div>
-  <textarea id="devisTxt" rows="12" class="devis">${esc(projectSummary())}</textarea>
+  <textarea id="devisTxt" rows="12" class="devis" aria-label="Message de la demande de devis">${esc(projectSummary())}</textarea>
   <div class="crow"><label>Adresse e-mail du professionnel<input type="email" id="devisMail" placeholder="contact@entreprise.be" style="width:16em"></label><button type="button" class="pri" id="devisSend">Envoyer avec le rapport</button><button type="button" id="devisCopy">Copier la demande</button><a class="btnlink" id="devisMailto" href="#">Ouvrir ma messagerie sans le rapport</a><span class="copied" id="devisMsg" aria-live="polite"></span></div>
   <p class="note">Si votre messagerie ne s’ouvre pas, copiez le texte et collez-le dans un e-mail ou dans le formulaire de contact du professionnel. N’oubliez pas d’y joindre le rapport PDF ou Word.</p>`;
   if(keepTxt!=null)$('#devisTxt').value=keepTxt;$('#devisMail').value=keepMail;
