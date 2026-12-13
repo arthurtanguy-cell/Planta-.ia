@@ -1201,3 +1201,7 @@ a.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;
 /* v65 allées */
 .pj65g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 10px;margin:6px 0}.pj65 select,.grv65 select,.house65 select{max-width:100%}
 .am65{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line,#ddd)}.fac65 .linkb{font-weight:600}
+/* v66 relief */
+.topo66l{color:#7a4e2d;font:600 10px/14px system-ui,sans-serif;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none}
+.topo66p{color:#3b2a1a;font:600 10px/14px system-ui,sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none}.topo66p.mod{color:#b4530f;text-align:center}
+.t66d input[type=number]{margin:2px 4px}.t66d label{display:inline-block;margin:4px 0}

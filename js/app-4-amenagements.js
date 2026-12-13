@@ -1142,14 +1142,14 @@ async function exportScalePlan(){const paper=$('#spPaper').value,sc=+$('#spScale
   const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.srcdoc=html;await new Promise(ok=>fr.onload=ok);await new Promise(ok=>setTimeout(ok,300));
   toast(`Plan à l’échelle 1:${P.den} : dans la fenêtre d’impression, choisissez « Enregistrer au format PDF », le format ${P.paper} paysage et l’échelle 100 % (taille réelle).`);try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}setTimeout(()=>fr.remove(),60000);return P}
 function dxfText(s){return String(s).replace(/[’‘]/g,"'").replace(/[“”«»]/g,'"').replace(/œ/g,'oe').replace(/Œ/g,'OE').replace(/€/g,'EUR').replace(/[–—]/g,'-').replace(/[^\x20-\xff]/g,'')}
-function buildDxf(){const L72=[],E=[],LAY={PARCELLE:1,BATI:8,EXISTANT:9,MASSIF:30,PLANTES:3,HAIES:94,ARBRES:96,PELOUSE:82,POTAGER:40,VERGER:52,EAU:5,ZONES:84,CLOTURES:250,FONCTIONNEL:33,DEMOLITION:10,TEXTE:7};
+function buildDxf(){const L72=[],E=[],LAY={COURBES:34,COURBES_PROJET:30,PARCELLE:1,BATI:8,EXISTANT:9,MASSIF:30,PLANTES:3,HAIES:94,ARBRES:96,PELOUSE:82,POTAGER:40,VERGER:52,EAU:5,ZONES:84,CLOTURES:250,FONCTIONNEL:33,DEMOLITION:10,TEXTE:7};
   const P=ll=>l08(ll[0],ll[1]),g=(c,v)=>E.push(c,v),f=n=>n.toFixed(3);
   const poly=(lay,pts,closed)=>{if(!pts||pts.length<2)return;g(0,'POLYLINE');g(8,lay);g(66,1);g(70,closed?1:0);g(10,'0.0');g(20,'0.0');g(30,'0.0');pts.forEach(p=>{const [x,y]=P(p);g(0,'VERTEX');g(8,lay);g(10,f(x));g(20,f(y));g(30,'0.0')});g(0,'SEQEND');g(8,lay)};
   const circ=(lay,p,r)=>{const [x,y]=P(p);g(0,'CIRCLE');g(8,lay);g(10,f(x));g(20,f(y));g(30,'0.0');g(40,f(r))};
   const text=(lay,p,t,h)=>{if(!p||!t)return;const [x,y]=P(p);g(0,'TEXT');g(8,lay);g(10,f(x));g(20,f(y));g(30,'0.0');g(40,f(h||0.3));g(1,dxfText(t).slice(0,120))};
   (S.plots||[]).forEach(p=>poly('PARCELLE',p.pts,1));S.shapes.forEach(s=>{const lay=s.kind==='obsPoly'&&(!s.nat||s.nat==='bat')?'BATI':s.nat==='haie'||s.nat==='caduc'?'HAIES':s.nat==='cloture'||s.nat==='palissade'?'CLOTURES':'EXISTANT';poly(lay,s.pts,s.kind==='obsPoly');text('TEXTE',cen(s.pts),s.name,0.4)});
   (S.paths||[]).forEach(p=>poly('EXISTANT',p.pts,1));S.obs.forEach(o=>{circ('EXISTANT',[o.lat,o.lng],Math.max(0.3,(o.w||3)/2));text('TEXTE',[o.lat,o.lng],o.name||'Arbre existant',0.3)});
-  if(S.bed&&S.bed.ll)poly('MASSIF',S.bed.ll,1);S.lawns.forEach(p=>poly('PELOUSE',p.pts,1));S.potagers.forEach(p=>poly('POTAGER',p.pts,1));S.orchards.forEach(p=>poly('VERGER',p.pts,1));S.ponds.forEach(p=>poly('EAU',p.pts,1));S.taluses.forEach(p=>poly('ZONES',p.pts,1));(S.zones||[]).forEach(z=>poly('ZONES',z.pts,z.pts.length>2));
+  if(S.bed&&S.bed.ll)poly('MASSIF',S.bed.ll,1);S.lawns.forEach(p=>poly('PELOUSE',p.pts,1));try{if(typeof topoLines66==='function'&&S.topo66&&S.topo66.show){topoLines66(false).forEach(l=>poly('COURBES',l.pts,0));topoLines66(true).forEach(l=>poly('COURBES_PROJET',l.pts,0));topoLines66(false).filter(l=>l.major&&l.len>6).slice(0,20).forEach(l=>text('COURBES',l.pts[Math.floor(l.pts.length/2)],(Math.round(l.L*100)/100)+' m',0.25))}}catch(e){}S.potagers.forEach(p=>poly('POTAGER',p.pts,1));S.orchards.forEach(p=>poly('VERGER',p.pts,1));S.ponds.forEach(p=>poly('EAU',p.pts,1));S.taluses.forEach(p=>poly('ZONES',p.pts,1));(S.zones||[]).forEach(z=>poly('ZONES',z.pts,z.pts.length>2));
   S.hedges.forEach(h=>poly('HAIES',h.pts,0));S.vines.forEach(h=>poly('HAIES',h.pts,0));S.fences.forEach(h=>poly('CLOTURES',h.pts,0));(S.amen||[]).forEach(a=>{poly('FONCTIONNEL',a.pts,1);text('TEXTE',cen(a.pts),aName(a),0.4)});
   (S.demo||[]).forEach(d=>{const G=dGeom(d);if(!G)return;if(G.length===1)circ('DEMOLITION',G[0],0.5);else poly('DEMOLITION',G,d.geo==='area')});
   (S.trees||[]).forEach(t=>{const C=t._ch||tChoose(t);circ('ARBRES',t.pts[0],0.15);circ('ARBRES',t.pts[0],C.W/2);text('TEXTE',t.pts[0],C.name,0.35)});S.fruits.forEach(fr=>{circ('ARBRES',[fr.lat,fr.lng],0.15);text('TEXTE',[fr.lat,fr.lng],FRUITS[fr.sp].n,0.3)});
@@ -5523,6 +5523,154 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _ser65=serialize;serialize=function(){const d=_ser65();d.set.house65=clone(S.house65||{fac:''});return d}}
 {const _rs65=restoreSettings;restoreSettings=function(t){_rs65(t);S.house65=t&&t.house65?clone(t.house65):{fac:''}}}
 window.__v65={pjStones65,drive65,FAC65,GRV65};
+
+/* v66 : relief du terrain — courbes de niveau toujours visibles (carte et plans), relevés de l’utilisateur et modifications de hauteur encadrées */
+if(!S.topo66)S.topo66={grid:null,pts:[],mods:[],show:true};
+const TOPO={mode:null,busy:false,err:'',lines:null,proj:null,key:''};
+const T66col='#7a4e2d',T66proj='#d0661c';
+function tfr66(o){const mp=mPer(o[0]);return{X:p=>[(p[1]-o[1])*mp,(p[0]-o[0])*111320],L:([x,y])=>[o[0]+y/111320,o[1]+x/mp]}}
+/* 1. grille d’altitude (LiDAR wallon 0,5 m, DHMV 1 m en Flandre et à Bruxelles ; sinon modèle mondial 90 m, très approximatif) */
+async function topoFetch66(force){const D=propDomain();if(!D||TOPO.busy)return;const G=S.topo66.grid,c=cen(D);
+  if(!force&&G&&G.dk===domKey66(D))return;TOPO.busy=true;TOPO.err='';topoUI66();
+  try{const F=tfr66(c),Q=D.map(F.X),xs=Q.map(p=>p[0]),ys=Q.map(p=>p[1]),pad=3,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad,W=Math.max(...xs)+pad-x0,H=Math.max(...ys)+pad-y0;
+    const reg=regionKey(),be=reg==='wal'||reg==='vla'||reg==='bxl';let s=Math.max(1,Math.sqrt(W*H/(be?900:80)));s=Math.round(s*2)/2;const nx=Math.ceil(W/s)+1,ny=Math.ceil(H/s)+1,lls=[];
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)lls.push(F.L([x0+i*s,y0+j*s]));
+    let z,src;if(be){try{REL47=reg==='vla'||reg==='bxl'?'vla':null}catch(e){}z=await pixMany(MNT,lls);src=reg==='wal'?'LiDAR Wallonie 2021–2022 (MNT, SPW)':'LiDAR Vlaanderen DHMV II (DTM 1 m)'}
+    if(!z||z.filter(v=>isFinite(v)).length<lls.length*0.5){const ch=[];for(let i=0;i<lls.length;i+=90)ch.push(lls.slice(i,i+90));z=[];for(const c_ of ch)z.push(...await elevOM(c_));src='Copernicus DEM 90 m (très approximatif pour un jardin)'}
+    /* trous comblés par les voisins */
+    for(let it=0;it<6;it++){let miss=0;for(let k=0;k<z.length;k++){if(isFinite(z[k]))continue;const i=k%nx,j=Math.floor(k/nx),nb=[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].filter(([a,b])=>a>=0&&b>=0&&a<nx&&b<ny).map(([a,b])=>z[b*nx+a]).filter(isFinite);if(nb.length)z[k]=nb.reduce((a,b)=>a+b,0)/nb.length;else miss++}if(!miss)break}
+    S.topo66.grid={o:c,x0,y0,s,nx,ny,z:z.map(v=>isFinite(v)?Math.round(v*100)/100:null),src,dk:domKey66(D),t:Date.now(),coarse:/Copernicus/.test(src)?1:0};TOPO.key='';try{saveNow()}catch(e){}}
+  catch(e){TOPO.err='Relief indisponible pour le moment ('+(e.message||e)+').'}finally{TOPO.busy=false;topoDraw66();topoUI66()}}
+const domKey66=D=>D.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
+/* 2. altitude en un point : relief + relevés (correction locale) + modifications projetées */
+function demAt66(G,x,y){const fi=(x-G.x0)/G.s,fj=(y-G.y0)/G.s,i=Math.max(0,Math.min(G.nx-2,Math.floor(fi))),j=Math.max(0,Math.min(G.ny-2,Math.floor(fj))),u=Math.max(0,Math.min(1,fi-i)),v=Math.max(0,Math.min(1,fj-j)),g=(a,b)=>G.z[b*G.nx+a];
+  const a=g(i,j),b=g(i+1,j),c=g(i,j+1),d=g(i+1,j+1);if([a,b,c,d].some(q=>q==null))return[a,b,c,d].find(q=>q!=null)??NaN;return a*(1-u)*(1-v)+b*u*(1-v)+c*(1-u)*v+d*u*v}
+function ptsAbs66(){const P=S.topo66.pts||[],G=S.topo66.grid,F=G?tfr66(G.o):null,abs=new Map();
+  P.filter(p=>p.abs!=null).forEach(p=>abs.set(p.id,p.abs));for(let k=0;k<4;k++)P.filter(p=>p.ref!=null&&!abs.has(p.id)&&abs.has(p.ref)).forEach(p=>abs.set(p.id,abs.get(p.ref)+p.dz));
+  return P.map(p=>{const xy=F?F.X(p.ll):[0,0],dem=G?demAt66(G,xy[0],xy[1]):NaN;return{...p,xy,z:abs.get(p.id),dem}}).filter(p=>p.z!=null&&isFinite(p.z))}
+function surf66(withMods){const G=S.topo66.grid;if(!G)return null;const F=tfr66(G.o),R=ptsAbs66().filter(p=>isFinite(p.dem)).map(p=>({...p,r:p.z-p.dem})),M=withMods?(S.topo66.mods||[]).map(m=>({...m,xy:F.X(m.ll)})):[];
+  const Z=new Float32Array(G.nx*G.ny);for(let j=0;j<G.ny;j++)for(let i=0;i<G.nx;i++){const x=G.x0+i*G.s,y=G.y0+j*G.s,k=j*G.nx+i;let z=G.z[k];if(z==null){Z[k]=NaN;continue}
+    if(R.length){let sw=0,sr=0;R.forEach(p=>{const d=Math.hypot(x-p.xy[0],y-p.xy[1]),Rr=12;if(d>=Rr)return;const w=Math.pow(1-d/Rr,2)/(d*d+0.25);sw+=w;sr+=w*p.r});if(sw>0){const f=Math.min(1,sw/(sw+0.02));z+=sr/sw*f}}
+    M.forEach(m=>{z+=modAt66(m,x,y)});Z[k]=z}return{G,Z,F}}
+function modAt66(m,x,y){const d=Math.hypot(x-m.xy[0],y-m.xy[1]),run=Math.abs(m.dz)*(m.k||2);if(d<=m.r0)return m.dz;if(d>=m.r0+run)return 0;return m.dz*(1-(d-m.r0)/run)}
+/* 3. courbes de niveau (marching squares) */
+function contours66(S_){if(!S_)return{lines:[],step:0};const {G,Z,F}=S_,D=propDomain(),Dx=D?D.map(F.X):null;let lo=Infinity,hi=-Infinity;
+  for(let j=0;j<G.ny;j++)for(let i=0;i<G.nx;i++){const z=Z[j*G.nx+i];if(!isFinite(z))continue;const x=G.x0+i*G.s,y=G.y0+j*G.s;if(Dx&&!pip(x,y,Dx))continue;lo=Math.min(lo,z);hi=Math.max(hi,z)}
+  if(!isFinite(lo))return{lines:[],step:0};const R=hi-lo,step=R<0.6?0.1:R<1.5?0.25:R<4?0.5:R<10?1:R<25?2:5,maj=step<1?1:step*5;const segs=[];
+  for(let lev=Math.ceil(lo/step)*step;lev<=hi+1e-9;lev+=step){const L_=Math.round(lev*100)/100;
+    for(let j=0;j<G.ny-1;j++)for(let i=0;i<G.nx-1;i++){const k=j*G.nx+i,a=Z[k],b=Z[k+1],c=Z[k+G.nx+1],d=Z[k+G.nx];if(![a,b,c,d].every(isFinite))continue;
+      const x=G.x0+i*G.s,y=G.y0+j*G.s,s=G.s,P=[];const ed=(za,zb,pa,pb)=>{if((za<L_)!==(zb<L_)){const t=(L_-za)/(zb-za);P.push([pa[0]+(pb[0]-pa[0])*t,pa[1]+(pb[1]-pa[1])*t])}};
+      ed(a,b,[x,y],[x+s,y]);ed(b,c,[x+s,y],[x+s,y+s]);ed(c,d,[x+s,y+s],[x,y+s]);ed(d,a,[x,y+s],[x,y]);if(P.length===2)segs.push({L:L_,a:P[0],b:P[1]});else if(P.length===4){segs.push({L:L_,a:P[0],b:P[1]});segs.push({L:L_,a:P[2],b:P[3]})}}}
+  /* segments reliés en polylignes, coupés à la limite du terrain */
+  const key=p=>p[0].toFixed(3)+','+p[1].toFixed(3),by=new Map();segs.forEach((s_,n)=>{[s_.a,s_.b].forEach(p=>{const k=s_.L+'|'+key(p);(by.get(k)||by.set(k,[]).get(k)).push(n)})});
+  const used=new Uint8Array(segs.length),lines=[];for(let n=0;n<segs.length;n++){if(used[n])continue;used[n]=1;const s_=segs[n],line=[s_.a,s_.b];
+    for(const dir of[1,0]){let end=dir?line[line.length-1]:line[0];for(;;){const cand=(by.get(s_.L+'|'+key(end))||[]).find(m=>!used[m]);if(cand==null)break;used[cand]=1;const t=segs[cand],nxt=key(t.a)===key(end)?t.b:t.a;if(dir)line.push(nxt);else line.unshift(nxt);end=nxt}}
+    lines.push({L:s_.L,pts:line})}
+  const out=[];lines.forEach(l=>{let cur=[];l.pts.forEach(p=>{if(!Dx||pip(p[0],p[1],Dx))cur.push(p);else{if(cur.length>1)out.push({L:l.L,pts:cur});cur=[]}});if(cur.length>1)out.push({L:l.L,pts:cur})});
+  return{lines:out.map(l=>({L:l.L,major:Math.abs(l.L/maj-Math.round(l.L/maj))<1e-6,pts:l.pts.map(F.L),len:l.pts.reduce((a,p,i)=>i?a+Math.hypot(p[0]-l.pts[i-1][0],p[1]-l.pts[i-1][1]):0,0)})),step,lo,hi}}
+function topoLines66(proj){const G=S.topo66.grid;if(!G)return[];const k=JSON.stringify([G.t,S.topo66.pts,S.topo66.mods,!!proj]);if(TOPO.key!==k||!TOPO.lines){TOPO.lines=contours66(surf66(false));TOPO.proj=(S.topo66.mods||[]).length?contours66(surf66(true)):null;
+    if(TOPO.proj){const M=(S.topo66.mods||[]).map(m=>({c:m.ll,R:m.r0+Math.abs(m.dz)*(m.k||2)+0.3})),inM=p=>M.some(m=>llDist(p,m.c)<=m.R),out=[];
+      TOPO.proj.lines.forEach(l=>{let cur=[];l.pts.forEach(p=>{if(inM(p))cur.push(p);else{if(cur.length>1)out.push({...l,pts:cur});cur=[]}});if(cur.length>1)out.push({...l,pts:cur})});TOPO.proj={...TOPO.proj,lines:out}}
+    TOPO.key=k}
+  return proj?(TOPO.proj?TOPO.proj.lines:[]):TOPO.lines.lines}
+/* 4. dessin sur la carte (toujours, en transparence) */
+let topoLay66=null;
+function topoDraw66(){try{if(!L.layerGroup||!L.polyline)return;if(!topoLay66){topoLay66=L.layerGroup();topoLay66.addTo(map)}topoLay66.clearLayers();if(!S.topo66.show||!S.topo66.grid)return;
+  const nat=topoLines66(false),pro=topoLines66(true);
+  nat.forEach(l=>L.polyline(l.pts,{color:T66col,weight:l.major?1.6:0.9,opacity:l.major?.55:.35,interactive:false}).addTo(topoLay66));
+  pro.forEach(l=>L.polyline(l.pts,{color:T66proj,weight:l.major?1.6:1,opacity:.6,dashArray:'5 4',interactive:false}).addTo(topoLay66));
+  if(L.marker&&L.divIcon){nat.filter(l=>l.major&&l.len>6).sort((a,b)=>b.len-a.len).slice(0,8).forEach(l=>{const p=l.pts[Math.floor(l.pts.length/2)];L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'topo66l',html:`${nf(l.L,l.L%1?2:0)} m`,iconSize:[44,14],iconAnchor:[22,7]})}).addTo(topoLay66)})}
+  ptsAbs66().forEach(p=>{if(L.circleMarker)L.circleMarker(p.ll,{radius:4,color:'#3b2a1a',weight:1.5,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(topoLay66);if(L.marker&&L.divIcon)L.marker(p.ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'topo66p',html:`${nf(p.z,2)}`,iconSize:[48,14],iconAnchor:[-6,7]})}).addTo(topoLay66)});
+  (S.topo66.mods||[]).forEach(m=>{if(L.circle)L.circle(m.ll,{radius:m.r0,color:T66proj,weight:1.5,dashArray:'4 3',fillColor:T66proj,fillOpacity:.08,interactive:false}).addTo(topoLay66);if(L.marker&&L.divIcon)L.marker(m.ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'topo66p mod',html:`${m.dz>0?'+':''}${nf(m.dz,2)} m`,iconSize:[56,14],iconAnchor:[28,7]})}).addTo(topoLay66)})}catch(e){console.warn('courbes',e)}}
+/* 5. garde-fous */
+function ptCheck66(ll,z,mode){const G=S.topo66.grid,out={lvl:'ok',msg:[]};if(!isFinite(z))return{lvl:'no',msg:['Indiquez une valeur.']};
+  if(mode==='abs'&&(z<-10||z>700))return{lvl:'no',msg:['Altitude impossible en Belgique (entre −10 et 700 m).']};
+  if(G&&mode==='abs'){const F=tfr66(G.o),xy=F.X(ll),dem=demAt66(G,xy[0],xy[1]),e=z-dem;if(isFinite(dem)){const a=Math.abs(e);
+    if(a>15)return{lvl:'no',msg:[`Écart de ${nf(e,2)} m avec le relief mesuré (${nf(dem,2)} m) : relevé refusé. Vérifiez le repère ou l’unité (mètres).`]};
+    if(a>3){out.lvl='confirm';out.msg.push(`Écart de ${nf(e,2)} m avec le relief LiDAR (${nf(dem,2)} m) : c’est beaucoup pour un jardin. Confirmez seulement si vous êtes sûr (remblai récent, fosse…).`)}
+    else if(a>0.5){out.lvl='warn';out.msg.push(`Écart de ${nf(e,2)} m avec le relief LiDAR (${nf(dem,2)} m) : plausible si le terrain a changé depuis la mesure, sinon vérifiez.`)}}}
+  if(mode==='rel'&&Math.abs(z)>10)return{lvl:'no',msg:['Une différence de plus de 10 m avec le repère est invraisemblable dans un jardin.']};
+  const A=ptsAbs66();if(mode==='abs'&&A.length){const F=G?tfr66(G.o):tfr66(ll),xy=F.X(ll);A.forEach(p=>{const d=Math.hypot(xy[0]-p.xy[0],xy[1]-p.xy[1]);if(d<0.3||d>15)return;const sl=Math.abs(z-p.z)/d;
+    if(sl>2){out.lvl='confirm';out.msg.push(`Pente de ${nf(sl*100,0)} % avec le relevé voisin (${nf(p.z,2)} m à ${nf(d,1)} m) : plus raide qu’un mur de soutènement, vérifiez.`)}else if(sl>1&&out.lvl==='ok'){out.lvl='warn';out.msg.push(`Pente de ${nf(sl*100,0)} % avec le relevé voisin : très raide (plus de 45°).`)}})}
+  return out}
+function modCheck66(m){const out={lvl:'ok',msg:[],vol:null};const a=Math.abs(m.dz),reg=regionKey();
+  if(a>3)return{lvl:'no',msg:['Plus de 3 m de remblai ou de déblai : ce n’est plus un aménagement de jardin. Faites appel à un géomètre et à un bureau d’études.']};
+  if(a>1.5){out.lvl='confirm';out.msg.push('Plus de 1,50 m de différence : un simple talus prend beaucoup de place et devient instable ; prévoyez un mur de soutènement (outil « Mur de soutènement »).')}
+  const V=modVol66(m);out.vol=V;
+  const perm=reg==='wal'?(V.tot>40||(a>0.5&&V.tot>5)||V.lim<2):reg==='vla'?(a>=0.5||(m.dz>0&&V.tot>5)||(m.dz<0&&V.tot>30)):reg==='bxl'?a>0.5:a>0.5;
+  if(perm){out.lvl=out.lvl==='ok'?'warn':out.lvl;out.msg.push(reg==='wal'?'Wallonie : modification « sensible » du relief (plus de 40 m³, ou plus de 50 cm et plus de 5 m³, ou à moins de 2 m d’une limite) : permis d’urbanisme probablement nécessaire.':reg==='vla'?'Flandre : pas de dispense au-delà de 0,5 m de hauteur ou de profondeur, ni au-delà de 5 m³ de remblai net (30 m³ de déblai net) : permis (omgevingsvergunning) probablement nécessaire.':'Modification importante du relief : renseignez-vous auprès de la commune (permis probable).')}
+  if(V.lim<2)out.msg.push(`À ${nf(V.lim,1)} m de la limite du terrain : ne déversez ni terre ni eau chez le voisin ; gardez le talus chez vous ou prévoyez un muret.`);
+  if(m.dz>0&&V.bld<1)out.msg.push('Remblai contre un bâtiment : ne montez jamais la terre au-dessus du niveau actuel contre la façade (humidité) ; gardez 15 cm sous le seuil et une pente qui éloigne l’eau.');
+  if(V.trees)out.msg.push(`${V.trees} arbre(s) dans la zone : plus de 10 cm de terre sur les racines (sous la couronne) peut les faire dépérir.`);
+  if(out.msg.length&&out.lvl==='ok')out.lvl='warn';return out}
+function modVol66(m){const G=S.topo66.grid,out={rem:0,deb:0,tot:0,lim:99,bld:99,trees:0};if(!G)return out;const F=tfr66(G.o),xy=F.X(m.ll),mm={...m,xy},run=Math.abs(m.dz)*(m.k||2),R=m.r0+run,st=0.5;
+  for(let x=-R;x<=R;x+=st)for(let y=-R;y<=R;y+=st){const v=modAt66(mm,xy[0]+x,xy[1]+y)*st*st;if(v>0)out.rem+=v;else out.deb-=v}out.tot=out.rem+out.deb;
+  const D=propDomain();if(D){const Dx=D.map(F.X);out.lim=Math.max(0,Math.min(...Dx.map((a,i)=>{const b=Dx[(i+1)%Dx.length];return segDist(xy[0],xy[1],a[0],a[1],b[0],b[1])}))-R)}
+  S.shapes.filter(s=>s.kind==='obsPoly'&&(!s.nat||s.nat==='bat')).forEach(s=>{out.bld=Math.min(out.bld,Math.max(0,distPtPoly(m.ll,s.pts)-R))});
+  out.trees=[...(S.obs||[]).filter(o=>o.type!=='bat').map(o=>[[o.lat,o.lng],(o.w||5)/2]),...(S.trees||[]).filter(t=>t.pts&&t.pts[0]).map(t=>[t.pts[0],2])].filter(([p,r])=>llDist(p,m.ll)<m.r0+run*0.5+r).length;return out}
+/* 6. carte « Relief du terrain » */
+function topoCard66(){const G=S.topo66.grid,D=propDomain(),C=G?contours66(surf66(false)):null,A=ptsAbs66(),M=S.topo66.mods||[];
+  const head=!D?'<p class="small">Dessinez la limite du terrain (ou attendez le cadastre) pour obtenir les courbes de niveau.</p>':TOPO.busy?'<p class="small state">Lecture du relief du terrain…</p>':TOPO.err?`<p class="small koo">${esc(TOPO.err)}</p>`:G?`<p class="small">Source : ${esc(G.src)}. ${C&&C.step?`Dénivelé sur le terrain : ${nf(C.hi-C.lo,2)} m (de ${nf(C.lo,2)} à ${nf(C.hi,2)} m) ; une courbe tous les ${nf(C.step*100,0)} cm, courbes épaisses tous les ${nf(C.step<1?1:C.step*5,0)} m.`:''}${G.coarse?' Ce modèle est trop grossier pour un jardin : ajoutez vos propres relevés.':''}</p>`:'';
+  const pl=A.map(p=>`<li>📍 ${nf(p.z,2)} m${p.ref!=null?` (${p.dz>0?'+':''}${nf(p.dz,2)} m par rapport à un autre relevé)`:''}${isFinite(p.dem)?` · relief LiDAR : ${nf(p.dem,2)} m (écart ${nf(p.z-p.dem,2)} m)`:''} <button type="button" class="linkb" data-t66del="${p.id}">Supprimer</button></li>`).join('');
+  const ml=M.map(m=>{const ck=modCheck66(m),V=ck.vol||modVol66(m);return`<li>⛰ ${m.dz>0?'Remblai +':'Déblai '}${nf(m.dz,2)} m sur ${nf(m.r0,1)} m de rayon, talus ${m.k==3?'1/3':m.k==1.5?'2/3':'1/2'} · ${V.rem>0.05?`remblai ≈ ${nf(V.rem,1)} m³ `:''}${V.deb>0.05?`déblai ≈ ${nf(V.deb,1)} m³`:''} <button type="button" class="linkb" data-t66mdel="${m.id}">Supprimer</button>${ck.msg.length?`<br><span class="small ${ck.lvl==='ok'?'':'koo'}">${ck.msg.map(esc).join(' ')}</span>`:''}</li>`}).join('');
+  return`<div class="card topo66"><h4>Relief du terrain</h4>${head}
+   ${D?`<p class="small">En fond, en transparence : ${regionKey()==='wal'?'les courbes de niveau officielles de l’IGN':regionKey()==='vla'||regionKey()==='bxl'?'la carte topographique de l’IGN (isohypses)':'pas de carte officielle à isohypses pour cette région'} ; par-dessus, les courbes fines calculées sur votre terrain.</p>`:''}
+   <label class="chk"><input type="checkbox" id="t66show"${S.topo66.show?' checked':''}> Afficher les courbes de niveau (carte et plans)</label>
+   <div class="chips"><button type="button" data-t66="pt"${TOPO.mode==='pt'?' class="pri"':''}>📍 Ajouter un relevé de hauteur</button><button type="button" data-t66="mod"${TOPO.mode==='mod'?' class="pri"':''}>⛰ Modifier la hauteur à un endroit</button>${G?'<button type="button" data-t66="re">↻ Relire le relief</button>':''}</div>
+   ${TOPO.mode?`<p class="small state">${TOPO.mode==='pt'?'Cliquez sur la carte à l’endroit mesuré.':'Cliquez sur la carte au centre de la zone à remblayer ou à creuser.'} (Échap pour annuler)</p>`:''}
+   ${pl?`<p class="small"><b>Vos relevés</b> (ils corrigent le relief autour d’eux, sur 12 m environ) :</p><ul class="small">${pl}</ul>`:''}${ml?`<p class="small"><b>Modifications prévues</b> (courbes orange en pointillé) :</p><ul class="small">${ml}</ul>`:''}
+   <p class="small">Garde-fous : un relevé trop éloigné du relief mesuré est signalé (plus de 50 cm), doit être confirmé (plus de 3 m) ou est refusé (plus de 15 m) ; une modification de plus de 50 cm signale les règles de permis de votre région, au-delà de 1,50 m un mur de soutènement est conseillé, au-delà de 3 m elle est refusée.</p></div>`}
+function topoUI66(){const el=$('#itemsList');if(!el)return;let c=el.querySelector('.topo66');const h=topoCard66();if(c)c.outerHTML=h;else el.insertAdjacentHTML('beforeend',h)}
+{const _ril66=renderItemsList;renderItemsList=function(){_ril66();topoUI66()}}
+/* fenêtre de saisie */
+function topoDlg66(kind,ll){let d=$('#t66dlg');if(!d){document.body.insertAdjacentHTML('beforeend','<dialog class="dlg t66d" id="t66dlg" aria-labelledby="t66t"><form method="dialog" id="t66f"></form></dialog>');d=$('#t66dlg')}
+  const G=S.topo66.grid,F=G?tfr66(G.o):null,dem=G?demAt66(G,...F.X(ll)):NaN,A=ptsAbs66();
+  const f=$('#t66f');f.dataset.k=kind;f.dataset.ll=JSON.stringify(ll);
+  f.innerHTML=kind==='pt'?`<h3 id="t66t">Relevé de hauteur</h3><p class="small">${isFinite(dem)?`Relief LiDAR à cet endroit : <b>${nf(dem,2)} m</b>.`:'Pas de relief mesuré ici.'}</p>
+    <label><input type="radio" name="t66m" value="abs" checked> Altitude (m)</label> <input type="number" step="0.01" id="t66z" value="${isFinite(dem)?dem.toFixed(2):''}" style="width:8em">
+    ${A.length?`<br><label><input type="radio" name="t66m" value="rel"> Différence avec un autre relevé (m, + plus haut / − plus bas)</label> <select id="t66ref">${A.map(p=>`<option value="${p.id}">${nf(p.z,2)} m</option>`).join('')}</select> <input type="number" step="0.01" id="t66dz" value="0" style="width:6em">`:''}
+    <p class="small">Mesure au niveau laser, au tuyau à eau ou relevé de géomètre. Un premier relevé à l’altitude LiDAR sert de repère pour mesurer les autres en relatif.</p>`
+   :`<h3 id="t66t">Modifier la hauteur</h3><p class="small">${isFinite(dem)?`Relief actuel : <b>${nf(dem,2)} m</b>.`:''} Le centre est mis au niveau voulu sur le rayon choisi, puis un talus raccorde au terrain existant.</p>
+    <label>Remblai (+) ou déblai (−), en m <input type="number" step="0.05" id="t66dz" value="0.3" style="width:6em"></label><br>
+    <label>Rayon de la partie plane, en m <input type="number" step="0.5" min="0.5" id="t66r" value="2" style="width:6em"></label><br>
+    <label>Pente du talus <select id="t66k"><option value="3">douce (1/3, se tond facilement)</option><option value="2" selected>moyenne (1/2, plantée)</option><option value="1.5">raide (2/3, à planter de couvre-sols)</option></select></label>`;
+  f.insertAdjacentHTML('beforeend','<div id="t66chk" class="small" aria-live="polite"></div><label class="chk" id="t66cfL" hidden><input type="checkbox" id="t66cf"> Je confirme</label><div class="chips"><button type="button" class="pri" id="t66ok">Enregistrer</button><button type="button" id="t66no">Annuler</button></div>');
+  const upd=()=>{const r=topoEval66();const c=$('#t66chk');c.innerHTML=r.msg.map(m=>`<p class="${r.lvl==='ok'?'':'koo'}">${esc(m)}</p>`).join('')+(r.vol?`<p>Volume : remblai ≈ ${nf(r.vol.rem,1)} m³, déblai ≈ ${nf(r.vol.deb,1)} m³ (compter 20 à 30 % de plus pour le transport : la terre foisonne).</p>`:'');$('#t66cfL').hidden=r.lvl!=='confirm';$('#t66ok').disabled=r.lvl==='no'||(r.lvl==='confirm'&&!$('#t66cf').checked)};
+  f.oninput=upd;f.onchange=upd;upd();if(!d.open)d.showModal?d.showModal():d.setAttribute('open','')}
+function topoEval66(){const f=$('#t66f'),k=f.dataset.k,ll=JSON.parse(f.dataset.ll);
+  if(k==='pt'){const rel=(f.querySelector('[name=t66m]:checked')||{}).value==='rel';if(rel){const dz=parseFloat($('#t66dz').value),ref=ptsAbs66().find(p=>String(p.id)===$('#t66ref').value);const r=ptCheck66(ll,dz,'rel');if(r.lvl==='no'||!ref)return r;const r2=ptCheck66(ll,ref.z+dz,'abs');return r2.lvl==='no'?r2:{lvl:[r,r2].some(x=>x.lvl==='confirm')?'confirm':[r,r2].some(x=>x.lvl==='warn')?'warn':'ok',msg:[...r.msg,...r2.msg]}}
+    return ptCheck66(ll,parseFloat($('#t66z').value),'abs')}
+  const m={ll,dz:parseFloat($('#t66dz').value)||0,r0:Math.max(0.5,parseFloat($('#t66r').value)||1),k:parseFloat($('#t66k').value)||2};if(!m.dz)return{lvl:'no',msg:['Indiquez une hauteur différente de 0.']};return modCheck66(m)}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+  if(t.id==='t66no'){$('#t66dlg').close();return}
+  if(t.id==='t66ok'){const r=topoEval66();if(r.lvl==='no'||(r.lvl==='confirm'&&!$('#t66cf').checked))return;const f=$('#t66f'),ll=JSON.parse(f.dataset.ll),id=++itemId;
+    if(f.dataset.k==='pt'){const rel=(f.querySelector('[name=t66m]:checked')||{}).value==='rel';S.topo66.pts.push(rel?{id,ll,ref:+$('#t66ref').value,dz:parseFloat($('#t66dz').value)}:{id,ll,abs:parseFloat($('#t66z').value)})}
+    else S.topo66.mods.push({id,ll,dz:parseFloat($('#t66dz').value),r0:Math.max(0.5,parseFloat($('#t66r').value)||1),k:parseFloat($('#t66k').value)||2});
+    $('#t66dlg').close();TOPO.mode=null;TOPO.key='';topoDraw66();topoUI66();try{saveNow()}catch(err){}return}
+  const b=t.closest('[data-t66]');if(b){const v=b.dataset.t66;if(v==='re'){topoFetch66(true);return}TOPO.mode=TOPO.mode===v?null:v;if(TOPO.mode)try{setMode('site')}catch(err){}topoUI66();return}
+  const dp=t.closest('[data-t66del]');if(dp){const id=dp.dataset.t66del;S.topo66.pts=S.topo66.pts.filter(p=>String(p.id)!==id&&String(p.ref)!==id);TOPO.key='';topoDraw66();topoUI66();try{saveNow()}catch(err){}return}
+  const dm=t.closest('[data-t66mdel]');if(dm){S.topo66.mods=S.topo66.mods.filter(m=>String(m.id)!==dm.dataset.t66mdel);TOPO.key='';topoDraw66();topoUI66();try{saveNow()}catch(err){}}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='t66show'){S.topo66.show=e.target.checked;topoDraw66();try{saveNow()}catch(err){}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TOPO.mode){TOPO.mode=null;topoUI66()}});
+{const _sc66=siteClick;siteClick=function(lat,lng){if(TOPO.mode){topoDlg66(TOPO.mode,[lat,lng]);return}return _sc66(lat,lng)}}
+/* 7. plans du rapport et plan à l’échelle : courbes en transparence (marron), projet en pointillé orange */
+{const _pi66=planItems;planItems=function(){const it=_pi66();try{if(S.topo66.show&&S.topo66.grid){topoLines66(false).forEach(l=>it.push({pts:l.pts,col:'#b08a6a',lw:l.major?1.2:0.6,topo:1}));topoLines66(true).forEach(l=>it.push({pts:l.pts,col:T66proj,lw:l.major?1.2:0.7,dash:1,topo:1}))}}catch(e){}return it}}
+{const _pl66=planLabels;planLabels=function(){const L_=_pl66();try{if(S.topo66.show&&S.topo66.grid)topoLines66(false).filter(l=>l.major&&l.len>6).sort((a,b)=>b.len-a.len).slice(0,6).forEach(l=>L_.push([`${nf(l.L,l.L%1?2:0)} m`,l.pts[Math.floor(l.pts.length/2)]]))}catch(e){}return L_}}
+/* chargement automatique dès que la limite du terrain est connue */
+let t66T=0;const t66Soon=()=>{clearTimeout(t66T);t66T=setTimeout(()=>{const D=propDomain();if(D&&(!S.topo66.grid||S.topo66.grid.dk!==domKey66(D)))topoFetch66();else topoDraw66()},900)};
+{const _ic66=itemsChanged;itemsChanged=function(a){_ic66(a);t66Soon()}}
+{const _ser66=serialize;serialize=function(){const d=_ser66();d.set.topo66=clone(S.topo66||{});return d}}
+{const _rs66=restoreSettings;restoreSettings=function(t){_rs66(t);S.topo66=t&&t.topo66?clone(t.topo66):{grid:null,pts:[],mods:[],show:true};S.topo66.pts=S.topo66.pts||[];S.topo66.mods=S.topo66.mods||[];if(S.topo66.show==null)S.topo66.show=true;TOPO.key='';TOPO.mode=null;t66Soon()}}
+setTimeout(t66Soon,1500);
+window.__topo66={topoFetch66,contours66,surf66,ptCheck66,modCheck66,modVol66,topoLines66,TOPO};
+/* cartes officielles à isohypses en transparence : courbes IGN (Wallonie), carte topographique IGN grisée (Flandre, Bruxelles) */
+let ngi66=null;
+function isoOfficial66(){try{if(typeof isoGroup==='undefined'||!map)return;const on=!!(S.topo66&&S.topo66.show),reg=regionKey();
+  if(!ngi66&&L.tileLayer&&L.tileLayer.wms)ngi66=L.tileLayer.wms('https://cartoweb.wms.ngi.be/service',{layers:'topo_grey',format:'image/png',transparent:true,opacity:.3,minZoom:12,maxZoom:23,attribution:'Carte topographique © IGN-NGI'});
+  if(on&&reg==='wal'){if(!map.hasLayer(isoGroup))isoGroup.addTo(map);isoGroup.eachLayer&&isoGroup.eachLayer(l=>l.setOpacity&&l.setOpacity(.55))}else if(!on&&map.hasLayer(isoGroup))map.removeLayer(isoGroup);
+  if(ngi66){if(on&&(reg==='vla'||reg==='bxl')){if(!map.hasLayer(ngi66))ngi66.addTo(map)}else if(map.hasLayer(ngi66))map.removeLayer(ngi66)}
+  const cb=document.querySelector('#layers [data-ov=iso]');if(cb)cb.checked=on&&reg==='wal'}catch(e){}}
+{const _td66=topoDraw66;topoDraw66=function(){_td66();isoOfficial66()}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
