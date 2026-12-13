@@ -6278,6 +6278,58 @@ function inject71(id){try{const t=BT71[id];if(!t)return;const sec=document.getEl
 document.addEventListener('click',e=>{const a=e.target.closest('[data-bt71]');if(!a)return;e.preventDefault();showTab('bio',true)});
 try{Object.keys(BT71).forEach(inject71)}catch(e){}
 
+/* v71 : semences conseillées (gammes Ecosem et Advanta) selon le sol, l’exposition, l’usage — déclinées sur tous les aménagements semés */
+const ECO71='https://www.ecosem.be/shop/category/melanges-26',ADV71='https://www.advantaseeds.nl';
+const SEEDS71={
+ pf:r=>({b:'Ecosem',n:`Mélange prairie fleurie ${r}`,d:5,u:'g/m²',x:`${r.split('/')[0]} % de graminées, ${r.split('/')[1]} % de fleurs sauvages d’origine locale ; les annuelles fleurissent la première année, puis les vivaces prennent le relais (plus de 5 ans)`}),
+ pfs:r=>({b:'Ecosem',n:`Mélange prairie fleurie terrain sec ${r}`,d:5,u:'g/m²',x:'version pour sol sableux, caillouteux ou séchant'}),
+ inond:{b:'Ecosem',n:'Mélange zone inondable 50/50',d:5,u:'g/m²',x:'pour les sols gorgés d’eau une partie de l’année'},
+ berge:{b:'Ecosem',n:'Mélange berges 85/15',d:7,u:'g/m²',x:'espèces de bas de berge humide et de haut de berge sec ; 15 g/m² sur une pente de plus de 45°'},
+ pel:{b:'Ecosem',n:'Mélange pelouse fleurie 95/5',d:30,u:'g/m²',x:'pelouse de détente qui fleurit si l’on tond moins souvent (« en mai, j’arrête de tondre »)'},
+ grav:{b:'Ecosem',n:'Mélange pelouse fleurie 95/5 pour allées en gravier',d:30,u:'g/m²',x:'graminées basses qui supportent le piétinement, thym, piloselle, trèfle'},
+ fiss:{b:'Ecosem',n:'Mélange pour fissures et pieds de mur',x:'pour végétaliser les joints, les pieds de mur et les murets'},
+ aux:{b:'Ecosem',n:'Mélange accueil auxiliaires',x:'bande fleurie qui attire les prédateurs des pucerons près des cultures'},
+ mel:{b:'Ecosem',n:'Mélange fleurs mellifères',x:'100 % fleurs sauvages, très appréciées des abeilles sauvages et des papillons'},
+ champs:{b:'Ecosem',n:'Mélange fleurs des champs',x:'annuelles (bleuet, coquelicot, nielle…) à ressemer chaque année après un travail du sol'},
+ toit:{b:'Ecosem',n:'Mélange toiture végétalisée',x:'pour un toit d’abri ou de carport végétalisé'},
+ sursp:{b:'Ecosem',n:'Mélange sursemis pour pelouse',x:'pour enrichir une pelouse existante en fleurs sans la retourner'},
+ sursr:{b:'Ecosem',n:'Mélange sursemis pour prairie',x:'pour regarnir une prairie existante (en septembre, après fauche et scarification)'},
+ ecog:{b:'Advanta',n:'Ecogazon',d:12,u:'g/m²',x:'environ 95 % de graminées (ray-grass, pâturin, fétuque rouge) et 5 % de trèfles et de 13 fleurs indigènes ; résiste au piétinement et à la sécheresse ; tonte espacée (90–150 kg/ha)'},
+ klav:{b:'Advanta',n:'Klavergazon',d:12,u:'g/m²',x:'gazon de graminées avec micro-trèfles : reste vert, fixe l’azote (pas d’engrais), attire les abeilles (90–150 kg/ha)'}};
+const qty71=(s,A)=>s.d&&A?` · ≈ ${A*s.d>=1000?nf(A*s.d/1000,1)+' kg':nf(Math.ceil(A*s.d/10)*10)+' g'} pour ${nf(A)} m²`:'';
+function seedLine71(s,A){return `<li><b>${esc(s.n)}</b> <span class="small">(${s.b}${s.d?`, ${s.d} ${s.u}`:''}${qty71(s,A)})</span><br><span class="small">${esc(s.x)}.</span></li>`}
+function seedsFor71(k){const c=(()=>{try{return cond()}catch(e){return{sol:'l',eau:'f',expo:'s'}}})(),dry=c.eau==='d'||c.sol==='s',wet=c.eau==='h',L_=[];let A=0,t='';
+  if(k==='pelouse'){A=Math.round((()=>{try{return lawnArea()}catch(e){return 0}})()||0);const lk=lawnK71();
+    if(lk==='prairie'){const r=A<50?'30/70':A<300?'50/50':'70/30';L_.push(wet?SEEDS71.inond:dry?SEEDS71.pfs(r):SEEDS71.pf(r));L_.push(SEEDS71.sursr);t='Prairie fleurie : fauche fin juin et en septembre, foin exporté ; semis en avril–mai ou fin août–septembre, à la surface, mélangé à du sable sec, puis roulé.'}
+    else if(lk==='trefle'){L_.push(SEEDS71.klav,SEEDS71.ecog);t='Gazon fleuri ou trèfle : tonte espacée, à 6–8 cm, sans engrais.'}
+    else{L_.push(SEEDS71.pel,SEEDS71.ecog);if(c.expo==='o')t='À l’ombre, une pelouse reste clairsemée : préférez un couvre-sol indigène (lierre, petite pervenche, aspérule) sous les arbres.';L_.push(SEEDS71.sursp)}}
+  else if(k==='amenagements'){const P=(S.ponds||[]);if(P.length){A=Math.round(P.reduce((s,p)=>{try{return s+lenLL([...p.pts,p.pts[0]])*1.5}catch(e){return s}},0));L_.push(SEEDS71.berge);t='Berges de la mare : semez une bande de 1 à 2 m autour, côté pente douce.'}
+    if((S.taluses||[]).length){const a=Math.round(S.taluses.reduce((s,x)=>s+(x.pts?areaLL(x.pts):0),0));L_.push({...SEEDS71.pf('85/15'),x:'graminées majoritaires qui tiennent la terre, fleurs sauvages pour les insectes'});if(!A)A=a}}
+  else if(k==='zones'){const Z=(S.zones||[]).filter(z=>z.kind==='pluie'||z.kind==='noue');if(Z.length){A=Math.round(Z.reduce((s,z)=>s+areaLL(z.pts),0));L_.push(SEEDS71.inond,SEEDS71.berge);t='Jardin de pluie et noue : le fond reçoit l’eau, les bords sèchent ; un mélange de berges couvre les deux.'}}
+  else if(k==='fonct'){const G=(S.amen||[]).filter(a=>['gravier','dolomie','concasse','pasjap'].includes((a.opts||{}).mat));if(G.length){A=Math.round(G.reduce((s,a)=>s+areaLL(a.pts),0));L_.push(SEEDS71.grav);t='Allées en gravier ou en pas japonais : un enherbement fleuri et bas évite le désherbage.'}L_.push(SEEDS71.fiss)}
+  else if(k==='potager'){L_.push(SEEDS71.aux,SEEDS71.champs);t='Une bande de 1 m de fleurs le long des planches attire les auxiliaires (syrphes, coccinelles, chrysopes).'}
+  else if(k==='verger'){A=Math.round((S.orchards||[]).reduce((s,o)=>s+(o.pts?areaLL(o.pts):0),0));L_.push(dry?SEEDS71.pfs('70/30'):SEEDS71.pf('70/30'));t='Sous un verger haute-tige, une prairie fauchée tard nourrit les pollinisateurs et les campagnols… que chassent les chouettes.'}
+  else if(k==='jardinieres'){L_.push(SEEDS71.mel,SEEDS71.champs);t='En jardinière, semez au printemps en surface ; les fleurs des champs sont à ressemer chaque année.'}
+  else if(k==='cloture'){L_.push(SEEDS71.fiss);t='Au pied d’une clôture ou d’un mur, une bande non tondue semée de fleurs sauvages sert de corridor à la petite faune.'}
+  return{L:L_,A,t}}
+function seedHTML71(k){const R=seedsFor71(k);if(!R.L.length)return'';const eco=R.L.some(s=>s.b==='Ecosem'),adv=R.L.some(s=>s.b==='Advanta');
+  return `<div class="seed71"><h5>🌱 Semences conseillées</h5>${R.t?`<p class="small">${esc(R.t)}</p>`:''}<ul>${R.L.map(s=>seedLine71(s,R.A)).join('')}</ul><p class="small note">Gammes de semences d’origine locale ${eco?`<a href="${ECO71}" target="_blank" rel="noopener">Ecosem</a> (Wallonie)`:''}${eco&&adv?' et ':''}${adv?`<a href="${ADV71}" target="_blank" rel="noopener">Advanta</a> (chez ses revendeurs)`:''} ; les doses et compositions peuvent évoluer : vérifiez la fiche du produit.</p></div>`}
+const SEEDSEC71=['pelouse','amenagements','zones','fonct','potager','verger','jardinieres','cloture'];
+function injSeed71(id){try{const sec=document.getElementById(id),inn=sec&&sec.querySelector('.in');if(!inn)return;let box=inn.querySelector(':scope > .seed71w');const h=seedHTML71(id);
+  if(!h){if(box)box.remove();return}if(!box){box=document.createElement('div');box.className='seed71w';const bt=inn.querySelector(':scope > .bt71');bt?inn.insertBefore(box,bt):inn.appendChild(box)}if(box.innerHTML!==h)box.innerHTML=h}catch(e){}}
+{const _at71z=applyTabs;applyTabs=function(sel){_at71z(sel);try{sel.filter(x=>SEEDSEC71.includes(x)).forEach(injSeed71)}catch(e){}}}
+{const _ic71z=itemsChanged;itemsChanged=function(){const r=_ic71z.apply(this,arguments);try{SEEDSEC71.forEach(id=>{const s=document.getElementById(id);if(s&&!s.classList.contains('tabhide'))injSeed71(id)})}catch(e){}return r}}
+{const _rl71=renderLawn;renderLawn=function(){const r=_rl71.apply(this,arguments);try{injSeed71('pelouse')}catch(e){}return r}}
+/* Biodiversité : la prairie fleurie renvoie aux mêmes semences */
+{const p=ACT67.prairie;if(p)p.tx+=' Semences d’origine locale : Ecosem (prairie fleurie, pelouse fleurie 95/5) ou Advanta Ecogazon.'}
+/* balcon */
+{const i=BAL71.findIndex(x=>x[0]==='sauvage');if(i>=0)BAL71[i][1]='Un pot « sauvage » semé de fleurs locales (mélange de fleurs mellifères ou de fleurs des champs Ecosem)'}
+/* rapport : semences par aménagement */
+{const _cr71z=collectReport;collectReport=async function(){const R=await _cr71z();try{if(R&&R.sections&&S.lat!=null){const rows=[];const LAB={pelouse:'Pelouse ou prairie',amenagements:'Berges de mare et talus',zones:'Jardin de pluie et noue',fonct:'Allées et pieds de mur',potager:'Potager',verger:'Sous le verger',jardinieres:'Jardinières',cloture:'Pied de clôture'};
+   const has={pelouse:()=>{try{return lawnArea()>0}catch(e){return false}},amenagements:()=>(S.ponds||[]).length||(S.taluses||[]).length,zones:()=>(S.zones||[]).some(z=>z.kind==='pluie'||z.kind==='noue'),fonct:()=>(S.amen||[]).some(a=>['gravier','dolomie','concasse','pasjap'].includes((a.opts||{}).mat)),potager:()=>(S.potagers||[]).length,verger:()=>(S.orchards||[]).length,jardinieres:()=>(S.boxes||[]).length,cloture:()=>(S.fences||[]).length};
+   SEEDSEC71.forEach(k=>{if(!has[k]())return;const r=seedsFor71(k);r.L.forEach(s=>rows.push([LAB[k],`${s.n} (${s.b})`,s.d?`${s.d} ${s.u}${r.A?' · '+(r.A*s.d>=1000?nf(r.A*s.d/1000,1)+' kg':Math.ceil(r.A*s.d/10)*10+' g'):''}`:'selon la fiche du produit']))});
+   if(rows.length){const at=R.sections.findIndex(s=>/BUDGET/.test(s.title));R.sections.splice(at>=0?at:R.sections.length,0,{title:'SEMENCES CONSEILLÉES',intro:'Mélanges de semences d’origine locale (Ecosem) et gazons à faible entretien (Advanta), choisis selon le sol, l’humidité et l’usage.',tables:[{head:['Aménagement','Mélange','Dose et quantité'],rows,w:[3400,7400,4038]}]})}}}catch(e){console.warn('semences rapport',e)}return R}}
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
