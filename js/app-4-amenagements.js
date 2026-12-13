@@ -6329,6 +6329,11 @@ function injSeed71(id){try{const sec=document.getElementById(id),inn=sec&&sec.qu
    const has={pelouse:()=>{try{return lawnArea()>0}catch(e){return false}},amenagements:()=>(S.ponds||[]).length||(S.taluses||[]).length,zones:()=>(S.zones||[]).some(z=>z.kind==='pluie'||z.kind==='noue'),fonct:()=>(S.amen||[]).some(a=>['gravier','dolomie','concasse','pasjap'].includes((a.opts||{}).mat)),potager:()=>(S.potagers||[]).length,verger:()=>(S.orchards||[]).length,jardinieres:()=>(S.boxes||[]).length,cloture:()=>(S.fences||[]).length};
    SEEDSEC71.forEach(k=>{if(!has[k]())return;const r=seedsFor71(k);r.L.forEach(s=>rows.push([LAB[k],`${s.n} (${s.b})`,s.d?`${s.d} ${s.u}${r.A?' · '+(r.A*s.d>=1000?nf(r.A*s.d/1000,1)+' kg':Math.ceil(r.A*s.d/10)*10+' g'):''}`:'selon la fiche du produit']))});
    if(rows.length){const at=R.sections.findIndex(s=>/BUDGET/.test(s.title));R.sections.splice(at>=0?at:R.sections.length,0,{title:'SEMENCES CONSEILLÉES',intro:'Mélanges de semences d’origine locale (Ecosem) et gazons à faible entretien (Advanta), choisis selon le sol, l’humidité et l’usage.',tables:[{head:['Aménagement','Mélange','Dose et quantité'],rows,w:[3400,7400,4038]}]})}}}catch(e){console.warn('semences rapport',e)}return R}}
+/* « Mes résultats » : tuile du score de biodiversité */
+{const _rh71=resumeHtml;resumeHtml=function(){let h=_rh71.apply(this,arguments);try{const sc=score71('proj');if(!h||!sc)return h;const [g,l]=grade71(sc.tot),i=h.indexOf('rs-t rs-d');if(i<0)return h;const j=h.indexOf('</div>',i);if(j<0)return h;
+  const tile=`<div class="rs-t rs-b"><span>Biodiversité</span><b>${sc.tot}/100</b><small>${g} · ${esc(l.toLowerCase())} — <a href="#bio" data-bt71="1">l’améliorer</a></small></div>`;h=h.slice(0,j+6)+tile+h.slice(j+6)}catch(e){}return h}}
+/* projet express : quelques refuges posés discrètement avec les aménagements */
+{const _ex71=expRun;expRun=async function(){const r=await _ex71.apply(this,arguments);try{if(S.bio67.auto!==false&&!(S.obj43||[]).some(o=>isBio67(o.t))){const c=ctx67();if(c.D&&c.A>=40){let n=0;['nm','hi','he'].concat((S.ponds||[]).length?['hib']:[]).forEach(k=>{if(prio67(k,c)>=4&&addObj67(k,true))n++});if(n){drawObj43();saveNow(true)}}}}catch(e){console.warn('express refuges',e)}return r}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

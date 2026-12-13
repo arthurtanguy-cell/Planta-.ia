@@ -1248,3 +1248,4 @@ a.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;
 @media (max-width:560px){.sc71b{grid-template-columns:1fr 3.5em}.sc71b .sc71bar{grid-column:1/-1;order:3}}
 /* v71 semences */
 .seed71w{margin-top:12px}.seed71{padding:8px 12px;border:1px solid #d9e4c9;border-radius:10px;background:#fbfdf7}.seed71 h5{margin:2px 0 4px}.seed71 ul{margin:4px 0;padding-left:18px}.seed71 li{margin:4px 0}
+.rs-t.rs-b{grid-column:1/-1;background:color-mix(in srgb,#6f9a4a 14%,var(--card,#fff))}
