@@ -1130,7 +1130,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(S.lastCompo)drawElev(S.lastC
 /* ================= Fiche plante ================= */
 async function openPlant(l){const p=PL.find(x=>x.l===l);if(!p)return;const z=scorePlant(p,cond()),dlg=$('#plantDlg');
   const T=tasksFor(p,S.style).sort((a,b)=>a[0]-b[0]);
-  $('#plantBody').innerHTML=`<div class="pdph" id="pdPh"></div><div class="pdtx"><span class="tag">${TL[p.t]}</span><h3>${esc(p.n)}</h3><p class="lat">${esc(p.l)}</p>
+  $('#plantBody').innerHTML=`<div class="pdph" id="pdPh"></div><div class="pdtx"><span class="tag">${p.climb?'Grimpante':TL[p.t]}</span><h3>${esc(p.n)}</h3><p class="lat">${esc(p.l)}</p>
    <p class="pdscore">${z.ok?'Adaptée à votre site':'Peu adaptée à votre site'} : <b>${z.score} %</b>${z.why.length?' · '+z.why.map(esc).join(' · '):''}</p>
    <table class="kv"><tr><th>Hauteur</th><td>${nf(p.h,p.h<1?2:1)} m · ${PORT[p.p]}</td></tr><tr><th>Feuillage</th><td>${p.fo.map(f=>FOL[f]).join(', ')}${p.pers?', persistant':''}</td></tr>
    ${p.c.length?`<tr><th>Fleurs</th><td><span class="dots" style="display:inline-flex">${dots(p)}</span> ${p.c.map(c=>COL[c]?COL[c][0].toLowerCase():c).join(', ')}</td></tr>`:''}

@@ -409,7 +409,7 @@ function layout(r){
   const blds=S.obs.filter(o=>o.type==='bat').map(o=>[...geo.fromLL(o.lat,o.lng),o.w/2]);
   const pts=[];
   rows.filter(x=>x.m==='count').sort((a,b)=>b.p.h-a.p.h).forEach(x=>{
-    const isTree=x.p.t==='arbre',climb=x.p.rose&&x.p.rose.g==='grimpant'&&bi>=0,pruned=r.key==='fr'||r.key==='gra'||(r.key==='jap'&&x.p.pers);let rad=climb?0.9:isTree?Math.min(x.p.h*0.3,6):pruned?0.5:Math.max(0.4,Math.min(x.p.h*0.4,2.5,depth*0.3));
+    const isTree=x.p.t==='arbre',climb=(x.p.climb||x.p.rose&&x.p.rose.g==='grimpant')&&bi>=0,pruned=r.key==='fr'||r.key==='gra'||(r.key==='jap'&&x.p.pers);let rad=climb?0.9:isTree?Math.min(x.p.h*0.3,6):pruned?0.5:Math.max(0.4,Math.min(x.p.h*0.4,2.5,depth*0.3));
     const minLim=x.p.h>=2?2:0.5;
     let cand;
     if(climb){cand=cells.filter(c=>c.d<0.7&&c.sp!=='gravel').sort((a,b)=>a.lat-b.lat)}
@@ -812,7 +812,7 @@ function flBar(p){const col=p.c[0]&&COL[p.c[0]]?COL[p.c[0]][1]:'var(--sun)';retu
 function renderPlants(){
   const all=scored(),ok=all.filter(x=>x.ok),list=ok.filter(x=>passF(x.p,false)).sort((a,b)=>b.score-a.score);
   $('#pcount').textContent=S.lat==null?'Placez un site pour filtrer les plantes.':`${list.length} plantes correspondent à vos critères · ${ok.length} sur ${PL.length} sont adaptées au site.`;
-  $('#plist').innerHTML=list.length?list.map(x=>{const p=x.p;return `<article class="pc"><div class="pc-top"><span class="tag">${TL[p.t]}</span><span class="score" title="Adéquation ${x.score} %"><i style="width:${x.score}%"></i></span><b>${x.score}</b></div>
+  $('#plist').innerHTML=list.length?list.map(x=>{const p=x.p;return `<article class="pc"><div class="pc-top"><span class="tag">${p.climb?'Grimpante':TL[p.t]}</span><span class="score" title="Adéquation ${x.score} %"><i style="width:${x.score}%"></i></span><b>${x.score}</b></div>
    <h4>${esc(p.n)}</h4><p class="lat">${esc(p.l)}</p>
    <div class="ph" data-ph="${esc(p.l)}" data-n="${esc(p.n)}"></div>
    <p class="meta">${nf(p.h,p.h<1?2:1)} m · ${PORT[p.p]} · feuillage ${p.fo.map(f=>FOL[f].toLowerCase()).join(', ')}${p.pers?', persistant':''}</p>
@@ -844,12 +844,12 @@ function compose(){
   }
   const used=new Set(),ps={months:new Set(),cols:new Set(),tgt,cset};
   const roles=st.roles.filter(r=>r.k(A)>0&&(!r.only||r.only(c))).map(r=>{
-    const cand=pool.filter(x=>r.f(x.p)&&!used.has(x.p.l));let inS=cand.filter(x=>x.p.st.includes(key)),off=false;
+    const cand=pool.filter(x=>r.f(x.p)&&!used.has(x.p.l)&&!x.p.climb);let inS=cand.filter(x=>x.p.st.includes(key)),off=false;
     if(!inS.length){inS=cand;off=true}
     const picks=pickDiverse(inS,r.k(A),ps);picks.forEach(x=>used.add(x.p.l));return{...r,picks,off}});
   if(tgt&&(!['fr','gra','jap','medi'].includes(key)||S.bloom==='12')){
     for(let k=0;k<3;k++){const miss=tgt.filter(m=>!ps.months.has(m));if(!miss.length)break;
-      const best=pool.filter(x=>!used.has(x.p.l)&&['vivace','arbuste','graminee'].includes(x.p.t)&&(x.p.t!=='arbuste'||A>=4)&&!(x.p.rose&&x.p.rose.g==='grimpant')&&x.p.h<=Math.max(1.5,Math.sqrt(A)/2))
+      const best=pool.filter(x=>!used.has(x.p.l)&&['vivace','arbuste','graminee'].includes(x.p.t)&&(x.p.t!=='arbuste'||A>=4)&&!(x.p.rose&&x.p.rose.g==='grimpant')&&!x.p.climb&&x.p.h<=Math.max(1.5,Math.sqrt(A)/2))
         .map(x=>({x,v:x.p.f.filter(m=>miss.includes(m)).length*14+x.score/5+(x.p.st.includes(key)?6:0)})).filter(o=>o.v>=14).sort((a,b)=>b.v-a.v)[0];
       if(!best)break;const x=best.x;used.add(x.p.l);x.p.f.forEach(m=>ps.months.add(m));
       roles.push({r:'Floraison complémentaire (mois sans fleurs)',m:x.p.t==='arbuste'&&!x.p.d?'count':'area',sh:.06,k:()=>1,c:()=>1,picks:[x],off:!x.p.st.includes(key),gap:1})}

@@ -5074,7 +5074,7 @@ function evgFix59(r){
   const key=r.key,cfg=evgCfg59(key),tg=cfg.t,info={before:evgShare59(r.rows),tgt:tg,swaps:[],added:null};r.evg59=info;info.share=info.before;
   if(r.custom||cfg.noSwap&&cfg.noAdd||info.before>=tg-0.05||!r.rows.length)return;
   const roles=(r.st&&r.st.roles)||[],used=new Set(r.rows.map(x=>(x.p.base||x.p).l)),strict=['viv','medi','ros'].includes(key);
-  const pool=scored().filter(x=>x.ok&&x.p.t!=='annuelle'&&evg59(x.p)>0&&passF(x.p,true)&&colOk(x.p,r.cset));
+  const pool=scored().filter(x=>x.ok&&!x.p.climb&&x.p.t!=='annuelle'&&evg59(x.p)>0&&passF(x.p,true)&&colOk(x.p,r.cset));
   const cands=r.rows.filter(x=>x.m==='area'&&evg59(x.p)<1&&!bulb59(x.p)&&!x.p.rose&&!/Floraison complémentaire/.test(x.role)&&!(cfg.keep&&cfg.keep.test(x.role))).sort((a,b)=>a.score-b.score);
   const maxSw=cfg.noSwap?0:Math.ceil(r.rows.filter(x=>x.m==='area').length/2);
   for(const x of cands){if(info.swaps.length>=maxSw||evgShare59(r.rows)>=tg)break;
@@ -5737,8 +5737,8 @@ const ACT67={
  plantes:{ic:'🌼',n:'Plantes nourricières',go:'massif',cost:'selon les plantes',tx:'Des fleurs de février à octobre et les plantes hôtes des chenilles : voir la liste ci-dessous. Les plantes indigènes accueillent le plus d’espèces.'},
  prairie:{ic:'🌾',n:'Prairie fleurie ou tonte différenciée',go:'pelouse',cost:'30–60 € de semences pour 100 m²',tx:'Une partie de la pelouse fauchée seulement une ou deux fois par an (fin juin et septembre), ou au minimum une bande non tondue le long des haies jusqu’en juillet.'},
  verger:{ic:'🍎',n:'Verger haute-tige',go:'verger',cost:'40–80 € par arbre',tx:'Des fruitiers haute-tige de variétés anciennes, sur une prairie fauchée : nichoirs naturels, fleurs au printemps, fruits pour la faune en automne.'},
- haie:{ic:'🌳',n:'Haie champêtre indigène',go:'amenagements',cost:'3–6 € par plant',tx:'Au moins 5 essences indigènes mélangées (aubépine, charme, noisetier, viorne, cornouiller…), taillée hors période de nidification (pas d’avril à fin juillet).'},
- mare:{ic:'🐸',n:'Mare naturelle',go:'amenagements',cost:'voir la mare',tx:'Une mare sans poissons, avec une berge en pente très douce et une zone de 60 cm de profondeur au moins : amphibiens, libellules et chauves-souris en profitent.'}};
+ haie:{ic:'🌳',n:'Haie champêtre indigène',go:'hedge',cost:'3–6 € par plant',tx:'Au moins 5 essences indigènes mélangées (aubépine, charme, noisetier, viorne, cornouiller…), taillée hors période de nidification (pas d’avril à fin juillet).'},
+ mare:{ic:'🐸',n:'Mare naturelle',go:'pond',cost:'voir la mare',tx:'Une mare sans poissons, avec une berge en pente très douce et une zone de 60 cm de profondeur au moins : amphibiens, libellules et chauves-souris en profitent.'}};
 /* 1. données iNaturalist (observations validées autour du site) */
 async function inat67(q){const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),15000):0;
   try{const r=await fetch('https://api.inaturalist.org/v1/observations/species_counts?'+q,ac?{signal:ac.signal}:{});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.results||[]).filter(x=>x&&x.taxon)}finally{if(tm)clearTimeout(tm)}}
@@ -5897,8 +5897,10 @@ function shops67(q){return `<ul class="shop67">
 function sp67(x){return `<a class="sp67" href="https://www.inaturalist.org/taxa/${x.id}" target="_blank" rel="noopener">${x.ph?`<img loading="lazy" src="${esc(x.ph)}" alt="" width="56" height="56">`:'<span class="ph67" aria-hidden="true">'+G67[x.g][0]+'</span>'}<span><b>${esc(x.n||x.l)}</b>${x.n?`<i>${esc(x.l)}</i>`:''}<small>${x.c} observation${x.c>1?'s':''}${x.thr?' · <em class="thr67">sur liste rouge</em>':''}</small></span></a>`}
 function actCard67(k,c){const A=ACT67[k],n=A.obj?c.placed(A.obj):0,sp=SPEC67.filter(x=>x.acts.includes(k)).map(x=>x.n.toLowerCase());
   return `<div class="act67" data-k="${k}"><h5><span aria-hidden="true">${A.ic}</span> ${esc(A.n)}${n?` <span class="ok67">✓ ${n} sur le plan</span>`:''}</h5><p class="small">${esc(A.tx)}</p>${sp.length?`<p class="small note">Pour : ${esc(sp.slice(0,4).join(', '))}.</p>`:''}<p class="small">Coût indicatif : ${esc(A.cost)}</p>
-   <div class="chips">${A.obj?`<button type="button" data-b67="place" data-k="${k}">${n?'En ajouter un':'Placer sur le plan'}</button>`:''}${A.diy?`<button type="button" data-b67="diy" data-k="${A.diy}">Plan pour le fabriquer</button>`:''}${A.go?`<button type="button" data-b67="go" data-k="${A.go}">${A.go==='massif'?'Voir la composition':A.go==='pelouse'?'Voir la pelouse':A.go==='verger'?'Voir le verger':'Tracer sur la carte'}</button>`:''}${A.shop?`<a class="chip" href="${mapsUrl(A.shop)}" target="_blank" rel="noopener">Où l’acheter près de chez vous</a>`:''}</div></div>`}
+   <div class="chips">${A.obj?`<button type="button" data-b67="place" data-k="${k}">${n?'En ajouter un':'Placer sur le plan'}</button>`:''}${A.diy?`<button type="button" data-b67="diy" data-k="${A.diy}">Plan pour le fabriquer</button>`:''}${A.go?`<button type="button" data-b67="go" data-k="${A.go}">${A.go==='massif'?'Voir la composition':A.go==='pelouse'?'Voir la pelouse':A.go==='verger'?'Voir le verger':A.go==='hedge'?'Tracer la haie sur la carte':'Dessiner la mare sur la carte'}</button>`:''}${A.shop?`<a class="chip" href="${mapsUrl(A.shop)}" target="_blank" rel="noopener">Où l’acheter près de chez vous</a>`:''}</div></div>`}
+const key67=()=>{const lg=typeof LANG!=='undefined'&&(LANG==='nl'||LANG==='en')?LANG:'fr';return S.lat==null?'':`${S.lat.toFixed(3)},${S.lon.toFixed(3)},${S.bio67.r||2},${lg}`};
 function renderBio67(){const box=$('#bioBox');if(!box)return;if(S.lat==null){box.innerHTML='<p class="state">Choisissez d’abord un site sur la carte.</p>';return}
+  if(BIO.data&&BIO.key!==key67()&&!BIO.busy){BIO.data=null;setTimeout(()=>bioFetch67(false),0)}
   const c=ctx67(),d=BIO.data,sp=d?d.sp:[],nat=sp.filter(x=>!x.intro),ex=sp.length-nat.length,grp=k=>nat.filter(x=>x.g===k).sort((a,b)=>b.thr-a.thr||b.c-a.c);
   const acts=Object.keys(ACT67).map(k=>({k,v:prio67(k,c)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),main=acts.slice(0,8),more=acts.slice(8);
   const specs=SPEC67.filter(s=>!s.big||c.A>=1500||obsHas67(s.l).length).map(s=>({s,o:obsHas67(s.l)})).sort((a,b)=>(b.o.length?1:0)-(a.o.length?1:0));
@@ -5933,7 +5935,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-b67]');if(
   if(a==='diy'){BIO.diy=k;renderBio67();const d=$('#diy67');if(d&&d.scrollIntoView)d.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(a==='print'){diyPrint67();return}
   if(a==='svg'){const P=diyPlan67(BIO.diy);if(P)download(new Blob([diySvg67(P)],{type:'image/svg+xml'}),`plantania-plan-${BIO.diy}.svg`);return}
-  if(a==='go'){if(k==='amenagements'){showTab('amenagements',true)}else showTab(k,true);return}
+  if(a==='go'){if(k==='hedge'||k==='pond'){showTab('amenagements');const t=document.querySelector(`#amenagements [data-tool="${k}"]`);if(t)t.click();else showTab('amenagements',true)}else showTab(k,true);return}
   if(a==='place'){if(typeof pushUndo==='function')try{pushUndo()}catch(err){}const r=addObj67(k);if(r){drawObj43();saveNow(true);renderBio67();toast(`${ACT67[k].n} placé ${r.w||'sur le plan'}. Faites-le glisser sur la carte pour l’ajuster.`)}
     else{PICK43=ACT67[k].obj;showTab('carte',true);document.body.classList.add('pick43');toast('Cliquez sur le plan à l’endroit où le poser (Échap pour annuler).')}return}
   if(a==='auto'){if(typeof pushUndo==='function')try{pushUndo()}catch(err){}const n=autoRefuges67(false);renderBio67();toast(n?`${n} refuge${n>1?'s':''} placé${n>1?'s':''} sur le plan.`:'Rien à ajouter : dessinez d’abord le terrain et la maison sur la carte.');return}
@@ -5973,6 +5975,37 @@ const BUD67={b67nm:[15,40,1],b67mo:[40,90,1],b67ma:[60,140,2],b67rg:[15,30,1],b6
     R.sections.splice(at>=0?at:R.sections.length,0,{title:'REFUGES POUR LA FAUNE',intro:`${O.length?O.length+' refuge(s) placé(s) sur le plan. ':''}${sp.length?`${sp.length} espèces sauvages observées à moins de ${BIO.data.r} km du site (iNaturalist). `:''}Bois brut non traité, sans perchoir ; nettoyage des nichoirs en automne.`,tables:[{head:['Refuge ou geste','Nombre','Emplacement et conseils','Coût indicatif'],rows,w:[3400,1100,7400,2938]}]})}}}catch(e){console.warn('refuges rapport',e)}return R}}
 /* clôtures : un passage pour le hérisson, discrètement rappelé */
 {const _rf67=renderFences;renderFences=function(){_rf67.apply(this,arguments);try{const box=$('#fenceBox');if(box&&(S.fences||[]).length&&!box.querySelector('.pass67'))box.insertAdjacentHTML('beforeend','<p class="small note pass67">Laissez une ouverture de 13 × 13 cm au pied de la clôture (une par côté) : les hérissons passent d’un jardin à l’autre, pas les chiens.</p>')}catch(e){}}}
+
+/* v69 : plantes grimpantes — contre le mur, la façade ou la clôture du fond du massif */
+const CLIMB69=[
+ P("Chèvrefeuille des bois","Lonicera periclymenum","arbuste",-29,"smo","fh","sla",[5,8],4,[6,7,8,9],0,"jaune blanc","vert","erige","nat eco ang ros",{climb:1,note:"Indigène et parfumé le soir : il nourrit papillons de nuit et chauves-souris, ses baies nourrissent les oiseaux.",tasks:[[3,'Palisser les tiges ; éclaircir le vieux bois tous les 2 à 3 ans']]}),
+ P("Hortensia grimpant","Hydrangea anomala subsp. petiolaris","arbuste",-29,"mo","fh","la",[5,7.5],4,[6,7],0,"blanc","vert automne","erige","jap nat ang gra",{climb:1,note:"S’accroche seul au mur par des crampons ; idéal au nord ou à l’est. Lent les deux premières années.",tasks:[[3,'Raccourcir les tiges qui dépassent du support']]}),
+ P("Clématite tardive","Clematis viticella","arbuste",-29,"sm","f","sla",[6,8],3,[6,7,8,9],0,"violet rose","vert","erige","ang ros",{climb:1,note:"Groupe 3 : rabattue chaque fin d’hiver, elle résiste au flétrissement. Pied à l’ombre, tête au soleil.",tasks:[[2,'Rabattre toutes les tiges à 30 cm (clématite du groupe 3)'],[5,'Palisser les jeunes pousses']]}),
+ P("Clématite des montagnes","Clematis montana","arbuste",-23,"sm","f","sla",[6,8],5,[5,6],0,"rose blanc","vert","erige","ang nat",{climb:1,note:"Très vigoureuse : pour couvrir un grand mur ou une palissade.",tasks:[[6,'Taille légère juste après la floraison (groupe 1), seulement si nécessaire']]}),
+ P("Clématite alpine","Clematis alpina","arbuste",-35,"smo","df","sla",[6,8],2.5,[4,5],0,"bleu","vert","erige","nat jap ang",{climb:1,note:"Petite clématite très rustique, pour une palissade basse ou un treillage à mi-ombre.",tasks:[[5,'Taille légère après la floraison, seulement si nécessaire']]}),
+ P("Clématite d’Armand","Clematis armandii","arbuste",-15,"sm","f","sla",[6,8],5,[3,4],0,"blanc","vert","erige","jap gra med",{climb:1,pers:1,note:"Persistante, fleurs parfumées en mars ; à l’abri des vents froids.",tasks:[[5,'Taille légère après la floraison']]}),
+ P("Glycine de Chine","Wisteria sinensis","arbuste",-29,"s","df","sla",[6,8],6,[4,5],0,"violet","vert","erige","ang med ros",{climb:1,note:"Très lourde une fois adulte : support solide (câbles inox, pergola), jamais sur une gouttière.",tasks:[[7,'Raccourcir les longues pousses de l’année à 5 ou 6 feuilles'],[2,'Raccourcir ces mêmes rameaux à 2 ou 3 bourgeons']]}),
+ P("Glycine du Japon","Wisteria floribunda","arbuste",-29,"s","df","sla",[6,8],6,[5],0,"violet blanc","vert","erige","jap",{climb:1,note:"Longues grappes en mai ; support solide indispensable.",tasks:[[7,'Raccourcir les longues pousses de l’année à 5 ou 6 feuilles'],[2,'Raccourcir ces mêmes rameaux à 2 ou 3 bourgeons']]}),
+ P("Jasmin étoilé","Trachelospermum jasminoides","arbuste",-12,"sm","df","sla",[6,8],4,[6,7,8],0,"blanc","vert","erige","med gra ang",{climb:1,pers:1,note:"Persistant au parfum intense ; contre un mur chaud et abrité (craint les hivers rudes).",tasks:[[4,'Raccourcir les tiges trop longues']]}),
+ P("Houblon","Humulus lupulus","vivace",-35,"sm","f","la",[6,8],5,[7,8,9],0,"vert","vert","erige","nat eco viv medi",{climb:1,note:"Indigène, il repart chaque printemps du pied ; jeunes pousses comestibles (jets de houblon) ; nourrit la chenille du paon du jour.",tasks:[[3,'Couper les tiges sèches au ras du sol'],[4,'Guider les nouvelles tiges sur le support']]}),
+ P("Bignone","Campsis radicans","arbuste",-29,"s","df","sla",[6,8],6,[7,8,9],0,"orange","vert","erige","med",{climb:1,note:"Trompettes orange en fin d’été pour un mur chaud ; elle drageonne : gardez-la loin des tuiles et des gouttières.",tasks:[[3,'Rabattre les pousses de l’année à 2 ou 3 bourgeons']]}),
+ P("Akébie à cinq feuilles","Akebia quinata","arbuste",-23,"sm","f","sla",[6,8],5,[4,5],0,"violet","vert","erige","jap",{climb:1,semi:.5,note:"Fleurs chocolat parfumées au printemps ; feuillage semi-persistant.",tasks:[[6,'Raccourcir les tiges trop longues après la floraison']]})];
+CLIMB69.forEach(p=>{if(!PL.some(x=>x.l===p.l))PL.push(p)});
+const ivy69=()=>PL.find(x=>x.l==='Hedera helix');
+const NOCL69=['fr','nw','tal'];
+/* le fond du massif est-il un support (mur, façade, clôture, palissade) ? */
+function climbSupport69(){try{if(!S.bed||!S.bed.ll||S.bed.island)return null;const g=bedGeo(),bi=backIdx(g);if(bi<0)return null;
+  const P=g.poly,a=P[bi],b=P[(bi+1)%P.length],L_=Math.hypot(b[0]-a[0],b[1]-a[1]);let k=null;try{k=edgeSide64(S.bed.ll,bi,null)}catch(e){}
+  if(!(k==='bati'||k==='mur'))return null;return{L:L_,k}}catch(e){return null}}
+{const _co69=compose;compose=function(){const r=_co69.apply(this,arguments);try{if(!r||r.custom||NOCL69.includes(r.key))return r;if(r.rows.some(x=>x.p.climb))return r;const sup=climbSupport69();if(!sup||sup.L<1.2)return r;
+  const sc=scored(),iv=ivy69(),cset=r.cset;let pool=sc.filter(x=>x.ok&&(x.p.climb||(iv&&x.p===iv&&['nat','eco','jap','gra'].includes(r.key)))&&passF(x.p,true)&&colOk(x.p,cset));
+  const roseCl0=r.rows.some(x=>x.p.rose&&x.p.rose.g==='grimpant');if(roseCl0)pool=pool.filter(x=>/^Clematis/.test(x.p.l));let inS=pool.filter(x=>x.p.st.includes(r.key)||roseCl0),off=false;if(!inS.length){inS=pool.filter(x=>x.p.climb);off=true}if(!inS.length)return r;
+  inS.sort((a,b)=>b.score-a.score);const roseCl=r.rows.filter(x=>x.p.rose&&x.p.rose.g==='grimpant').reduce((s,x)=>s+x.qty,0);
+  const n=roseCl?Math.max(1,Math.min(3,roseCl)):Math.max(1,Math.min(6,Math.round(sup.L/2.5))),nSp=roseCl?1:sup.L>=6&&inS.length>1?2:1,picks=inS.slice(0,nSp);
+  picks.forEach((x,i)=>{const q=Math.max(1,Math.floor(n/picks.length)+(i===0?n%picks.length:0));
+    r.rows.push({role:roseCl?'Clématites associées aux rosiers grimpants':'Grimpantes contre le '+(sup.k==='bati'?'mur de la maison':'mur ou la clôture du fond'),m:'count',p:x.p,score:x.score,qty:x.p===iv?Math.max(1,Math.round(q/2)):q,det:`à 30 cm du support, tous les ${nf(sup.L/Math.max(1,n),1)} m · ${x.p.l.startsWith('Hydrangea')||x.p===iv?'s’accroche seule':'treillage ou câbles tendus'}`,off,place:'Arrière',col:pickCol(x.p,cset)})})}catch(e){console.warn('grimpantes',e)}return r}}
+/* entretien propre aux grimpantes */
+{const _tf69=tasksFor;tasksFor=function(p,key){if(p&&p.climb&&p.tasks)return p.tasks.slice();return _tf69.apply(this,arguments)}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
