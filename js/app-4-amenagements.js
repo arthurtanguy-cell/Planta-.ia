@@ -6726,6 +6726,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-de75]');if
 {const _lp75=loadPlace;loadPlace=async function(){const r=await _lp75.apply(this,arguments);try{renderDG75()}catch(e){}return r}}
 {const _ld75=loadData;loadData=function(){const r=_ld75.apply(this,arguments);try{renderDG75()}catch(e){}return r}}
 
+/* ================= v76 : envie « Augmenter la biodiversité de mon jardin » (Services et conseils) ================= */
+WANTS.push(['biodiv','Augmenter la biodiversité de mon jardin','Refuges pour la faune, plantes indigènes et mellifères, score de biodiversité sur 100',null]);
+try{SERVW41.add('biodiv')}catch(e){}
+{const o=ENVQ[0].o;o.push(['biodiv','Augmenter la biodiversité de mon jardin'])}
+try{ENVKW.want.biodiv=['biodiversité','faune','hérisson','nichoir','refuge','insectes','pollinisateurs','biodiversiteit','biodiversity','wildlife','biodiversität']}catch(e){}
+const bdOn75=()=>{try{return S.want.has('biodiv')}catch(e){return false}};
+/* cocher l’envie : les oiseaux, abeilles et papillons sont aussi cochés (plantes mellifères, style écologique proposé) */
+{const _sw75=setWant;setWant=function(k,on){const was=S.want.has(k);const r=_sw75.apply(this,arguments);
+  if(k==='biodiv'&&on&&!was){try{const E=S.env;if(E&&!(E.who||[]).includes('bio')){E.who=[...(E.who||[]),'bio'];if(typeof applyStyle==='function')applyStyle(envStyle())}}catch(e){}}
+  try{document.body.classList.toggle('bd75',bdOn75())}catch(e){}return r}}
+/* étape « Mes résultats » : l’onglet Biodiversité apparaît */
+{const _ss75=stepSecs;stepSecs=function(n){const s=_ss75(n);if(n===4&&bdOn75()&&!s.includes('bio')){const i=s.indexOf('machines');i>=0?s.splice(i,0,'bio'):s.push('bio')}return s}}
+/* bilan des envies : refuges posés et score */
+try{WST40.biodiv=[()=>{let n=0,sc=null;try{n=(S.obj43||[]).filter(o=>typeof isBio67==='function'&&isBio67(o.t)).length}catch(e){}try{const r=score71('proj');sc=r&&r.tot}catch(e){}
+  if(!n)return'';return `${n} refuge${n>1?'s':''} sur le plan${sc!=null?` · score ${Math.round(sc)} sur 100`:''}`},null,'bio']}catch(e){}
+/* projet express et propositions : quand l’envie est cochée, les refuges conseillés sont posés */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#propBox [data-pa="add"]');if(!b||!bdOn75()||(S.bio67&&S.bio67.auto===false))return;setTimeout(()=>{try{const n=autoRefuges67(true);if(n&&$('#bio')&&!$('#bio').classList.contains('tabhide'))renderBio67()}catch(err){console.warn('refuges75',err)}},150)},true);
+{const _rw75=renderWants;renderWants=function(){const r=_rw75.apply(this,arguments);try{document.body.classList.toggle('bd75',bdOn75())}catch(e){}return r}}
+{const _rs75=restoreState;restoreState=function(d){const r=_rs75.apply(this,arguments);try{document.body.classList.toggle('bd75',bdOn75())}catch(e){}return r}}
+try{renderEnvies()}catch(e){}
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';

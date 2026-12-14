@@ -1274,3 +1274,5 @@ html.native74 #mInstall43{display:none!important}
 /* v75 : mots composés allemands longs (téléphone) */
 html[lang=de] body{-webkit-hyphens:auto;hyphens:auto}
 html[lang=de] .card,html[lang=de] .checks li>*{overflow-wrap:break-word;min-width:0}
+/* v76 : envie biodiversité cochée : conseils « Pour la faune » mis en avant */
+body.bd75 .bt71{background:#eef6ee;border-left:3px solid #4f7a3a;padding:6px 10px;border-radius:6px}
