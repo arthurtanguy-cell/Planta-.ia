@@ -4513,26 +4513,26 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-toc]');if(
 
 /* --- v45 : demande de devis rédigée dans la langue de l'interface (néerlandais, anglais) --- */
 {const _ps47=projectSummary;projectSummary=function(){if(typeof LANG==='undefined'||LANG==='fr')return _ps47.apply(this,arguments);
-  try{const nl=LANG==='nl',T=(a,b)=>nl?a:b,L=[],r=S.lastCompo,w=[];
-    if(r)w.push(T(`de aanleg van een border (${tr47(r.st.l).toLowerCase()}, ongeveer ${nf(r.A)} m²)`,`creating a planted bed (${tr47(r.st.l).toLowerCase()}, about ${nf(r.A)} m²)`));
-    if(S.hedges.length){const m=nf(S.hedges.reduce((t,h)=>t+lenLL(h.pts),0));w.push(T(`het planten van ${S.hedges.length>1?S.hedges.length+' hagen':'een haag'} (${m} m in totaal)`,`planting ${S.hedges.length>1?S.hedges.length+' hedges':'a hedge'} (${m} m in total)`))}
-    {const n=S.fruits.filter(f=>!f.orch).length;if(n)w.push(T(`het planten van ${n} fruitbo${n>1?'men':'om'}`,`planting ${n} fruit tree${n>1?'s':''}`))}
-    if(S.vines.length)w.push(T('het plaatsen van een leiconstructie en het planten van een wijnstok','installing a trellis and planting a vine'));
-    if(lawnArea())w.push(T(`de aanleg van een gazon (ongeveer ${nf(lawnArea())} m²)`,`laying a lawn (about ${nf(lawnArea())} m²)`));
-    if(S.ponds.length)w.push(T('de aanleg van een natuurlijke vijver','creating a natural pond'));
-    if(S.taluses.length)w.push(T('het stabiliseren en beplanten van een talud','stabilising and planting a bank'));
-    if(S.boxes&&S.boxes.length)w.push(T(`het leveren en beplanten van bloembakken (${S.boxes.length} plaats${S.boxes.length>1?'en':''})`,`supplying and planting window boxes (${S.boxes.length} location${S.boxes.length>1?'s':''})`));
-    if(S.potagers&&(S.potagers.length||S.veg.touched)){const md=S.veg.mode;w.push(T(`de aanleg van een moestuin ${md==='bac'?'in bakken':md==='serre'?'onder glas':md==='perma'?'in permacultuur':'in volle grond'}`,`creating a vegetable garden ${md==='bac'?'in raised beds':md==='serre'?'under glass':md==='perma'?'in permaculture':'in open ground'}`))}
-    if(S.orchards&&(S.orchards.length||S.orch.touched)){const n=orchPlan().trees.length;if(n)w.push(T(`het planten van een boomgaard met ${n} fruitbo${n>1?'men':'om'}`,`planting an orchard of ${n} fruit tree${n>1?'s':''}`))}
-    L.push(T('Geachte mevrouw, geachte heer,','Dear Sir or Madam,'),'');
-    L.push(T('Ik zou graag inrichtingswerken in mijn tuin laten uitvoeren en zou u dankbaar zijn als u mij een offerte wilt bezorgen.','I would like to have landscaping work carried out in my garden and would be grateful if you could send me a quote.'),'');
-    if(w.length){L.push(T('De geplande werken omvatten:','The planned work includes:'));w.forEach(x=>L.push('• '+x[0].toUpperCase()+x.slice(1)+'.'));L.push('')}
-    L.push(T('In bijlage vindt u het gedetailleerde rapport van mijn project: beplantingsplan, plantenpalet, hoeveelheden planten en benodigdheden, en onderhoudsprincipes. Uiteraard sta ik open voor uw advies en voorstellen tot aanpassing.','Please find attached the detailed report of my project: planting plan, plant palette, quantities of plants and supplies, and maintenance principles. I am of course open to your advice and suggestions for changes.'),'');
-    L.push(T('Ik ben beschikbaar om een bezoek ter plaatse af te spreken op een moment dat u past.','I am available to arrange a site visit at a time that suits you.'),'');
-    L.push(T('Alvast bedankt voor uw aandacht. Met vriendelijke groeten,','Thank you in advance for your attention. Kind regards,'),'');
+  try{const nl=LANG==='nl',T=(a,b,c)=>nl?a:LANG==='de'&&c!=null?c:b,L=[],r=S.lastCompo,w=[];
+    if(r)w.push(T(`de aanleg van een border (${tr47(r.st.l).toLowerCase()}, ongeveer ${nf(r.A)} m²)`,`creating a planted bed (${tr47(r.st.l).toLowerCase()}, about ${nf(r.A)} m²)`,`die Anlage eines Beetes (${tr47(r.st.l)}, etwa ${nf(r.A)} m²)`));
+    if(S.hedges.length){const m=nf(S.hedges.reduce((t,h)=>t+lenLL(h.pts),0));w.push(T(`het planten van ${S.hedges.length>1?S.hedges.length+' hagen':'een haag'} (${m} m in totaal)`,`planting ${S.hedges.length>1?S.hedges.length+' hedges':'a hedge'} (${m} m in total)`,`das Pflanzen ${S.hedges.length>1?'von '+S.hedges.length+' Hecken':'einer Hecke'} (${m} m insgesamt)`))}
+    {const n=S.fruits.filter(f=>!f.orch).length;if(n)w.push(T(`het planten van ${n} fruitbo${n>1?'men':'om'}`,`planting ${n} fruit tree${n>1?'s':''}`,`das Pflanzen von ${n} Obstb${n>1?'äumen':'aum'}`))}
+    if(S.vines.length)w.push(T('het plaatsen van een leiconstructie en het planten van een wijnstok','installing a trellis and planting a vine','das Aufstellen eines Rankgerüsts und das Pflanzen einer Weinrebe'));
+    if(lawnArea())w.push(T(`de aanleg van een gazon (ongeveer ${nf(lawnArea())} m²)`,`laying a lawn (about ${nf(lawnArea())} m²)`,`die Anlage eines Rasens (etwa ${nf(lawnArea())} m²)`));
+    if(S.ponds.length)w.push(T('de aanleg van een natuurlijke vijver','creating a natural pond','die Anlage eines naturnahen Teichs'));
+    if(S.taluses.length)w.push(T('het stabiliseren en beplanten van een talud','stabilising and planting a bank','das Befestigen und Bepflanzen einer Böschung'));
+    if(S.boxes&&S.boxes.length)w.push(T(`het leveren en beplanten van bloembakken (${S.boxes.length} plaats${S.boxes.length>1?'en':''})`,`supplying and planting window boxes (${S.boxes.length} location${S.boxes.length>1?'s':''})`,`die Lieferung und Bepflanzung von Pflanzkästen (${S.boxes.length} Standort${S.boxes.length>1?'e':''})`));
+    if(S.potagers&&(S.potagers.length||S.veg.touched)){const md=S.veg.mode;w.push(T(`de aanleg van een moestuin ${md==='bac'?'in bakken':md==='serre'?'onder glas':md==='perma'?'in permacultuur':'in volle grond'}`,`creating a vegetable garden ${md==='bac'?'in raised beds':md==='serre'?'under glass':md==='perma'?'in permaculture':'in open ground'}`,`die Anlage eines Gemüsegartens ${md==='bac'?'in Hochbeeten':md==='serre'?'unter Glas':md==='perma'?'in Permakultur':'im Freiland'}`))}
+    if(S.orchards&&(S.orchards.length||S.orch.touched)){const n=orchPlan().trees.length;if(n)w.push(T(`het planten van een boomgaard met ${n} fruitbo${n>1?'men':'om'}`,`planting an orchard of ${n} fruit tree${n>1?'s':''}`,`das Pflanzen eines Obstgartens mit ${n} Obstb${n>1?'äumen':'aum'}`))}
+    L.push(T('Geachte mevrouw, geachte heer,','Dear Sir or Madam,','Sehr geehrte Damen und Herren,'),'');
+    L.push(T('Ik zou graag inrichtingswerken in mijn tuin laten uitvoeren en zou u dankbaar zijn als u mij een offerte wilt bezorgen.','I would like to have landscaping work carried out in my garden and would be grateful if you could send me a quote.','ich möchte in meinem Garten Gestaltungsarbeiten ausführen lassen und wäre Ihnen dankbar, wenn Sie mir ein Angebot zukommen lassen könnten.'),'');
+    if(w.length){L.push(T('De geplande werken omvatten:','The planned work includes:','Die geplanten Arbeiten umfassen:'));w.forEach(x=>L.push('• '+x[0].toUpperCase()+x.slice(1)+'.'));L.push('')}
+    L.push(T('In bijlage vindt u het gedetailleerde rapport van mijn project: beplantingsplan, plantenpalet, hoeveelheden planten en benodigdheden, en onderhoudsprincipes. Uiteraard sta ik open voor uw advies en voorstellen tot aanpassing.','Please find attached the detailed report of my project: planting plan, plant palette, quantities of plants and supplies, and maintenance principles. I am of course open to your advice and suggestions for changes.','Im Anhang finden Sie den ausführlichen Bericht zu meinem Projekt: Pflanzplan, Pflanzenauswahl, Mengen an Pflanzen und Material sowie Pflegegrundsätze. Für Ihre Ratschläge und Änderungsvorschläge bin ich selbstverständlich offen.'),'');
+    L.push(T('Ik ben beschikbaar om een bezoek ter plaatse af te spreken op een moment dat u past.','I am available to arrange a site visit at a time that suits you.','Gerne vereinbare ich mit Ihnen einen Ortstermin zu einem Zeitpunkt, der Ihnen passt.'),'');
+    L.push(T('Alvast bedankt voor uw aandacht. Met vriendelijke groeten,','Thank you in advance for your attention. Kind regards,','Vielen Dank im Voraus für Ihre Aufmerksamkeit. Mit freundlichen Grüßen'),'');
     L.push(CLI.name||'');return L.join('\n').trim()}catch(e){console.warn(e);return _ps47.apply(this,arguments)}}}
 /* objet du courriel dans la langue de l'interface */
-{const SUBJ47={nl:'Offerteaanvraag — tuininrichting',en:'Quote request — garden landscaping'};
+{const SUBJ47={nl:'Offerteaanvraag — tuininrichting',en:'Quote request — garden landscaping',de:'Angebotsanfrage — Gartengestaltung'};
   const fix=()=>{const a=$('#devisMailto');if(!a||typeof LANG==='undefined'||!SUBJ47[LANG])return;a.href=a.href.replace(/subject=[^&]*/,'subject='+encodeURIComponent(SUBJ47[LANG]))};
   const _rp47=renderPros;renderPros=function(){const r=_rp47.apply(this,arguments);try{fix();['#devisMail','#devisTxt'].forEach(s=>{const e=$(s);if(e&&!e.__s47){e.__s47=1;e.addEventListener('input',fix)}})}catch(e){}return r}}
 /* changement de langue : la lettre non modifiée est réécrite dans la nouvelle langue */
@@ -5742,7 +5742,7 @@ const ACT67={
 /* 1. données iNaturalist (observations validées autour du site) */
 async function inat67(q){const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),15000):0;
   try{const r=await fetch('https://api.inaturalist.org/v1/observations/species_counts?'+q,ac?{signal:ac.signal}:{});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.results||[]).filter(x=>x&&x.taxon)}finally{if(tm)clearTimeout(tm)}}
-async function bioFetch67(force){if(S.lat==null||BIO.busy)return;const r=S.bio67.r||2,lg=typeof LANG!=='undefined'&&LANG==='nl'?'nl':typeof LANG!=='undefined'&&LANG==='en'?'en':'fr',key=`${S.lat.toFixed(3)},${S.lon.toFixed(3)},${r},${lg}`;
+async function bioFetch67(force){if(S.lat==null||BIO.busy)return;const r=S.bio67.r||2,lg=typeof LANG!=='undefined'&&LANG==='nl'?'nl':typeof LANG!=='undefined'&&(LANG==='en'||LANG==='de')?LANG:'fr',key=`${S.lat.toFixed(3)},${S.lon.toFixed(3)},${r},${lg}`;
   if(!force&&BIO.key===key&&BIO.data)return;const ck='plantania:bio67:'+key;
   if(!force){try{const c=JSON.parse(localStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<7*864e5&&c.d){BIO.data=c.d;BIO.key=key;BIO.err='';renderBio67();return}}catch(e){}}
   BIO.busy=true;BIO.err='';renderBio67();
@@ -5898,7 +5898,7 @@ function sp67(x){return `<a class="sp67" href="https://www.inaturalist.org/taxa/
 function actCard67(k,c){const A=ACT67[k],n=A.obj?c.placed(A.obj):0,sp=SPEC67.filter(x=>x.acts.includes(k)).map(x=>x.n.toLowerCase());
   return `<div class="act67" data-k="${k}"><h5><span aria-hidden="true">${A.ic}</span> ${esc(A.n)}${n?` <span class="ok67">✓ ${n} sur le plan</span>`:''}</h5><p class="small">${esc(A.tx)}</p>${sp.length?`<p class="small note">Pour : ${esc(sp.slice(0,4).join(', '))}.</p>`:''}<p class="small">Coût indicatif : ${esc(A.cost)}</p>
    <div class="chips">${A.obj?`<button type="button" data-b67="place" data-k="${k}">${n?'En ajouter un':'Placer sur le plan'}</button>`:''}${A.diy?`<button type="button" data-b67="diy" data-k="${A.diy}">Plan pour le fabriquer</button>`:''}${A.go?`<button type="button" data-b67="go" data-k="${A.go}">${A.go==='massif'?'Voir la composition':A.go==='pelouse'?'Voir la pelouse':A.go==='verger'?'Voir le verger':A.go==='hedge'?'Tracer la haie sur la carte':'Dessiner la mare sur la carte'}</button>`:''}${A.shop?`<a class="chip" href="${mapsUrl(A.shop)}" target="_blank" rel="noopener">Où l’acheter près de chez vous</a>`:''}</div></div>`}
-const key67=()=>{const lg=typeof LANG!=='undefined'&&(LANG==='nl'||LANG==='en')?LANG:'fr';return S.lat==null?'':`${S.lat.toFixed(3)},${S.lon.toFixed(3)},${S.bio67.r||2},${lg}`};
+const key67=()=>{const lg=typeof LANG!=='undefined'&&(LANG==='nl'||LANG==='en'||LANG==='de')?LANG:'fr';return S.lat==null?'':`${S.lat.toFixed(3)},${S.lon.toFixed(3)},${S.bio67.r||2},${lg}`};
 function renderBio67(){const box=$('#bioBox');if(!box)return;if(S.lat==null){box.innerHTML='<p class="state">Choisissez d’abord un site sur la carte.</p>';return}
   if(BIO.data&&BIO.key!==key67()&&!BIO.busy){BIO.data=null;setTimeout(()=>bioFetch67(false),0)}
   const c=ctx67(),d=BIO.data,sp=d?d.sp:[],nat=sp.filter(x=>!x.intro),ex=sp.length-nat.length,grp=k=>nat.filter(x=>x.g===k).sort((a,b)=>b.thr-a.thr||b.c-a.c);
@@ -6575,7 +6575,8 @@ async function parcelFR74(lat,lon){const g=encodeURIComponent(JSON.stringify({ty
 async function parcelNL74(lat,lon){const e=0.0003;const j=await getJSON(`https://api.pdok.nl/kadaster/brk-kadastrale-kaart/ogc/v1/collections/perceel/items?bbox=${lon-e},${lat-e},${lon+e},${lat+e}&f=json&limit=50`);
   for(const f of (j.features||[])){const ring=pickRing(ringsFromGeo(f.geometry),lat,lon);if(ring){const p=f.properties||{};return{ring,id:[p.kadastrale_gemeente_waarde,p.sectie,p.perceelnummer].filter(Boolean).join(' '),src:'Kadastrale kaart (Kadaster, PDOK)',area:+p.kadastrale_grootte_waarde||null}}}
   throw new Error('aucune parcelle')}
-async function parcelLU74(lat,lon){const e=0.0003;const j=await getJSON(`https://wms.inspire.geoportail.lu/geoserver/cp/ogc/features/v1/collections/CP.CadastralParcel/items?bbox=${lon-e},${lat-e},${lon+e},${lat+e}&f=application%2Fgeo%2Bjson&limit=50`);
+async function parcelLU74(lat,lon){const e=0.0003,q=`/items?bbox=${lon-e},${lat-e},${lon+e},${lat+e}&f=application%2Fgeo%2Bjson&limit=50`;
+  const j=await Promise.any([getJSON('https://wms.inspire.geoportail.lu/geoserver/ogc/features/v1/collections/cp:CP.CadastralParcel'+q),getJSON('https://wms.inspire.geoportail.lu/geoserver/cp/ogc/features/v1/collections/CP.CadastralParcel'+q)].map(p=>p.then(j=>{if(!j||!(j.features||[]).length)throw new Error('vide');return j})));
   for(const f of (j.features||[])){const ring=pickRing(ringsFromGeo(f.geometry),lat,lon);if(ring){const p=f.properties||{};return{ring,id:p.nationalCadastralReference||p.label||p.localId||'',src:'parcelles cadastrales (ACT, geoportail.lu)'}}}
   throw new Error('aucune parcelle')}
 function parcelX74(lat,lon){const L=[];if(maybe74('fr',lat,lon))L.push(parcelFR74(lat,lon));if(maybe74('nl',lat,lon))L.push(parcelNL74(lat,lon));if(maybe74('lu',lat,lon))L.push(parcelLU74(lat,lon));return L}
@@ -6583,8 +6584,10 @@ function parcelX74(lat,lon){const L=[];if(maybe74('fr',lat,lon))L.push(parcelFR7
 async function elevFR74(pts){const out=[];for(let i=0;i<pts.length;i+=60){const P=pts.slice(i,i+60);
   const j=await getJSON(`https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?lon=${P.map(p=>p[1].toFixed(6)).join('%7C')}&lat=${P.map(p=>p[0].toFixed(6)).join('%7C')}&resource=ign_rge_alti_wld&zonly=true`,12000);
   const z=j.elevations||[];if(z.length!==P.length)throw new Error('altitude IGN');z.forEach(v=>{const x=+(v&&v.z!=null?v.z:v);if(!isFinite(x)||x<-100||x>4900)throw new Error('hors France');out.push(x)})}return out}
-async function elevNL74(pts){return Promise.all(pts.map(async([la,lo])=>{const e=0.00004,j=await getJSON(`https://service.pdok.nl/rws/ahn/wms/v1_0?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dtm_05m&query_layers=dtm_05m&styles=&srs=EPSG:4326&bbox=${lo-e},${la-e},${lo+e},${la+e}&width=11&height=11&x=5&y=5&info_format=application/json`,12000);
-  const p=j.features&&j.features[0]&&j.features[0].properties;const v=p&&Object.values(p).map(x=>parseFloat(x)).find(x=>isFinite(x)&&x>-10&&x<400);if(v==null)throw new Error('hors Pays-Bas');return v}))}
+/* AHN : le MNT n’a pas de valeur sous les bâtiments ; ces points prennent la valeur médiane des autres */
+async function elevNL74(pts){const Z=await Promise.all(pts.map(async([la,lo])=>{const e=0.00004,j=await getJSON(`https://service.pdok.nl/rws/ahn/wms/v1_0?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dtm_05m&query_layers=dtm_05m&styles=&srs=EPSG:4326&bbox=${lo-e},${la-e},${lo+e},${la+e}&width=11&height=11&x=5&y=5&info_format=application/json`,12000);
+  if(!j||!Array.isArray(j.features))throw new Error('AHN');const p=j.features[0]&&j.features[0].properties;const v=p&&Object.values(p).map(x=>parseFloat(x)).find(x=>isFinite(x)&&x>-10&&x<400);return v==null?null:v}));
+  const ok=Z.filter(v=>v!=null).sort((a,b)=>a-b);if(!ok.length||ok.length<Z.length/2)throw new Error('hors Pays-Bas');const med=ok[ok.length>>1];return Z.map(v=>v==null?med:v)}
 {const _ge74=getElev;getElev=async function(pts){if(!pts||!pts.length)return _ge74.apply(this,arguments);const [la,lo]=pts[0];
   const T=[];if(beOK74(la,lo))T.push(elevWal(pts).then(z=>({z,src:'LiDAR Wallonie 2021–2022 (MNT 0,5 m, SPW)',fine:1})),elevVl(pts).then(z=>({z,src:'LiDAR Vlaanderen DHMV II (DTM 1 m)',fine:1})));
   if(maybe74('fr',la,lo))T.push(elevFR74(pts).then(z=>({z,src:'RGE ALTI® (IGN, Géoplateforme)',fine:1})));
@@ -6686,6 +6689,42 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-d74]
 /* liens directs (raccourcis de l’application, partage) : #bio, #sol, #ident… ouvrent l’onglet une fois le projet chargé */
 function deep74(){try{const h=decodeURIComponent((location.hash||'').slice(1));if(!h||!/^[a-z]+$/.test(h)||typeof TABS==='undefined'||!TABS.includes(h))return;if(S.lat==null)return;setTimeout(()=>{try{showTab(h,true)}catch(e){}},400)}catch(e){}}
 setTimeout(deep74,1500);
+
+/* ================= v75 : allemand — Communauté germanophone (Ostbelgien) et Luxembourg ================= */
+const DG75N=['eupen','kelmis','la calamine','lontzen','raeren','butgenbach','bullingen','bullange','amel','ambleve','burg-reuland','sankt vith','st. vith','st vith','saint-vith','sankt-vith'];
+const nrm75=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function dg75(){if(S.lat==null||typeof PLACE==='undefined'||!PLACE)return false;const c=typeof ctry74==='function'?ctry74():'be';if(c&&c!=='be')return false;
+  const cp=parseInt(PLACE.cp,10);if(cp>=4700&&cp<=4791)return true;const n=nrm75(PLACE.commune);return !!n&&DG75N.includes(n)}
+const DG75={fr:{t:'Votre terrain est en Communauté germanophone (Ostbelgien)',
+  i:'Les neuf communes germanophones (Eupen, Kelmis, Lontzen, Raeren, Bütgenbach, Büllingen, Amel, Burg-Reuland et Sankt Vith) appliquent des règles d’urbanisme propres. Le site peut afficher l’interface en allemand (menu Langue).',
+  L:[['Urbanisme : le GRE plutôt que le CoDT','Depuis le 1er janvier 2020, la Communauté germanophone est compétente pour l’aménagement du territoire et l’urbanisme. Elle applique son propre code, le GRE (Gesetzbuch über die räumliche Entwicklung), dérivé du CoDT wallon : les règles wallonnes indiquées ailleurs par le site peuvent différer.','https://www.uvcw.be/amenagement-territoire/articles/art-10342'],
+   ['Où demander un permis','Un particulier introduit sa demande de permis d’urbanisme (Städtebaugenehmigung) au service urbanisme de sa commune. Le Ministère de la Communauté germanophone (Gospertstraße 1, Eupen) conseille aussi, souvent avec la commune.','https://ostbelgienlive.be/desktopdefault.aspx/tabid-8314/'],
+   ['Abattre des arbres ou des haies','Un formulaire de permis d’urbanisme propre aux arbres et aux haies existe : renseignez-vous avant d’abattre ou d’arracher.','https://ostbelgienlive.be/desktopdefault.aspx/tabid-8319/'],
+   ['Primes','Des compétences liées au logement et à l’énergie ont aussi été transférées : vérifiez les primes auprès de votre commune et de la Communauté germanophone.','https://ostbelgienlive.be/']],
+  s:'Sources : Union des Villes et Communes de Wallonie, portail ostbelgienlive.be. Informations indicatives : seule l’administration fait foi.'},
+ de:{t:'Ihr Grundstück liegt in der Deutschsprachigen Gemeinschaft (Ostbelgien)',
+  i:'Die neun deutschsprachigen Gemeinden (Eupen, Kelmis, Lontzen, Raeren, Bütgenbach, Büllingen, Amel, Burg-Reuland und Sankt Vith) haben eigene Regeln für den Städtebau.',
+  L:[['Städtebau: GRE statt CoDT','Seit dem 1. Januar 2020 ist die Deutschsprachige Gemeinschaft für Raumordnung und Städtebau zuständig. Sie wendet ein eigenes Gesetzbuch an, das GRE (Gesetzbuch über die räumliche Entwicklung), das aus dem wallonischen CoDT hervorgegangen ist: Die an anderer Stelle angezeigten wallonischen Regeln können abweichen.','https://www.uvcw.be/amenagement-territoire/articles/art-10342'],
+   ['Wo Sie eine Genehmigung beantragen','Privatpersonen reichen ihren Antrag auf Städtebaugenehmigung beim Bauamt ihrer Gemeinde ein. Das Ministerium der Deutschsprachigen Gemeinschaft (Gospertstraße 1, Eupen) berät ebenfalls, oft gemeinsam mit der Gemeinde.','https://ostbelgienlive.be/desktopdefault.aspx/tabid-8314/'],
+   ['Bäume oder Hecken fällen','Es gibt ein eigenes Antragsformular für Städtebaugenehmigungen für Bäume und Hecken: Informieren Sie sich vor dem Fällen oder Roden.','https://ostbelgienlive.be/desktopdefault.aspx/tabid-8319/'],
+   ['Prämien','Auch Zuständigkeiten für Wohnungsbau und Energie wurden übertragen: Erkundigen Sie sich bei Ihrer Gemeinde und der Deutschsprachigen Gemeinschaft nach Prämien.','https://ostbelgienlive.be/']],
+  s:'Quellen: Union des Villes et Communes de Wallonie, Portal ostbelgienlive.be. Unverbindliche Angaben: Maßgeblich ist allein die Verwaltung.'}};
+function renderDG75(){let box=$('#dg75');if(!dg75()){if(box)box.remove();return}
+  if(!box){const cc=$('#consCard'),host=$('#carte .in');if(!host)return;(cc||host.lastElementChild).insertAdjacentHTML(cc?'afterend':'beforeend','<div class="card" id="dg75" style="margin-top:16px"></div>');box=$('#dg75')}
+  const de=LANG==='de',D=de?DG75.de:DG75.fr;
+  if(de)box.setAttribute('translate','no');else box.removeAttribute('translate');
+  box.innerHTML=`<h4>${esc(D.t)}</h4><p class="small">${esc(D.i)}</p>
+   <ul class="cons">${D.L.map(([t,d,u])=>`<li class="c-mid"><b>• ${esc(t)}</b><span class="small">${esc(d)} <a href="${esc(u)}" target="_blank" rel="noopener">${de?'Ansehen':'Consulter'} ↗</a></span></li>`).join('')}</ul>
+   <p class="small muted">${esc(D.s)}</p>`;deAsk75(box)}
+/* ---- proposer l’allemand au Luxembourg et en Ostbelgien ---- */
+function deAsk75(box){if(!box||LANG==='de'||box.querySelector('.deask75'))return;try{if(localStorage.getItem('plantania:deask'))return}catch(e){}
+  box.insertAdjacentHTML('afterbegin','<p class="deask75" translate="no" lang="de"><span>Diese Seite gibt es auch auf Deutsch.</span> <button type="button" class="btn" data-de75="go">Auf Deutsch anzeigen</button> <button type="button" class="btn ghost" data-de75="no" aria-label="Nein, danke">Nein, danke</button></p>')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-de75]');if(!b)return;try{localStorage.setItem('plantania:deask','1')}catch(x){}
+  if(b.dataset.de75==='go')setLang('de');document.querySelectorAll('.deask75').forEach(p=>p.remove())});
+{const _rc75=renderCtry74;renderCtry74=function(){const r=_rc75.apply(this,arguments);try{if(typeof ctry74==='function'&&ctry74()==='lu')deAsk75($('#ctry74'));renderDG75()}catch(e){console.warn('dg75',e)}return r}}
+{const _sl75=setLang;setLang=function(l){const p=LANG;const r=_sl75.apply(this,arguments);if(p!==l)try{renderDG75();if(l==='de')document.querySelectorAll('.deask75').forEach(x=>x.remove())}catch(e){}return r}}
+{const _lp75=loadPlace;loadPlace=async function(){const r=await _lp75.apply(this,arguments);try{renderDG75()}catch(e){}return r}}
+{const _ld75=loadData;loadData=function(){const r=_ld75.apply(this,arguments);try{renderDG75()}catch(e){}return r}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

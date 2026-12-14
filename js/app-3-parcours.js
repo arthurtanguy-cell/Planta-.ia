@@ -500,7 +500,7 @@ $('#envTxtGo').addEventListener('click',async()=>{const t=($('#envTxt').value||'
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;let envRec=null;
 function micUI(on){const b=$('#envMic');if(!b)return;b.setAttribute('aria-pressed',String(on));b.innerHTML=on?'<span aria-hidden="true">⏹</span> Arrêter la dictée':'<span aria-hidden="true">🎤</span> Dicter'}
 $('#envMic').addEventListener('click',()=>{if(!SRec){toast('Dictée non disponible dans ce navigateur : utilisez le micro du clavier de votre téléphone, ou Chrome, Edge ou Safari.');return}
-  if(envRec){envRec.stop();return}const ta=$('#envTxt'),base=ta.value.trim()?ta.value.trim()+' ':'';envRec=new SRec();envRec.lang=LANG==='nl'?'nl-BE':LANG==='en'?'en-GB':'fr-BE';envRec.interimResults=true;envRec.continuous=true;
+  if(envRec){envRec.stop();return}const ta=$('#envTxt'),base=ta.value.trim()?ta.value.trim()+' ':'';envRec=new SRec();envRec.lang=LANG==='nl'?'nl-BE':LANG==='en'?'en-GB':LANG==='de'?'de-DE':'fr-BE';envRec.interimResults=true;envRec.continuous=true;
   envRec.onresult=e=>{let fin='',tmp='';for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else tmp+=r[0].transcript}ta.value=(base+fin+tmp).replace(/\s+/g,' ')};
   envRec.onerror=e=>{toast(e.error==='not-allowed'?'Autorisez le micro pour ce site dans votre navigateur.':'Dictée interrompue ('+e.error+').')};envRec.onend=()=>{envRec=null;micUI(false);S.env.text=ta.value.trim();saveNow(true)};
   try{envRec.start();micUI(true)}catch(err){envRec=null;toast('Dictée impossible : '+err.message)}});

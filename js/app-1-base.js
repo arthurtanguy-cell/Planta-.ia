@@ -1606,5 +1606,5 @@ const I18N=[
 ['Pente faible','Zwakke helling','Gentle slope'],['Pente modérée','Matige helling','Moderate slope'],['Pente forte','Steile helling','Steep slope'],['Pente très forte','Zeer steile helling','Very steep slope'],['Plantation conseillée pour ce talus','Aanbevolen beplanting voor dit talud','Recommended planting for this slope'],['Fournitures','Benodigdheden','Supplies'],
 ['Arbuste drageonnant','Uitlopende struik','Suckering shrub'],['Couvre-sol','Bodembedekker','Groundcover'],['Graminée en touffe','Pollenvormend gras','Clump-forming grass'],['Langue','Taal','Language']
 ];
-const I18M=new Map(I18N.map(([fr,nl,en])=>[fr,{nl,en}]));
-let LANG='fr';try{LANG=localStorage.getItem('plantania:lang')||'fr'}catch(e){}
+const I18M=new Map(I18N.map(([fr,nl,en,de])=>[fr,{nl,en,de}]));
+let LANG='fr';try{LANG=localStorage.getItem('plantania:lang')||(/^de\b/i.test(navigator.language||'')?'de':'fr')}catch(e){}

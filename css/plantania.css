@@ -1269,3 +1269,8 @@ label.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 1
 .mail74{margin:10px 0;padding:8px 10px;border-radius:10px;background:var(--soft,#f4f1e8)}
 .danger74{border-color:#b42318!important;color:#b42318!important}.d74w{margin-top:10px}
 html.native74 #mInstall43{display:none!important}
+.deask75{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#eef6ee;border:1px solid #b9d8bb;border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.deask75 span{flex:1 1 180px}
+/* v75 : mots composés allemands longs (téléphone) */
+html[lang=de] body{-webkit-hyphens:auto;hyphens:auto}
+html[lang=de] .card,html[lang=de] .checks li>*{overflow-wrap:break-word;min-width:0}

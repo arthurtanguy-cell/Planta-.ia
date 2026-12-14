@@ -1,11 +1,11 @@
 /* Plantania : traduction, potager, verger, rapport, clôtures, primes, budget, outils (v4 à v14) */
 /* ================= Traduction v4 : segments, nombres, API du navigateur ================= */
-const TRX={nl:new Map(),en:new Map()};
+const TRX={nl:new Map(),en:new Map(),de:new Map()};
 const TR_NUM=/\d+(?:[,.   ]\d+)*/g;
 const TR_SEPS=[' · ',' — ',' : ',' ; ','. ',', ',' / ',' et '];
 let TR_LAT=null;const trLat=()=>TR_LAT||(TR_LAT=new Set([...PL.map(p=>p.l),...(typeof PONDPL!=='undefined'?PONDPL.flatMap(z=>z.sp.map(x=>x[1])):[]),...(typeof VEG!=='undefined'?VEG.map(v=>v.l):[]),...(typeof ORCH!=='undefined'?Object.values(ORCH).flatMap(o=>o.l.split(', ')):[]),...(typeof HSP!=='undefined'?HSP.map(h=>h[1]):[])]));
-const TR_REV={nl:new Set(),en:new Set()};
-function trAdd(rows){for(const r of rows){const [fr,nl,en]=r;if(nl){TRX.nl.set(fr,nl);TR_REV.nl.add(nl)}if(en){TRX.en.set(fr,en);TR_REV.en.add(en)}if(/#/.test(fr)){}}}
+const TR_REV={nl:new Set(),en:new Set(),de:new Set()};
+function trAdd(rows){for(const r of rows){const [fr,nl,en,de]=r;if(nl){TRX.nl.set(fr,nl);TR_REV.nl.add(nl)}if(en){TRX.en.set(fr,en);TR_REV.en.add(en)}if(de){TRX.de.set(fr,de);TR_REV.de.add(de)}if(/#/.test(fr)){}}}
 function trLeafCore(k,lang){
   const M=TRX[lang];if(M.has(k))return M.get(k);const t=I18M.get(k);if(t&&t[lang])return t[lang];
   const nums=k.match(TR_NUM);if(nums){const key=k.replace(TR_NUM,'#');const v=M.get(key)||(I18M.get(key)||{})[lang];if(v){let i=0;return v.replace(/#/g,()=>nums[i++]??'')}}
@@ -19,15 +19,15 @@ function trSeg(s,lang,d=0){
   if(TR_REV[lang].has(core)||TR_REV[lang].has(core.replace(TR_NUM,'#')))return s;
   if(/^[A-Z0-9]{1,6}$/.test(core))return s;
   if(trNeutral(core))return s;
-  for(let i=d;i<TR_SEPS.length;i++){const sp=TR_SEPS[i];if((sp===', '||sp===' / ')&&core.length>60||sp===' et '&&core.length>40)continue;const rx=sp==='. '?/(?<=[a-zà-ÿ)%»\d])\. (?=[A-ZÀ-Ý«])/:null;if(rx?rx.test(core):core.includes(sp)){const parts=(rx?core.split(rx):core.split(sp)).map(p=>trSeg(p,lang,i));if(parts.some(p=>p==null))return null;return pre+parts.join(sp===' et '?{nl:' en ',en:' and '}[lang]:sp)+suf}}
+  for(let i=d;i<TR_SEPS.length;i++){const sp=TR_SEPS[i];if((sp===', '||sp===' / ')&&core.length>60||sp===' et '&&core.length>40)continue;const rx=sp==='. '?/(?<=[a-zà-ÿ)%»\d])\. (?=[A-ZÀ-Ý«])/:null;if(rx?rx.test(core):core.includes(sp)){const parts=(rx?core.split(rx):core.split(sp)).map(p=>trSeg(p,lang,i));if(parts.some(p=>p==null))return null;return pre+parts.join(sp===' et '?{nl:' en ',en:' and ',de:' und '}[lang]:sp)+suf}}
   const pm=core.match(/^(.+?) \((.+)\)$/);if(pm){const a=trSeg(pm[1],lang,TR_SEPS.length),b=trSeg(pm[2],lang,0);if(a!=null&&b!=null)return pre+a+' ('+b+')'+suf}
   const nm=core.match(/^(\d[\d,.\u202f ]*|#) (.+)$/);if(nm){const a=trSeg(nm[2],lang,0);if(a!=null)return pre+nm[1]+' '+a+suf}
   const qm=core.match(/^(.+?) ('[^']+'.*)$/);if(qm){const a=trSeg(qm[1],lang,TR_SEPS.length);if(a!=null)return pre+a+' '+qm[2]+suf}
   if(window.__trMiss)window.__trMiss.add(core);return null}
 function trText(raw,lang){const k=raw.trim();if(!k)return raw;const t=trSeg(k,lang);return t==null?null:raw.replace(k,t)}
 /* API de traduction intégrée au navigateur (Chrome récent), pour les textes longs */
-const TR_API={nl:null,en:null},TR_CACHE={nl:new Map(),en:new Map()};let trApiState='';
-try{for(const l of ['nl','en']){const c=JSON.parse(localStorage.getItem('plantania:trc:'+l)||'[]');c.forEach(([a,b])=>TR_CACHE[l].set(a,b))}}catch(e){}
+const TR_API={nl:null,en:null,de:null},TR_CACHE={nl:new Map(),en:new Map(),de:new Map()};let trApiState='';
+try{for(const l of ['nl','en','de']){const c=JSON.parse(localStorage.getItem('plantania:trc:'+l)||'[]');c.forEach(([a,b])=>TR_CACHE[l].set(a,b))}}catch(e){}
 async function trApiGet(lang){if(TR_API[lang])return TR_API[lang];if(!('Translator' in self))return null;
   try{const av=await Translator.availability({sourceLanguage:'fr',targetLanguage:lang});if(av==='unavailable')return null;TR_API[lang]=await Translator.create({sourceLanguage:'fr',targetLanguage:lang});return TR_API[lang]}catch(e){return null}}
 let trQ=new Set(),trBusy=false,trSaveT=0;
@@ -36,12 +36,12 @@ async function trRun(){if(trBusy)return;trBusy=true;const lang=LANG;try{const ap
   while(trQ.size&&LANG===lang){const n=[...trQ][0];trQ.delete(n);if(!n.isConnected||n.__fr==null)continue;const src=n.__fr.trim();if(!src)continue;
     let t=TR_CACHE[lang].get(src);if(t==null){try{t=await api.translate(src)}catch(e){t=null}if(t){TR_CACHE[lang].set(src,t);clearTimeout(trSaveT);trSaveT=setTimeout(trSave,1500)}}
     if(t&&LANG===lang){n.nodeValue=n.__fr.replace(src,t);n.__tr=n.nodeValue}}}finally{trBusy=false}}
-function trSave(){try{for(const l of ['nl','en']){const a=[...TR_CACHE[l]].slice(-1500);localStorage.setItem('plantania:trc:'+l,JSON.stringify(a))}}catch(e){}}
+function trSave(){try{for(const l of ['nl','en','de']){const a=[...TR_CACHE[l]].slice(-1500);localStorage.setItem('plantania:trc:'+l,JSON.stringify(a))}}catch(e){}}
 function syncLangNote(){const n=$('#langnote');if(!n)return;n.hidden=LANG==='fr';if(LANG==='fr')return;
-  const _t=trApiState==='api'?{nl:'Vertaald. Lange adviesteksten worden door de vertaalfunctie van uw browser vertaald (kan enkele seconden duren).',en:'Translated. Longer advice texts are translated by your browser’s built-in translator (may take a few seconds).'}[LANG]
-   :{nl:'Interface en plantnamen vertaald. Sommige uitgebreide adviezen blijven in het Frans: gebruik de vertaalfunctie van uw browser (rechtermuisklik → Vertalen naar het Nederlands).',en:'Interface and plant names translated. Some detailed advice remains in French: use your browser’s translate function (right-click → Translate to English).'}[LANG];if(n.textContent!==_t)n.textContent=_t}
+  const _t=trApiState==='api'?{nl:'Vertaald. Lange adviesteksten worden door de vertaalfunctie van uw browser vertaald (kan enkele seconden duren).',en:'Translated. Longer advice texts are translated by your browser’s built-in translator (may take a few seconds).',de:'Übersetzt. Längere Ratschläge werden von der Übersetzungsfunktion Ihres Browsers übersetzt (kann einige Sekunden dauern).'}[LANG]
+   :{nl:'Interface en plantnamen vertaald. Sommige uitgebreide adviezen blijven in het Frans: gebruik de vertaalfunctie van uw browser (rechtermuisklik → Vertalen naar het Nederlands).',en:'Interface and plant names translated. Some detailed advice remains in French: use your browser’s translate function (right-click → Translate to English).',de:'Oberfläche und Pflanzennamen übersetzt. Einige ausführliche Ratschläge bleiben auf Französisch: Nutzen Sie die Übersetzungsfunktion Ihres Browsers (Rechtsklick → Ins Deutsche übersetzen).'}[LANG];if(n.textContent!==_t)n.textContent=_t}
 
-const TR_MEMO={nl:new Map(),en:new Map()};window.__trReset=()=>{TR_MEMO.nl.clear();TR_MEMO.en.clear()};
+const TR_MEMO={nl:new Map(),en:new Map(),de:new Map()};window.__trReset=()=>{TR_MEMO.nl.clear();TR_MEMO.en.clear();TR_MEMO.de.clear()};
 {const el=document.getElementById('trdict');if(el)trAdd(el.textContent.split('\n').map(l=>l.split('\t')).filter(r=>r.length>=3))}
 function trMemo(src,lang){const M=TR_MEMO[lang];if(M.has(src))return M.get(src);const t=trText(src,lang);M.set(src,t);return t}
 function trNode(n){
@@ -50,10 +50,10 @@ function trNode(n){
   const src=n.__fr;if(LANG==='fr'){if(n.nodeValue!==src)n.nodeValue=src;n.__tr=src;return}
   const t=trMemo(src,LANG);if(t!=null){if(n.nodeValue!==t)n.nodeValue=t;n.__tr=t}else{const c=TR_CACHE[LANG].get(src.trim());const v=c?src.replace(src.trim(),c):src;if(n.nodeValue!==v)n.nodeValue=v;n.__tr=v;if(!c&&/[a-zà-ÿ]{4,}/i.test(src))trQueue(n)}}
 function trAttr(el){for(const a of ['placeholder','aria-label','title']){const v=el.getAttribute(a);if(v==null)continue;const key='__fr_'+a;if(el[key]==null){if(LANG==='fr')continue;el[key]=v}else if(v!==el[key]&&v!==el['__tr_'+a])el[key]=v;const o=el[key],t=LANG==='fr'?o:(trMemo(o,LANG)??o);el['__tr_'+a]=t;if(v!==t)el.setAttribute(a,t)}}
-function translate(root){root=root||document.body;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode())trNode(n);root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(trAttr)}
+function translate(root){root=root||document.body;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&(/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)||n.parentNode.closest&&n.parentNode.closest('[translate="no"]'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode())trNode(n);root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(trAttr)}
 let trPending=false;
 new MutationObserver(()=>{if(LANG==='fr'||trPending)return;trPending=true;requestAnimationFrame(()=>{trPending=false;translate()})}).observe(document.body,{childList:true,subtree:true});
-function setLang(l){LANG=l;try{localStorage.setItem('plantania:lang',l)}catch(e){}document.documentElement.lang=l==='nl'?'nl-BE':l==='en'?'en':'fr-BE';$('#lang').value=l;trQ.clear();translate();syncLangNote();if(l!=='fr')setTimeout(trRun,300)}
+function setLang(l){LANG=l;try{localStorage.setItem('plantania:lang',l)}catch(e){}document.documentElement.lang=l==='nl'?'nl-BE':l==='en'?'en':l==='de'?'de':'fr-BE';$('#lang').value=l;trQ.clear();translate();syncLangNote();if(l!=='fr')setTimeout(trRun,300)}
 $('#lang').addEventListener('change',e=>setLang(e.target.value));
 
 /* ---------- Onglets cumulables ---------- */
