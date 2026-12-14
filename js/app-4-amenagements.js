@@ -223,7 +223,7 @@ $('#fonct').addEventListener('click',async e=>{if(e.target.closest('#tplGo')){co
     if(a.kind==='piscine'){if(v==='size'){toast('Réduisez le bassin : « Éléments sur la carte » → la piscine → « Agrandir ou réduire ».');return}a.opts.type=v;a.opts.depth=PT[v].d}else a.opts.mat=v;itemsChanged(false);renderFonc();saveNow(true);return}
   if(!e.target.closest('#lawpGo'))return;const b=$('#lawpGo');if(!aiReady()){toast('La recherche par IA n’est pas activée sur ce site (serveur relais).');return}
   b.disabled=true;b.textContent='Recherche en cours… (30 à 60 secondes)';const reg=regionKey(),P=S.amen.map(a=>{const o=a.opts||{};return `${aName(a)} ${nf(areaLL(a.pts))} m²${a.kind==='piscine'?' ('+(PT[o.type]||PT.coque).l+')':AMAT[o.mat]?' ('+AMAT[o.mat].l+')':''}`}).join(' ; ');
-  try{const r=await askWeb(LAWP_SYS,`Commune : ${PLACE.commune}${PLACE.cp?' ('+PLACE.cp+')':''}, région : ${reg==='vla'?'Flandre':reg==='bxl'?'Bruxelles-Capitale':'Wallonie'}, Belgique.\nProjet : ${P||'terrasse et piscine de jardin'}.\nQuelles règles s’appliquent (permis ou dispense, superficie, distance aux limites, imperméabilisation et eaux de pluie) ?`,4);
+  try{const r=await askWeb(LAWP_SYS,`Commune : ${PLACE.commune}${PLACE.cp?' ('+PLACE.cp+')':''}, ${regTxt74(reg)}.\nProjet : ${P||'terrasse et piscine de jardin'}.\nQuelles règles s’appliquent (permis ou dispense, superficie, distance aux limites, imperméabilisation et eaux de pluie) ?`,4);
     const L={...r,date:new Date().toLocaleDateString('fr-BE'),commune:PLACE.commune};try{localStorage.setItem(lawpKey(),JSON.stringify(L))}catch(err){}renderFonc()}
   catch(err){toast('Recherche impossible : '+(err.message||err));renderFonc()}});
 {const _ic23=itemsChanged;itemsChanged=function(a){_ic23(a);const s=$('#fonct');if(s&&!s.classList.contains('tabhide'))renderFonc()}}
@@ -6334,6 +6334,358 @@ function injSeed71(id){try{const sec=document.getElementById(id),inn=sec&&sec.qu
   const tile=`<div class="rs-t rs-b"><span>Biodiversité</span><b>${sc.tot}/100</b><small>${g} · ${esc(l.toLowerCase())} — <a href="#bio" data-bt71="1">l’améliorer</a></small></div>`;h=h.slice(0,j+6)+tile+h.slice(j+6)}catch(e){}return h}}
 /* projet express : quelques refuges posés discrètement avec les aménagements */
 {const _ex71=expRun;expRun=async function(){const r=await _ex71.apply(this,arguments);try{if(S.bio67.auto!==false&&!(S.obj43||[]).some(o=>isBio67(o.t))){const c=ctx67();if(c.D&&c.A>=40){let n=0;['nm','hi','he'].concat((S.ponds||[]).length?['hib']:[]).forEach(k=>{if(prio67(k,c)>=4&&addObj67(k,true))n++});if(n){drawObj43();saveNow(true)}}}}catch(e){console.warn('express refuges',e)}return r}}
+
+/* v74 : analyse du sol sur photo par l’IA, combinée aux tests faits par l’utilisateur */
+const SOILAI74={shots:[],busy:false,err:''};
+const SOILSYS74='Tu es pédologue et agronome en Europe de l’Ouest (Belgique, France, Pays-Bas, Luxembourg). On t’envoie 1 à 3 photos de terre prises au jardin (motte humide, paroi d’un trou de bêche, surface). Estime prudemment ce qui se voit. Une photo ne permet pas de mesurer la texture : donne une estimation et un niveau de confiance honnête (rarement plus de 0,6). Réponds uniquement en JSON, en français, sans texte autour : {"texture":{"sable":0,"limon":0,"argile":0},"classe":"sableux|limono-sableux|limoneux|limono-argileux|argileux","mo":"faible|moyenne|élevée","couleur":"phrase courte","hydromorphie":"aucune|légère|marquée|incertaine","calcaire":"probable|peu probable|incertain","structure":"phrase courte (grumeleuse, compacte, en mottes, poudreuse…)","cailloux":"peu|moyen|beaucoup","vie":"phrase courte (racines, vers, galeries) ou vide","confiance":0.0,"observations":["2 à 4 constats visibles"],"conseils":["2 ou 3 conseils de jardinage adaptés"],"test":"le test simple à faire pour confirmer"}. Les trois pourcentages font 100. Si la photo ne montre pas de terre, mets confiance à 0 et explique-le dans observations.';
+function soilAiCard74(){const a=S.soil67&&S.soil67.ai,on=typeof aiReady==='function'&&aiReady();
+  return `<details class="t67 ai74"${a||SOILAI74.shots.length?' open':''}><summary>📷 Analyse photo par l’IA</summary>
+   <p class="small">Prenez 1 à 3 photos à la lumière du jour, sans flash : une motte humide écrasée entre les doigts, la paroi d’un trou de bêche (30 à 40 cm), la surface du sol. L’IA estime la texture, l’humus, les traces d’excès d’eau et le calcaire, puis compare avec vos tests.</p>
+   <div class="shots74">${SOILAI74.shots.map((s,i)=>`<figure><img src="${s.url}" alt="Photo de sol ${i+1}"><button type="button" data-s74="rm" data-i="${i}" aria-label="Retirer la photo ${i+1}">×</button></figure>`).join('')}</div>
+   <div class="chips"><label class="btnlike file74">📷 Ajouter une photo<input type="file" accept="image/*" id="s74file" class="vh74" multiple></label>
+    <button type="button" data-s74="go"${!SOILAI74.shots.length||SOILAI74.busy?' disabled':''}>${SOILAI74.busy?'Analyse en cours…':'Analyser'}</button>${a?'<button type="button" data-s74="clr">Effacer l’analyse</button>':''}</div>
+   ${on?'':'<p class="small note">L’analyse photo utilise l’IA du site : connectez-vous à votre compte Plantania (gratuit) ou réglez l’assistant (⚙).</p>'}
+   ${SOILAI74.err?`<p class="koo" role="alert">${esc(SOILAI74.err)}</p>`:''}
+   <div id="s74res" aria-live="polite">${a?soilAiRes74(a):''}</div></details>`}
+const pc74=x=>Math.max(0,Math.min(100,Math.round(+x||0)));
+function soilAiRes74(a){const r=a.r||{},t=r.texture||{},c=Math.round((+r.confiance||0)*100),cmp=soilCmp74(r);
+  return `<div class="res67 ai74r"><h5>Ce que voit l’IA <span class="small">(${a.n} photo${a.n>1?'s':''}, ${esc(a.date||'')}, confiance ${c} %)</span></h5>
+   ${c>0?`<p class="small"><b>${esc(r.classe||'texture indéterminée')}</b> : environ ${pc74(t.sable)} % de sable, ${pc74(t.limon)} % de limon, ${pc74(t.argile)} % d’argile · humus ${esc(r.mo||'?')} · excès d’eau : ${esc(r.hydromorphie||'?')} · calcaire : ${esc(r.calcaire||'?')}</p>`:''}
+   <ul class="small">${[r.couleur&&'Couleur : '+r.couleur,r.structure&&'Structure : '+r.structure,r.cailloux&&'Cailloux : '+r.cailloux,r.vie&&'Vie du sol : '+r.vie,...(r.observations||[])].filter(Boolean).slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+   ${(r.conseils||[]).length?`<p class="small"><b>Conseils :</b> ${(r.conseils||[]).slice(0,3).map(esc).join(' ; ')}</p>`:''}
+   ${r.test?`<p class="small"><b>Pour confirmer :</b> ${esc(r.test)}</p>`:''}
+   ${cmp.L.length?`<div class="cmp74"><h5>Photo et tests comparés</h5><ul class="small">${cmp.L.map(x=>`<li class="${x[0]}">${esc(x[1])}</li>`).join('')}</ul></div>`:''}
+   ${c>0?`<div class="chips">${cmp.tex?'':`<button type="button" data-s74="tex">Utiliser cette texture pour le choix des plantes</button>`}${r.hydromorphie==='marquée'?'<button type="button" data-s67a="eauh">Considérer le sol comme humide</button>':''}${r.calcaire==='probable'&&!(S.soil67||{}).vin?'<button type="button" data-s67a="ph78">Considérer le sol comme calcaire</button>':''}</div>`:''}
+   <p class="small note">Estimation sur photo, moins sûre qu’un test du bocal ou une analyse de laboratoire : vos tests priment en cas de désaccord.</p></div>`}
+/* comparaison avec les tests faits à la main */
+function soilCmp74(r){const L=[],t=S.soil67||{},T=r.texture||{};let tex=false;const cl=(s,a)=>a<15?'sableux':a>35?'argileux':s>55?'sableux':'limoneux';
+  const ai=cl(pc74(T.sable),pc74(T.argile));
+  if(t.jar&&t.jar.tot>0){tex=true;const s=Math.round(t.jar.sa/t.jar.tot*100),a=Math.round(t.jar.cl/t.jar.tot*100),j=cl(s,a);
+    L.push(j===ai?['ok74',`Texture : la photo et le bocal concordent (sol ${j}).`]:['ko74',`Texture : le bocal indique un sol ${j}, la photo un sol ${ai}. Le bocal est plus fiable : c’est lui qui compte.`])}
+  else if(t.boudin){tex=true;const [s,,a]=String(t.boudin).split(',').map(Number),j=cl(s,a);
+    L.push(j===ai?['ok74',`Texture : la photo et le test du boudin concordent (sol ${j}).`]:['ko74',`Texture : le boudin indique un sol ${j}, la photo un sol ${ai}. Refaites le boudin avec une terre bien humide, ou le test du bocal.`])}
+  else L.push(['mid74','Texture : aucun test fait à la main pour confirmer ; le test du boudin prend 2 minutes.']);
+  if(t.vin&&r.calcaire&&r.calcaire!=='incertain'){const v=t.vin!=='non',p=r.calcaire==='probable';L.push(v===p?['ok74','Calcaire : la photo et le vinaigre concordent.']:['ko74','Calcaire : le vinaigre et la photo ne concordent pas ; le vinaigre fait foi.'])}
+  if(t.taches&&r.hydromorphie&&r.hydromorphie!=='incertaine'){const v=t.taches!=='non',p=r.hydromorphie!=='aucune';L.push(v===p?['ok74','Excès d’eau : la photo confirme vos observations en creusant.']:['ko74','Excès d’eau : la photo et le trou de bêche ne concordent pas ; regardez à nouveau la couleur de la terre entre 20 et 60 cm.'])}
+  if(t.vers!=null&&r.vie){L.push(['mid74',`Vie du sol : ${t.vers} vers comptés ; ${r.vie}`])}
+  return{L,tex}}
+function renderSoilAi74(){const d=$('#soil67');if(!d)return;let box=d.querySelector('.ai74');const h=soilAiCard74();
+  if(box){const tmp=document.createElement('div');tmp.innerHTML=h;box.replaceWith(tmp.firstElementChild)}else{const res=d.querySelector('#s67res');if(res)res.insertAdjacentHTML('beforebegin',h)}}
+async function soilAiGo74(){if(SOILAI74.busy||!SOILAI74.shots.length)return;SOILAI74.err='';
+  if(!(typeof aiReady==='function'&&aiReady())){SOILAI74.err='L’IA n’est pas disponible : connectez-vous à votre compte Plantania (gratuit) ou réglez l’assistant (⚙).';renderSoilAi74();return}
+  SOILAI74.busy=true;renderSoilAi74();
+  try{const c=(()=>{try{return cond()}catch(e){return{}}})(),ctx=`Site : ${PLACE.commune||''} ${PLACE.region||''}. Carte des sols : ${(()=>{try{const s=soilNow();return s?(s.belg||s.cat||'')+'':'inconnue'}catch(e){return'inconnue'}})()}. Exposition ${c.expo||'?'}, humidité ${c.eau||'?'}.`;
+    const r=await askClaude(SOILSYS74,[...SOILAI74.shots.slice(0,3).map(s=>imgBlock(s.url)),{type:'text',text:ctx+' Analyse ces photos de terre.'}],900);
+    const T=r.texture||{};let s=pc74(T.sable),l=pc74(T.limon),a=pc74(T.argile);const k=s+l+a;if(k>0&&k!==100){s=Math.round(s*100/k);a=Math.round(a*100/k);l=100-s-a}r.texture={sable:s,limon:l,argile:a};
+    S.soil67.ai={r,n:SOILAI74.shots.length,date:new Date().toLocaleDateString('fr-BE')};SOILAI74.shots=[];saveNow(true);renderSoilRes67();if(typeof track55==='function')track55('sol_photo_ia')}
+  catch(e){SOILAI74.err='Analyse impossible : '+(e.message||e)}finally{SOILAI74.busy=false;renderSoilAi74()}}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='s74file')return;const F=[...(t.files||[])].slice(0,3-SOILAI74.shots.length);t.value='';
+  for(const f of F){try{const s=await shrink(f,1024);SOILAI74.shots.push({url:s.url})}catch(err){SOILAI74.err='Photo illisible : essayez un autre fichier (JPEG ou PNG).'}}renderSoilAi74()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s74]');if(!b)return;const a=b.dataset.s74;
+  if(a==='rm'){SOILAI74.shots.splice(+b.dataset.i,1);renderSoilAi74()}
+  else if(a==='go')soilAiGo74();
+  else if(a==='clr'){delete S.soil67.ai;saveNow(true);renderSoilAi74();renderSoilRes67()}
+  else if(a==='tex'){const r=(S.soil67.ai||{}).r;if(!r||!r.texture)return;const ms=$('#mSand'),mc=$('#mClay');if(!ms||!mc)return;ms.value=r.texture.sable;mc.value=r.texture.argile;ms.dispatchEvent(new Event('input',{bubbles:true}));const u=$('#useMan');if(u)u.click();toast('Texture estimée par l’IA appliquée au projet (à confirmer par un test).')}});
+/* résultats des tests : la photo s’ajoute à la synthèse (et donc au rapport) */
+{const _sr74=soilRes67;soilRes67=function(){const o=_sr74.apply(this,arguments);try{const a=S.soil67&&S.soil67.ai,r=a&&a.r;if(r&&(+r.confiance||0)>0){const T=r.texture||{};
+  o.R.push(`Photo analysée par l’IA (confiance ${Math.round(r.confiance*100)} %) : ${r.classe||'texture estimée'}, environ ${pc74(T.sable)} % de sable, ${pc74(T.limon)} % de limon, ${pc74(T.argile)} % d’argile ; humus ${r.mo||'?'} ; excès d’eau ${r.hydromorphie||'?'}.`);
+  soilCmp74(r).L.filter(x=>x[0]!=='mid74').forEach(x=>o.R.push(x[1]))}}catch(e){}return o}}
+{const _rs74=renderSoilRes67;renderSoilRes67=function(){const r=_rs74.apply(this,arguments);try{if($('#soil67')&&!$('#soil67 .ai74'))renderSoilAi74();else{const x=$('#s74res'),a=S.soil67&&S.soil67.ai;if(x)x.innerHTML=a?soilAiRes74(a):''}}catch(e){}return r}}
+setTimeout(()=>{try{renderSoilAi74()}catch(e){}},0);
+/* raccourcis depuis les aménagements où le sol compte */
+function soilJump74(){const d=$('#soil67');showTab('sol',true);setTimeout(()=>{try{const x=d&&d.querySelector('.ai74');if(x){x.open=true;x.scrollIntoView({behavior:'smooth',block:'center'})}}catch(e){}},120)}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-s74j]');if(!a)return;e.preventDefault();soilJump74()});
+
+/* v74 : carnet d’observations au jardin — photo → espèce (Pl@ntNet pour les plantes, IA pour le reste) et type de milieu */
+S.obs74=S.obs74||[];const OBS74={shots:[],kind:'esp',busy:false,err:'',ctx:'',last:null};
+const MIL74={mare:['🐸','Mare ou point d’eau','mare'],zone_humide:['💧','Zone humide','pluie'],prairie:['🌾','Prairie, herbes hautes','prairie'],pelouse:['🟩','Pelouse tondue','prairie'],haie:['🌳','Haie','haie'],boisement:['🌲','Boisement, sous-bois','foret'],lisiere:['🌿','Lisière','haie'],arbre:['🌳','Grand arbre','arbres'],verger:['🍎','Verger','verger'],massif:['🌼','Massif fleuri','massif'],potager:['🥕','Potager',''],vieux_mur:['🧱','Vieux mur','pierres'],rocaille:['🪨','Rocaille, pierres','pierres'],sol_nu:['🟫','Sol nu, sable','pierres'],bois_mort:['🪵','Bois mort','bois'],friche:['🌱','Friche','prairie'],bati:['🏠','Bâti, façade, toiture','grimp'],balcon:['🪴','Balcon, terrasse','']};
+const GR74={ois:'🐦 Oiseau',mam:'🦔 Mammifère',amp:'🐸 Amphibien ou reptile',ins:'🦋 Insecte ou araignée',pla:'🌼 Plante',fun:'🍄 Champignon ou lichen',aut:'🐌 Autre'};
+const OBSSYS74='Tu es naturaliste en Europe de l’Ouest (Belgique, France, Pays-Bas, Luxembourg). On t’envoie une photo prise dans un jardin. Identifie l’être vivant principal et le milieu visible autour. Sois prudent : si l’espèce n’est pas sûre, donne le genre ou la famille et une confiance basse. Ne dis jamais qu’une espèce est comestible. Réponds uniquement en JSON, en français : {"groupe":"ois|mam|amp|ins|pla|fun|aut","fr":"nom français","latin":"nom scientifique","confiance":0.0,"alternatives":[{"fr":"","latin":""}],"indigene":true,"envahissante":false,"statut":"protection ou liste rouge connue, sinon vide","role":"ce qu’il apporte au jardin, une phrase","milieu":{"type":"'+Object.keys(MIL74).join('|')+'","indices":["2 indices visibles"]},"accueil":["2 ou 3 gestes concrets pour l’aider"],"precaution":"une phrase (ne pas manipuler, ne pas déranger…) ou vide"}';
+const MILSYS74='Tu es écologue en Europe de l’Ouest. On t’envoie la photo d’un coin de jardin, de balcon ou de terrain. Détermine le type de milieu et sa valeur pour la biodiversité. Réponds uniquement en JSON, en français : {"milieu":{"type":"'+Object.keys(MIL74).join('|')+'","indices":["2 à 4 indices visibles"]},"autres":["autres types présents, mêmes codes"],"note":1,"etat":"une phrase sur son état","especes":["4 à 6 espèces ou groupes qu’il peut accueillir dans la région"],"plantes_vues":["plantes reconnaissables, si sûres"],"ameliorations":["3 améliorations concrètes et peu coûteuses"]}. La note va de 1 (pauvre) à 5 (très riche).';
+const KS74=Object.keys(MIL74),milOk74=k=>KS74.includes(k)?k:'';
+function obsCard74(){const O=S.obs74||[],on=typeof aiReady==='function'&&aiReady(),sp=O.filter(o=>o.kind==='esp'),mi=O.filter(o=>o.kind==='mil');
+  const milset=[...new Set(O.map(o=>o.mil).filter(Boolean))];
+  return `<div class="card obs74" id="obs74"><h4>📷 Mes observations au jardin</h4>
+  <p class="small">Photographiez ce que vous voyez au jardin : un insecte, une plante sauvage, un oiseau, une grenouille… ou un coin du jardin. Le site reconnaît l’espèce, le type de milieu, et vous dit comment l’aider.</p>
+  <div class="chips" role="group" aria-label="Que photographiez-vous ?">${[['esp','Un être vivant'],['mil','Un coin du jardin (milieu)']].map(([k,l])=>`<button type="button" class="chip" data-o74="kind" data-k="${k}" aria-pressed="${OBS74.kind===k}">${l}</button>`).join('')}</div>
+  ${OBS74.ctx?`<p class="small note">Observation faite depuis : <b>${esc(OBS74.ctx)}</b></p>`:''}
+  <div class="shots74">${OBS74.shots.map((s,i)=>`<figure><img src="${s.url}" alt="Photo ${i+1}"><button type="button" data-o74="rm" data-i="${i}" aria-label="Retirer la photo ${i+1}">×</button></figure>`).join('')}</div>
+  <div class="chips"><label class="btnlike file74">📷 Prendre ou choisir une photo<input type="file" accept="image/*" id="o74file" class="vh74"${OBS74.kind==='mil'?' multiple':''}></label>
+   <button type="button" class="pri" data-o74="go"${!OBS74.shots.length||OBS74.busy?' disabled':''}>${OBS74.busy?'Analyse en cours…':OBS74.kind==='mil'?'Analyser ce milieu':'Identifier'}</button></div>
+  ${on?'':'<p class="small note">Les plantes sont reconnues par Pl@ntNet. Pour les animaux et les milieux, connectez-vous à votre compte Plantania (gratuit) : l’IA du site s’en charge.</p>'}
+  ${OBS74.err?`<p class="koo" role="alert">${esc(OBS74.err)}</p>`:''}
+  <div id="o74res" aria-live="polite">${OBS74.last?obsRes74(OBS74.last):''}</div>
+  ${O.length?`<h5>Mon carnet (${sp.length} espèce${sp.length>1?'s':''}, ${mi.length} milieu${mi.length>1?'x':''})</h5>
+   ${milset.length?`<p class="small">Milieux repérés dans votre jardin : ${milset.map(k=>MIL74[k]?MIL74[k][0]+' '+MIL74[k][1]:k).join(' · ')}</p>`:''}
+   <div class="obs74g">${O.slice().reverse().map(obsItem74).join('')}</div>
+   <p class="small note">Vos observations aident la science : partagez-les aussi sur <a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">iNaturalist</a> ou <a href="https://observations.be" target="_blank" rel="noopener">Observations.be</a> pour qu’elles comptent dans les inventaires de la faune et de la flore.</p>`:''}
+  </div>`}
+function obsItem74(o){const m=MIL74[o.mil];return `<div class="obs74i">${o.th?`<img src="${o.th}" alt="" width="64" height="64">`:`<span class="ph67" aria-hidden="true">${o.kind==='mil'?(m?m[0]:'🏞'):(GR74[o.g]||'🔎').split(' ')[0]}</span>`}
+  <div><b>${esc(o.kind==='mil'?(m?m[1]:'Milieu'):(o.fr||o.la||'Espèce non reconnue'))}</b>${o.la&&o.kind==='esp'?` <i>${esc(o.la)}</i>`:''}<small>${esc(o.date||'')}${o.kind==='esp'&&m?` · ${m[0]} ${esc(m[1].toLowerCase())}`:''}${o.kind==='mil'&&o.note?` · valeur ${o.note}/5`:''}${o.conf!=null?` · confiance ${Math.round(o.conf*100)} %`:''}${o.inv?' · <em class="thr67">exotique envahissante</em>':''}${o.ctx?' · '+esc(o.ctx):''}</small></div>
+  <button type="button" data-o74="del" data-id="${o.id}" aria-label="Supprimer cette observation">×</button></div>`}
+function habLink74(k){const h=(typeof HAB71!=='undefined'?HAB71:[]).find(x=>x.k===(MIL74[k]||[])[2]);return h?`<button type="button" data-o74="hab" data-h="${h.k}">${h.ic} Renforcer ce milieu : ${esc(h.n.toLowerCase())}</button>`:''}
+function obsRes74(o){const m=MIL74[o.mil],r=o.r||{};
+  if(o.kind==='mil')return `<div class="res67"><h5>${m?m[0]+' '+esc(m[1]):'Milieu non reconnu'}${o.note?` · valeur pour la faune ${o.note}/5`:''}</h5>
+   ${r.etat?`<p class="small">${esc(r.etat)}</p>`:''}${(r.milieu&&r.milieu.indices||[]).length?`<p class="small"><b>Indices :</b> ${r.milieu.indices.slice(0,4).map(esc).join(' ; ')}</p>`:''}
+   ${(r.autres||[]).filter(milOk74).length?`<p class="small"><b>Aussi présent :</b> ${r.autres.filter(milOk74).map(k=>MIL74[k][1].toLowerCase()).join(', ')}</p>`:''}
+   ${(r.especes||[]).length?`<p class="small"><b>Peut accueillir :</b> ${r.especes.slice(0,6).map(esc).join(', ')}</p>`:''}
+   ${(r.ameliorations||[]).length?`<p class="small"><b>Pour l’améliorer :</b></p><ul class="small">${r.ameliorations.slice(0,4).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   <div class="chips">${habLink74(o.mil)}</div></div>`;
+  const spc=(typeof SPEC67!=='undefined'?SPEC67:[]).find(s=>o.la&&s.l&&o.la.toLowerCase().startsWith(String(s.l).toLowerCase().split(' ')[0])&&String(s.l).split(' ').length<2||o.la&&s.l&&o.la.toLowerCase()===String(s.l).toLowerCase());
+  return `<div class="res67"><h5>${esc(o.fr||'Espèce non reconnue')} ${o.la?`<i>${esc(o.la)}</i>`:''} <span class="small">(${esc(GR74[o.g]||'')}${o.conf!=null?`, confiance ${Math.round(o.conf*100)} %`:''}${o.src?', '+esc(o.src):''})</span></h5>
+   ${(o.alt||[]).length?`<p class="small">Autres possibilités : ${o.alt.slice(0,3).map(a=>esc(a.fr||a.la)+(a.la&&a.fr?` (<i>${esc(a.la)}</i>)`:'')).join(', ')}</p>`:''}
+   ${o.inv?'<p class="warn small">Espèce exotique envahissante : ne la favorisez pas et renseignez-vous avant de l’arracher (certaines se propagent par fragments).</p>':o.ind===false?'<p class="small note">Espèce non indigène.</p>':''}
+   ${r.statut?`<p class="small"><b>Statut :</b> ${esc(r.statut)}</p>`:''}${spc?`<p class="small ok67">✓ Fait partie des espèces que votre jardin peut aider (voir plus bas).</p>`:''}
+   ${r.role?`<p class="small">${esc(r.role)}</p>`:''}
+   ${m?`<p class="small"><b>Milieu :</b> ${m[0]} ${esc(m[1].toLowerCase())}${(r.milieu&&r.milieu.indices||[]).length?' — '+r.milieu.indices.slice(0,2).map(esc).join(' ; '):''}</p>`:''}
+   ${(r.accueil||[]).length?`<p class="small"><b>Pour l’aider :</b></p><ul class="small">${r.accueil.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   ${r.precaution?`<p class="small note">${esc(r.precaution)}</p>`:''}
+   <div class="chips">${habLink74(o.mil)}<a class="btnlike" href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">Partager sur iNaturalist</a></div></div>`}
+async function thumb74(url){try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});const k=96/Math.max(img.width,img.height),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}catch(e){return''}}
+async function pn74(shots){const KEY=(typeof IDSET!=='undefined'&&IDSET.key)||PLANTNET_CLE_DU_SITE;if(!KEY)return null;const fd=new FormData();shots.forEach(s=>{fd.append('images',s.blob,'photo.jpg');fd.append('organs','auto')});
+  const r=await fetch(`https://my-api.plantnet.org/v2/identify/all?api-key=${encodeURIComponent(KEY)}&lang=fr&include-related-images=false`,{method:'POST',body:fd});if(!r.ok)return null;const j=await r.json().catch(()=>({}));
+  const C=(j.results||[]).slice(0,4).map(x=>({la:x.species.scientificNameWithoutAuthor,fr:(x.species.commonNames||[])[0]||'',sc:x.score}));return C.length?C:null}
+function ctxTxt74(){const c=(()=>{try{return cond()}catch(e){return{}}})();return `Lieu : ${PLACE.commune||''} ${PLACE.region||''}. Exposition ${c.expo||'?'}, sol ${c.sol||'?'}, humidité ${c.eau||'?'}.${OBS74.ctx?' Photo prise depuis : '+OBS74.ctx+'.':''}`}
+async function obsGo74(){if(OBS74.busy||!OBS74.shots.length)return;OBS74.err='';const ai=typeof aiReady==='function'&&aiReady();
+  OBS74.busy=true;renderObs74();
+  try{const sh=OBS74.shots.slice(0,3),th=await thumb74(sh[0].url),date=new Date().toLocaleDateString('fr-BE'),id=Date.now().toString(36);let o;
+    if(OBS74.kind==='mil'){if(!ai)throw new Error('l’analyse d’un milieu utilise l’IA du site : connectez-vous à votre compte Plantania (gratuit).');
+      const r=await askClaude(MILSYS74,[...sh.map(s=>imgBlock(s.url)),{type:'text',text:ctxTxt74()+' Quel est ce milieu ?'}],900);
+      o={id,kind:'mil',date,mil:milOk74(r.milieu&&r.milieu.type),note:Math.max(1,Math.min(5,Math.round(+r.note||0)))||null,th,ctx:OBS74.ctx,r}}
+    else{let pn=null;try{pn=await pn74(sh)}catch(e){}
+      const plant=pn&&pn[0].sc>=0.35;
+      if(!ai&&!plant)throw new Error(pn?'la plante n’est pas reconnue avec assez de certitude : essayez une photo plus nette, en gros plan.':'pour reconnaître un animal, connectez-vous à votre compte Plantania (gratuit) : l’IA du site s’en charge.');
+      let r={};if(ai){r=await askClaude(OBSSYS74,[...sh.map(s=>imgBlock(s.url)),{type:'text',text:ctxTxt74()+(plant?` Pl@ntNet propose : ${pn.map(c=>c.la+' ('+Math.round(c.sc*100)+' %)').join(', ')}.`:'')+' Qu’est-ce que c’est ?'}],900)}
+      const g=plant?'pla':(GR74[r.groupe]?r.groupe:'aut');
+      o={id,kind:'esp',date,th,ctx:OBS74.ctx,g,fr:plant?(pn[0].fr||r.fr||''):(r.fr||''),la:plant?pn[0].la:(r.latin||''),conf:plant?pn[0].sc:Math.max(0,Math.min(1,+r.confiance||0)),src:plant?'Pl@ntNet':'IA',
+        alt:plant?pn.slice(1,4).map(c=>({fr:c.fr,la:c.la})):(r.alternatives||[]).slice(0,3).map(a=>({fr:a.fr,la:a.latin})),ind:r.indigene===false?false:r.indigene===true?true:null,inv:!!r.envahissante,mil:milOk74(r.milieu&&r.milieu.type),r}}
+    OBS74.last=o;S.obs74.push({...o,r:o.kind==='mil'?{etat:o.r.etat,ameliorations:(o.r.ameliorations||[]).slice(0,3)}:{role:o.r.role,accueil:(o.r.accueil||[]).slice(0,3)}});
+    if(S.obs74.length>40)S.obs74.splice(0,S.obs74.length-40);OBS74.shots=[];saveNow(true);if(typeof track55==='function')track55('observation_photo')}
+  catch(e){OBS74.err='Analyse impossible : '+(e.message||e)}finally{OBS74.busy=false;renderObs74()}}
+function renderObs74(){const box=$('#bioBox');if(!box||S.lat==null)return;const h=obsCard74(),cur=$('#obs74');
+  if(cur){const t=document.createElement('div');t.innerHTML=h;cur.replaceWith(t.firstElementChild)}else{const a=box.querySelector('.bio67s');a?a.insertAdjacentHTML('afterend',h):box.insertAdjacentHTML('beforeend',h)}}
+{const _rb74=renderBio67;renderBio67=function(){_rb74.apply(this,arguments);try{renderObs74()}catch(e){console.warn('obs74',e)}}}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='o74file')return;const F=[...(t.files||[])].slice(0,Math.max(0,(OBS74.kind==='mil'?3:2)-OBS74.shots.length));t.value='';
+  for(const f of F){try{const s=await shrink(f,1024);OBS74.shots.push(s)}catch(err){OBS74.err='Photo illisible : essayez un autre fichier (JPEG ou PNG).'}}renderObs74()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-o74]');if(!b)return;const a=b.dataset.o74;
+  if(a==='kind'){OBS74.kind=b.dataset.k;renderObs74()}
+  else if(a==='rm'){OBS74.shots.splice(+b.dataset.i,1);renderObs74()}
+  else if(a==='go')obsGo74();
+  else if(a==='del'){S.obs74=S.obs74.filter(o=>o.id!==b.dataset.id);if(OBS74.last&&OBS74.last.id===b.dataset.id)OBS74.last=null;saveNow(true);renderObs74()}
+  else if(a==='hab'){const x=document.querySelector('.hab71c');if(x){x.querySelectorAll('details').forEach(d=>d.open=true);x.scrollIntoView({behavior:'smooth',block:'start'})}}});
+/* enregistrement avec le projet */
+{const _se74=serialize;serialize=function(){const d=_se74.apply(this,arguments);try{d.obs74=S.obs74||[]}catch(e){}return d}}
+{const _rs74b=restoreState;restoreState=function(d){const r=_rs74b.apply(this,arguments);try{S.obs74=Array.isArray(d&&d.obs74)?d.obs74:[];OBS74.last=null;OBS74.shots=[]}catch(e){}return r}}
+/* synthèse et rapport */
+{const _sy74=synRows;synRows=function(){const R=_sy74.apply(this,arguments);try{const O=S.obs74||[];if(O.length&&Array.isArray(R)){const n=new Set(O.filter(o=>o.kind==='esp').map(o=>o.la||o.fr)).size;const t=`Observé au jardin : ${n} espèce${n>1?'s':''} photographiée${n>1?'s':''}, ${O.filter(o=>o.kind==='mil').length} milieu(x) analysé(s).`,i=R.findIndex(r=>r[0]==='Biodiversité');if(i>=0)R[i][2]+=' '+t;else R.push(['Biodiversité','mid',t])}}catch(e){}return R}}
+{const _cr74=collectReport;collectReport=async function(){const R=await _cr74.apply(this,arguments);try{const O=S.obs74||[];if(R&&R.sections&&O.length){const rows=O.map(o=>[o.date||'',o.kind==='mil'?'Milieu':(GR74[o.g]||'').replace(/^\S+\s/,''),o.kind==='mil'?((MIL74[o.mil]||[])[1]||'?')+(o.note?` (valeur ${o.note}/5)`:''):`${o.fr||'?'}${o.la?' ('+o.la+')':''}`,o.kind==='mil'?((o.r&&o.r.ameliorations)||[]).join(' ; '):[(MIL74[o.mil]||[])[1],o.conf!=null?'confiance '+Math.round(o.conf*100)+' %':'',o.inv?'exotique envahissante':''].filter(Boolean).join(' · ')]);
+  const at=R.sections.findIndex(s=>/SCORE DE BIODIVERSIT/.test(s.title));R.sections.splice(at>=0?at+1:R.sections.length,0,{title:'OBSERVATIONS AU JARDIN',intro:'Espèces et milieux photographiés par vous, reconnus par Pl@ntNet ou l’IA (à confirmer pour les identifications peu sûres).',tables:[{head:['Date','Type','Observation','Détail'],rows,w:[1500,2600,5000,5738]}]})}}catch(e){console.warn('obs rapport',e)}return R}}
+/* règle de travail : depuis chaque aménagement, « observer ici » et « analyser le sol en photo » */
+const SOILSEC74=['massif','potager','verger','arbres','pelouse','amenagements','zones','jardinieres','cloture'];
+function obsLinks74(id){try{const sec=document.getElementById(id),p=sec&&sec.querySelector('.in > .bt71');if(!p||p.querySelector('.o74l'))return;
+  const lab=String((sec.querySelector('h2')||{}).textContent||id).replace(/^[^\p{L}]+/u,'').trim();p.insertAdjacentHTML('beforeend',` <span class="o74l">· <a href="#bio" data-o74j="${esc(String(lab).trim().slice(0,40))}">📷 Photographier ce que j’y observe</a>${SOILSEC74.includes(id)?' · <a href="#sol" data-s74j="1">📷 Analyser mon sol en photo</a>':''}</span>`)}catch(e){}}
+{const _at74=applyTabs;applyTabs=function(sel){_at74(sel);try{sel.forEach(obsLinks74)}catch(e){}}}
+try{Object.keys(BT71).forEach(obsLinks74)}catch(e){}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-o74j]');if(!a)return;e.preventDefault();e.stopPropagation();OBS74.ctx=a.dataset.o74j;OBS74.kind='esp';showTab('bio',true);setTimeout(()=>{try{renderObs74();const x=$('#obs74');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}},150)},true);
+
+/* v74 : gamme Advanta complète (gazons et mélanges de fleurs), choisie selon le sol, l’exposition, l’usage et l’envie */
+Object.assign(SEEDS71,{
+ ravot:{b:'Advanta',n:'Ravot (gazon de jeu)',d:30,u:'g/m²',x:'gazon rustique pour jouer, avec beaucoup de fétuque rouge : tolère l’ombre légère et la sécheresse (repère : 2,5 à 3,5 kg par are en semis)'},
+ extenso:{b:'Advanta',n:'Extenso (gazon fin d’ornement)',d:30,u:'g/m²',x:'fétuques rouges fines et pâturin des prés : gazon fin et dense, tolère l’ombre et la sécheresse, convient à la tonte par robot (3 kg/100 m² à la main, 2,5 kg au semoir)'},
+ recov:{b:'Advanta',n:'Recover 2 TETRA (regarnissage)',x:'pour regarnir les trous et les zones usées : germe vite, même par temps frais ; dose de sursemis indiquée sur le sac'},
+ bumble:{b:'Advanta',n:'Bumble Bee (fleurs annuelles)',d:2,u:'g/m²',x:'mélange annuel très coloré, riche en nectar pour bourdons et abeilles ; à ressemer chaque année'},
+ bbk:{b:'Advanta',n:'Binnen Bebouwde Kom (fleurs annuelles)',d:1.5,u:'g/m²',x:'mélange annuel bas et coloré prévu pour les espaces de ville ; à ressemer chaque année'},
+ vb1:{b:'Advanta',n:'Classic – Veldbloemen 1',x:'mélange de fleurs colorées qui tient 2 à 3 ans ; floraison dès la première année'},
+ vb2:{b:'Advanta',n:'Romantic – Veldbloemen 2',x:'fleurs aux teintes douces (roses, blancs, bleus) qui tiennent 2 à 3 ans'},
+ vb3:{b:'Advanta',n:'Renaissance – Veldbloemen 3',x:'fleurs colorées sur 2 à 3 ans, palette chaude'},
+ vb4:{b:'Advanta',n:'Gothic – Veldbloemen 4',x:'fleurs aux teintes sombres et profondes sur 2 à 3 ans'},
+ kleur:{b:'Advanta',n:'Kleur en Geur',x:'fleurs colorées et parfumées sur 2 à 3 ans'},
+ sp1a:{b:'Advanta',n:'Speciaalmengsel 1A (fleurs indigènes vivaces)',x:'21 espèces indigènes de 50 à 80 cm, pour tous les sols sauf lourds ou humides'},
+ nr13:{b:'Advanta',n:'NR 13 (fleurs indigènes vivaces)',x:'fleurs sauvages indigènes pour sols riches : limons, limons sableux, argiles'},
+ kw2:{b:'Advanta',n:'Kruidenweide 2 – Zware gronden',x:'prairie de 18 fleurs indigènes de hauteur moyenne pour sols lourds (argile, limon)'},
+ bosrand:{b:'Advanta',n:'Bosrand (lisière, ombre)',d:1.5,u:'g/m²',x:'19 espèces de lisière et de sous-bois clair : pour l’ombre ou la mi-ombre, au pied des haies et des arbres'},
+ wadi:{b:'Advanta',n:'Wadi (fleurs et graminées des milieux humides)',x:'pour noues, jardins de pluie et bords de mare : supporte d’être inondé puis de sécher'},
+ sg7:{b:'Advanta',n:'Staygreen 7 Wadi',x:'20 espèces (graminées et fleurs) pour noues et bassins d’infiltration'},
+ sg10:{b:'Advanta',n:'Staygreen 10 Schaduw',x:'23 espèces indigènes pour l’ombre, tous types de sol'},
+ stroom:{b:'Advanta',n:'Stroomdalflora',x:'flore des terrasses de rivière : sols secs, sableux et plutôt calcaires'}});
+const WISH74={auto:'Selon le terrain',nat:'Indigène et durable',col:'Très coloré',rob:'Robuste et facile'};
+S.seedWish71=S.seedWish71||'auto';
+function advNat74(c){const wet=c.eau==='h',dry=c.eau==='d'||c.sol==='s';if(wet)return[SEEDS71.wadi];if(c.expo==='o')return[SEEDS71.bosrand,SEEDS71.sg10];if(c.sol==='a')return[SEEDS71.kw2];if(dry)return(+c.ph>=7?[SEEDS71.sp1a,SEEDS71.stroom]:[SEEDS71.sp1a]);return[SEEDS71.nr13]}
+const advCol74=()=>[SEEDS71.vb1,SEEDS71.vb2,SEEDS71.kleur];
+{const _sf74=seedsFor71;seedsFor71=function(k){const R=_sf74.apply(this,arguments);try{const c=(()=>{try{return cond()}catch(e){return{sol:'l',eau:'f',expo:'s',ph:6.8}}})(),w=S.seedWish71||'auto',add=[];
+  if(k==='pelouse'){const lk=lawnK71();
+    if(lk==='prairie'){add.push(...advNat74(c));if(w==='col')add.unshift(...advCol74(),SEEDS71.bumble)}
+    else if(lk==='trefle'){if(w==='col')add.push(SEEDS71.bumble)}
+    else if(lk){const L={orn:[SEEDS71.extenso],fam:[SEEDS71.ravot],omb:[SEEDS71.extenso,SEEDS71.ravot],sec:[SEEDS71.extenso,SEEDS71.ravot],golf:[]}[lk]||[];add.push(...(w==='rob'?[SEEDS71.ravot,...L]:L),SEEDS71.recov)}}
+  else if(k==='amenagements'){if((S.ponds||[]).length)add.push(SEEDS71.wadi);if((S.taluses||[]).length)add.push(...advNat74({...c,eau:c.eau==='h'?'f':c.eau}))}
+  else if(k==='zones'){if((S.zones||[]).some(z=>z.kind==='pluie'||z.kind==='noue'))add.push(SEEDS71.wadi,SEEDS71.sg7)}
+  else if(k==='verger'){add.push(...advNat74(c));if(w==='col')add.push(SEEDS71.vb1)}
+  else if(k==='potager'){add.push(SEEDS71.bumble);if(w==='col')add.push(SEEDS71.kleur)}
+  else if(k==='jardinieres'){add.push(SEEDS71.bbk);if(w!=='nat')add.push(SEEDS71.bumble)}
+  else if(k==='cloture'){if(c.expo!=='s')add.push(SEEDS71.bosrand);else if(w==='col')add.push(SEEDS71.vb2)}
+  if(w==='nat')for(let i=add.length-1;i>=0;i--){if([SEEDS71.bumble,SEEDS71.bbk,SEEDS71.vb1,SEEDS71.vb2,SEEDS71.vb3,SEEDS71.vb4,SEEDS71.kleur].includes(add[i]))add.splice(i,1)}
+  const seen=new Set(R.L.map(s=>s.n));add.forEach(s=>{if(s&&!seen.has(s.n)){seen.add(s.n);R.L.push(s)}});
+  const COL=[SEEDS71.bumble,SEEDS71.bbk,SEEDS71.vb1,SEEDS71.vb2,SEEDS71.vb3,SEEDS71.vb4,SEEDS71.kleur,SEEDS71.champs,SEEDS71.sursr,SEEDS71.sursp,SEEDS71.recov],rk=s=>COL.includes(s)?1:0;if(w==='nat')R.L.sort((a,b)=>rk(a)-rk(b));
+  if(w==='col'&&R.L.some(s=>/annuel|2 à 3 ans/.test(s.x)))R.t=(R.t?R.t+' ':'')+'Les mélanges très colorés fleurissent fort dès la première année mais s’épuisent en 2 à 3 ans ; les mélanges indigènes durent bien plus longtemps et nourrissent davantage d’insectes.'}catch(e){console.warn('advanta',e)}return R}}
+{const _sh74=seedHTML71;seedHTML71=function(k){let h=_sh74.apply(this,arguments);try{if(!h)return h;const w=S.seedWish71||'auto';
+  const chips=`<div class="chips seed74" role="group" aria-label="Mon envie pour les semis">${Object.entries(WISH74).map(([v,l])=>`<button type="button" class="chip" data-seed74="${v}" aria-pressed="${w===v}">${l}</button>`).join('')}</div>`;
+  h=h.replace('</h5>','</h5>'+chips)}catch(e){}return h}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-seed74]');if(!b)return;S.seedWish71=b.dataset.seed74;saveNow(true);try{SEEDSEC71.forEach(id=>{const s=document.getElementById(id);if(s&&!s.classList.contains('tabhide'))injSeed71(id)})}catch(err){}});
+{const _se74c=serialize;serialize=function(){const d=_se74c.apply(this,arguments);try{d.seedWish71=S.seedWish71||'auto'}catch(e){}return d}}
+{const _rs74c=restoreState;restoreState=function(d){const r=_rs74c.apply(this,arguments);try{S.seedWish71=d&&WISH74[d.seedWish71]?d.seedWish71:'auto'}catch(e){}return r}}
+
+/* v74 : e-mails des comptes — renvoi du lien de confirmation, messages d’erreur d’envoi clairs, e-mail de bienvenue (relais + Brevo) */
+const MAIL74={em:'',at:0,cool:60,t:0};
+{const _su74=signUp55;signUp55=async function(email,pw,meta){MAIL74.em=String(email||'').trim();MAIL74.at=Date.now();return _su74.apply(this,arguments)}}
+{const _rc74=recover55;recover55=async function(){MAIL74.em='';return _rc74.apply(this,arguments)}}
+{const _ef74=errFr55;errFr55=function(e){const m=String(e&&e.message||e||'');
+  if(/error sending (confirmation|recovery|magic|invite)|sending.*email|smtp/i.test(m))return'Le service d’envoi des e-mails n’a pas pu envoyer le message. Votre compte est peut-être créé : réessayez « Renvoyer l’e-mail » dans quelques minutes, ou écrivez-nous si cela persiste.';
+  if(/email address not authorized|not authorized/i.test(m))return'L’envoi d’e-mails vers cette adresse n’est pas encore ouvert (configuration du site en cours). Réessayez un peu plus tard, ou écrivez-nous.';
+  if(/over_email_send_rate_limit|email rate limit|security purposes.*after/i.test(m))return'Un e-mail vient déjà d’être envoyé à cette adresse : patientez une minute avant d’en redemander un.';
+  if(/email.*invalid|invalid.*email|validation_failed/i.test(m))return'Adresse e-mail non valide : vérifiez-la.';
+  return _ef74.apply(this,arguments)}}
+function mailLeft74(){return Math.max(0,Math.ceil(MAIL74.cool-(Date.now()-MAIL74.at)/1000))}
+function mailBox74(){const s=mailLeft74();return `<div class="mail74"><p class="small">Rien reçu après quelques minutes ? Vérifiez l’adresse <b>${esc(MAIL74.em)}</b> et le dossier des courriers indésirables, puis :</p>
+  <div class="chips"><button type="button" data-m74="resend"${s?' disabled':''}>${s?`Renvoyer l’e-mail (dans ${s} s)`:'Renvoyer l’e-mail'}</button><button type="button" data-a55="signup">Corriger l’adresse</button></div><p class="small" id="m74st" aria-live="polite"></p></div>`}
+function mailTick74(){clearTimeout(MAIL74.t);const b=document.querySelector('[data-m74=resend]');if(!b)return;const s=mailLeft74();b.disabled=s>0;b.textContent=s?`Renvoyer l’e-mail (dans ${s} s)`:'Renvoyer l’e-mail';if(s)MAIL74.t=setTimeout(mailTick74,1000)}
+{const _av74=accView55;accView55=function(v){const r=_av74.apply(this,arguments);try{if(v==='sent'&&MAIL74.em){const B=$('#acc55b'),c=B&&B.querySelector('.chips');if(c&&!B.querySelector('.mail74')){c.insertAdjacentHTML('beforebegin',mailBox74());mailTick74()}}}catch(e){}return r}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-m74=resend]');if(!b||!MAIL74.em||mailLeft74())return;const st=$('#m74st');b.disabled=true;
+  try{await sb55('/auth/v1/resend?redirect_to='+encodeURIComponent(redir55()),{m:'POST',b:{type:'signup',email:MAIL74.em},auth:false});MAIL74.at=Date.now();if(st)st.textContent='Nouvel e-mail envoyé à '+MAIL74.em+'.';if(typeof track55==='function')track55('renvoi_email')}
+  catch(err){if(st)st.textContent=errFr55(err);MAIL74.at=Date.now()-30000}finally{mailTick74()}});
+/* bienvenue : une seule fois, demandée au relais (qui vérifie le compte et la confirmation) */
+async function welcome74(){try{const u=ACC.user,t=ACC.sess&&ACC.sess.access_token;if(!u||!t||(u.meta||{}).welcome_sent||!RELAIS_CLAUDE_DU_SITE)return;
+  const k='plantania:welc:'+u.id;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
+  const r=await fetch(RELAIS_CLAUDE_DU_SITE.replace(/\/$/,'')+'/bienvenue',{method:'POST',headers:{'content-type':'application/json','x-plantania-token':t},body:'{}'});
+  if(r.status===409||r.status===429||r.status>=500&&r.status!==501)localStorage.removeItem(k)}catch(e){}}
+{const _al74=afterLogin55;afterLogin55=async function(){const r=await _al74.apply(this,arguments);setTimeout(welcome74,1500);return r}}
+
+/* v74 : ouverture au Benelux et à la France — pays du site, cadastre, relief, fonds de carte, contraintes, règles de base, boutiques, aides */
+const CTRYN74={be:'Belgique',fr:'France',nl:'Pays-Bas',lu:'Luxembourg'};
+const BOX74={lu:{s:49.44,n:50.19,w:5.73,e:6.54},nl:{s:50.74,n:53.6,w:3.3,e:7.25},fr:{s:41.3,n:51.1,w:-5.2,e:9.6}};
+function ctry74(la,lo){if(la==null){la=S.lat;lo=S.lon}if(la==null)return'';if(PLACE&&CTRYN74[PLACE.cc]&&la===S.lat&&lo===S.lon)return PLACE.cc;
+  if(regionKey()&&la===S.lat)return'be';if(inBox(BE,la,lo))return'be';for(const k of['lu','nl','fr'])if(inBox(BOX74[k],la,lo))return k;return''}
+function ccNear74(la,lo){const cc=PLACE&&PLACE.cc;return CTRYN74[cc]&&S.lat!=null&&Math.abs(la-S.lat)<0.05&&Math.abs(lo-S.lon)<0.05?cc:''}
+const maybe74=(k,la,lo)=>{if(!inBox(BOX74[k],la,lo))return false;const cc=ccNear74(la,lo);return cc?cc===k:true};
+const beOK74=(la,lo)=>{if(!inBox(BE,la,lo))return false;const cc=ccNear74(la,lo);return cc?cc==='be':true};
+/* ---- cadastre ---- */
+async function parcelFR74(lat,lon){const g=encodeURIComponent(JSON.stringify({type:'Point',coordinates:[+lon.toFixed(7),+lat.toFixed(7)]}));
+  const j=await getJSON(`https://apicarto.ign.fr/api/cadastre/parcelle?geom=${g}`);
+  for(const f of (j.features||[])){const ring=pickRing(ringsFromGeo(f.geometry),lat,lon);if(ring){const p=f.properties||{};return{ring,id:p.idu||[p.section,p.numero].filter(Boolean).join(' '),src:'cadastre français (API Carto IGN, parcellaire express)',area:+p.contenance||null}}}
+  throw new Error('aucune parcelle')}
+async function parcelNL74(lat,lon){const e=0.0003;const j=await getJSON(`https://api.pdok.nl/kadaster/brk-kadastrale-kaart/ogc/v1/collections/perceel/items?bbox=${lon-e},${lat-e},${lon+e},${lat+e}&f=json&limit=50`);
+  for(const f of (j.features||[])){const ring=pickRing(ringsFromGeo(f.geometry),lat,lon);if(ring){const p=f.properties||{};return{ring,id:[p.kadastrale_gemeente_waarde,p.sectie,p.perceelnummer].filter(Boolean).join(' '),src:'Kadastrale kaart (Kadaster, PDOK)',area:+p.kadastrale_grootte_waarde||null}}}
+  throw new Error('aucune parcelle')}
+async function parcelLU74(lat,lon){const e=0.0003;const j=await getJSON(`https://wms.inspire.geoportail.lu/geoserver/cp/ogc/features/v1/collections/CP.CadastralParcel/items?bbox=${lon-e},${lat-e},${lon+e},${lat+e}&f=application%2Fgeo%2Bjson&limit=50`);
+  for(const f of (j.features||[])){const ring=pickRing(ringsFromGeo(f.geometry),lat,lon);if(ring){const p=f.properties||{};return{ring,id:p.nationalCadastralReference||p.label||p.localId||'',src:'parcelles cadastrales (ACT, geoportail.lu)'}}}
+  throw new Error('aucune parcelle')}
+function parcelX74(lat,lon){const L=[];if(maybe74('fr',lat,lon))L.push(parcelFR74(lat,lon));if(maybe74('nl',lat,lon))L.push(parcelNL74(lat,lon));if(maybe74('lu',lat,lon))L.push(parcelLU74(lat,lon));return L}
+/* ---- relief ---- */
+async function elevFR74(pts){const out=[];for(let i=0;i<pts.length;i+=60){const P=pts.slice(i,i+60);
+  const j=await getJSON(`https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?lon=${P.map(p=>p[1].toFixed(6)).join('%7C')}&lat=${P.map(p=>p[0].toFixed(6)).join('%7C')}&resource=ign_rge_alti_wld&zonly=true`,12000);
+  const z=j.elevations||[];if(z.length!==P.length)throw new Error('altitude IGN');z.forEach(v=>{const x=+(v&&v.z!=null?v.z:v);if(!isFinite(x)||x<-100||x>4900)throw new Error('hors France');out.push(x)})}return out}
+async function elevNL74(pts){return Promise.all(pts.map(async([la,lo])=>{const e=0.00004,j=await getJSON(`https://service.pdok.nl/rws/ahn/wms/v1_0?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dtm_05m&query_layers=dtm_05m&styles=&srs=EPSG:4326&bbox=${lo-e},${la-e},${lo+e},${la+e}&width=11&height=11&x=5&y=5&info_format=application/json`,12000);
+  const p=j.features&&j.features[0]&&j.features[0].properties;const v=p&&Object.values(p).map(x=>parseFloat(x)).find(x=>isFinite(x)&&x>-10&&x<400);if(v==null)throw new Error('hors Pays-Bas');return v}))}
+{const _ge74=getElev;getElev=async function(pts){if(!pts||!pts.length)return _ge74.apply(this,arguments);const [la,lo]=pts[0];
+  const T=[];if(beOK74(la,lo))T.push(elevWal(pts).then(z=>({z,src:'LiDAR Wallonie 2021–2022 (MNT 0,5 m, SPW)',fine:1})),elevVl(pts).then(z=>({z,src:'LiDAR Vlaanderen DHMV II (DTM 1 m)',fine:1})));
+  if(maybe74('fr',la,lo))T.push(elevFR74(pts).then(z=>({z,src:'RGE ALTI® (IGN, Géoplateforme)',fine:1})));
+  if(maybe74('nl',la,lo))T.push(elevNL74(pts).then(z=>({z,src:'AHN (Actueel Hoogtebestand Nederland, MNT 0,5 m)',fine:1})));
+  if(!T.length)return _ge74.apply(this,arguments);
+  try{return await Promise.any(T)}catch(e){const z=await elevOM(pts);return{z,src:'Copernicus DEM 90 m via Open-Meteo (précision faible pour un talus)',fine:0}}}}
+/* ---- fonds de carte du pays du site ---- */
+const LYR74={};
+function mkLyr74(c){if(LYR74[c]||window.__noMap||!L.tileLayer)return LYR74[c];const b=BOX74[c],bounds=L.latLngBounds([b.s,b.w],[b.n,b.e]),W=(u,l,o)=>L.tileLayer.wms?L.tileLayer.wms(u,{layers:l,format:'image/png',transparent:true,maxZoom:23,bounds,...o}):null,G='https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+  const o={ortho:[],cad:[],iso:[]};
+  if(c==='fr'){o.ortho.push(L.tileLayer(G+'&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg',{maxZoom:23,maxNativeZoom:19,bounds,attribution:'Orthophoto © IGN'}));
+    o.cad.push(L.tileLayer(G+'&LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS&STYLE=PCI%20vecteur&FORMAT=image/png',{minZoom:15,maxZoom:23,maxNativeZoom:19,bounds,attribution:'Cadastre © DGFiP, IGN'}));
+    o.iso.push(L.tileLayer(G+'&LAYER=ELEVATION.CONTOUR.LINE&STYLE=normal&FORMAT=image/png',{minZoom:12,maxZoom:23,maxNativeZoom:18,bounds,attribution:'Courbes de niveau © IGN'}))}
+  if(c==='nl'){o.ortho.push(L.tileLayer('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg',{maxZoom:23,maxNativeZoom:19,bounds,attribution:'Luchtfoto © Beeldmateriaal Nederland (PDOK)'}));
+    const k=W('https://service.pdok.nl/kadaster/kadastralekaart/wms/v5_0','Kadastralekaart',{minZoom:15,maxNativeZoom:21,attribution:'Kadastrale kaart © Kadaster'});if(k)o.cad.push(k)}
+  if(c==='lu'){o.ortho.push(L.tileLayer('https://wmts1.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg',{maxZoom:23,maxNativeZoom:19,bounds,attribution:'Orthophoto © geoportail.lu'}));
+    const k=W('https://wms.inspire.geoportail.lu/geoserver/cp/wms','CP.CadastralParcel',{minZoom:15,maxNativeZoom:21,attribution:'Parcelles © ACT Luxembourg'});if(k)o.cad.push(k)}
+  return LYR74[c]=o}
+let CUR74='';
+function applyCountry74(){try{const c=ctry74();if(c===CUR74)return;Object.entries(LYR74).forEach(([k,o])=>{if(!o)return;if(k===c)return;o.ortho.forEach(l=>BASES.ortho.removeLayer(l));o.cad.forEach(l=>cadGroup.removeLayer(l));o.iso.forEach(l=>isoGroup.removeLayer(l))});CUR74=c;
+  if(c&&c!=='be')try{const o=mkLyr74(c);if(o){o.ortho.forEach(l=>{if(!BASES.ortho.hasLayer(l))BASES.ortho.addLayer(l)});o.cad.forEach(l=>{if(!cadGroup.hasLayer(l))cadGroup.addLayer(l)});o.iso.forEach(l=>{if(!isoGroup.hasLayer(l))isoGroup.addLayer(l)})}}catch(e){console.warn('fonds pays',e)}
+  renderCtry74();try{if(S.lat!=null&&typeof renderCons==='function')renderCons()}catch(e){}}catch(e){console.warn('pays',e)}}
+{const _lp74=loadPlace;loadPlace=async function(){const r=await _lp74.apply(this,arguments);applyCountry74();return r}}
+{const _ld74=loadData;loadData=function(){const r=_ld74.apply(this,arguments);try{CUR74='#';applyCountry74()}catch(e){}return r}}
+/* ---- texte de lieu pour l’IA et la recherche ---- */
+function regTxt74(reg){const c=ctry74();if(!c||c==='be')return`région : ${reg==='vla'?'Flandre':reg==='bxl'?'Bruxelles-Capitale':'Wallonie'}, Belgique`;return`${PLACE.region?'région : '+PLACE.region+', ':''}${CTRYN74[c]}`}
+/* ---- contraintes du site hors Belgique ---- */
+const CONSX74={
+ fr:{flood:['Risques naturels : à vérifier sur Géorisques','Inondation, retrait-gonflement des argiles, cavités : le rapport Géorisques donne les risques connus à l’adresse.','https://www.georisques.gouv.fr/'],auth:'la DDT(M) de votre département',urba:['Règlement d’urbanisme (PLU) : à vérifier','Zone, espaces boisés classés, haies protégées, clôtures, piscines : le PLU de la commune s’impose. Consultez-le sur le Géoportail de l’urbanisme.','https://www.geoportail-urbanisme.gouv.fr/']},
+ nl:{flood:['Overstromingsrisico : à vérifier','La carte Overstroom ik? indique le risque d’inondation à l’adresse.','https://www.overstroomik.nl/'],auth:'la province (provincie)',urba:['Règles du plan d’environnement (omgevingsplan)','Les règles de la commune (clôtures, abattage d’arbres, constructions) se consultent dans « Regels op de kaart ».','https://omgevingswet.overheid.nl/regels-op-de-kaart']},
+ lu:{flood:['Zones inondables : à vérifier sur le géoportail','Les cartes des zones inondables et des risques sont publiées sur geoportail.lu.','https://www.geoportail.lu/'],auth:'l’Administration de la nature et des forêts',urba:['Biotopes protégés et PAG','Haies vives, vergers à hautes tiges, arbres solitaires, murs en pierres sèches et mares sont des biotopes protégés : il est interdit de les réduire ou de les détruire sans autorisation. Le plan d’aménagement général (PAG) de la commune fixe les règles de construction.','https://environnement.public.lu/']}};
+{const _ca74=consAdvice;consAdvice=function(){const c=ctry74();if(!c||c==='be'||!CONSX74[c])return _ca74.apply(this,arguments);const X=CONSX74[c],o=[];
+  o.push(['mid',...X.flood]);o.push(['mid',...X.urba]);
+  if(CONS.n2k.length){const s=CONS.n2k[0];o.push(['ko',`Dans le site Natura 2000 « ${s.SITENAME} » (${s.SITECODE})`,`Certains travaux peuvent demander une évaluation des incidences ou une autorisation auprès de ${X.auth} : abattre des arbres ou des haies, modifier le relief, drainer, transformer une prairie. Préférez des essences indigènes et aucune plante invasive.`])}
+  else if(CONS.n2kNear.length){const s=CONS.n2kNear[0];o.push(['mid',`Site Natura 2000 à moins de 500 m : « ${s.SITENAME} »`,'Pas de contrainte directe sur votre terrain, mais évitez les plantes invasives et privilégiez les espèces indigènes.'])}
+  else if(CONS.st==='ok'&&!CONS.err.includes('Natura 2000'))o.push(['ok','Pas de site Natura 2000 à moins de 500 m','Source : Agence européenne pour l’environnement.']);
+  return o}}
+{const _rc74=renderCons;renderCons=function(){const r=_rc74.apply(this,arguments);try{const c=ctry74(),box=$('#consCard');if(box&&c&&c!=='be'){const m=box.querySelector('p.small.muted:last-child');if(m)m.textContent=`Sources : Agence européenne pour l’environnement (Natura 2000) et services officiels de ${c==='fr'?'la France':c==='nl'?'des Pays-Bas':'du Luxembourg'} (liens ci-dessus). Informations indicatives : seule l’administration fait foi.`;
+  box.querySelectorAll('p.small.muted').forEach(p=>{if(/inondation|arbres remarquables/.test(p.textContent)&&p.querySelector('#consRetry'))p.remove()})}}catch(e){}return r}}
+/* ---- règles de base par pays ---- */
+const RULES74={
+ fr:{t:'France',L:[
+  ['Plantations près de la limite','Code civil, art. 671 : arbres de plus de 2 m de haut à au moins 2 m de la limite, autres plantations à au moins 0,5 m, sauf règlement ou usage local contraire.','https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006070721/LEGISCTA000006136376/'],
+  ['Piscine','Bassin jusqu’à 10 m² : pas de formalité (hors secteur protégé) ; de 10 à 100 m² : déclaration préalable ; plus de 100 m² ou abri de plus de 1,80 m : permis de construire.','https://www.service-public.gouv.fr/particuliers/vosdroits/F31404'],
+  ['Remblai ou déblai','Déclaration préalable si la hauteur ou la profondeur dépasse 2 m sur au moins 100 m² (code de l’urbanisme, art. R. 421-23 f) ; le PLU peut être plus strict.',''],
+  ['Clôtures, abattages, haies','Selon la commune : déclaration préalable pour les clôtures si le conseil municipal l’a décidé ou en secteur protégé ; arbres et haies peuvent être protégés par le PLU (espaces boisés classés, éléments de paysage).','https://www.geoportail-urbanisme.gouv.fr/']]},
+ nl:{t:'Pays-Bas',L:[
+  ['Plantations près de la limite','Burgerlijk Wetboek, art. 5:42 : arbres à au moins 2 m de la limite, arbustes et haies à au moins 0,5 m, sauf règlement local ou usage contraire.','https://wetten.overheid.nl/'],
+  ['Clôtures (erfafscheiding)','Jusqu’à 1 m : sans permis partout ; de 1 à 2 m : sans permis sous conditions (derrière la façade avant, en jardin arrière) selon le plan de la commune.','https://iplo.nl/thema/bouw/bouwen-vergunning-melding/erfafscheiding/'],
+  ['Piscine et étang de baignade','Souvent sans permis dans le jardin arrière, dans les limites fixées par la commune (surface, hauteur) : vérifiez son plan d’environnement.','https://omgevingswet.overheid.nl/regels-op-de-kaart'],
+  ['Abattage d’arbres','Permis d’abattage (omgevingsvergunning vellen) selon la commune et la taille de l’arbre.','https://omgevingswet.overheid.nl/']]},
+ lu:{t:'Luxembourg',L:[
+  ['Plantations près de la limite','Code civil, art. 671 : arbres de haute tige à au moins 2 m de la limite, autres plantations à au moins 0,5 m, sauf règlement ou usage local.',''],
+  ['Biotopes protégés','Haies vives, vergers à hautes tiges, arbres solitaires, mares et murs en pierres sèches sont protégés (loi du 18 juillet 2018, art. 17) : on ne les réduit ni ne les détruit sans autorisation du ministère de l’Environnement.','https://environnement.public.lu/'],
+  ['Constructions, piscines, murs','Autorisation de bâtir de la commune selon son plan d’aménagement général (PAG) et ses règlements.','https://guichet.public.lu/'],
+  ['Natura 2000 et zones protégées','Travaux soumis à autorisation : renseignez-vous auprès de l’Administration de la nature et des forêts.','https://anf.public.lu/']]}};
+const SRC74={fr:'Cadastre : API Carto (IGN, parcellaire express) · relief : RGE ALTI® (IGN) · photos aériennes, cadastre et courbes de niveau : Géoplateforme IGN · zone du PLU : Géoportail de l’urbanisme · sol : SoilGrids (ISRIC, 250 m) · climat : Open-Meteo · faune et flore : iNaturalist · Natura 2000 : Agence européenne pour l’environnement',
+ nl:'Cadastre : Kadastrale kaart (Kadaster, PDOK) · relief : AHN (MNT 0,5 m) · photos aériennes : Beeldmateriaal Nederland (PDOK) · sol : SoilGrids (ISRIC, 250 m) · climat : Open-Meteo · faune et flore : iNaturalist · Natura 2000 : Agence européenne pour l’environnement',
+ lu:'Cadastre et photos aériennes : geoportail.lu (ACT) · relief : modèle mondial 90 m · sol : SoilGrids (ISRIC, 250 m) · climat : Open-Meteo · faune et flore : iNaturalist · Natura 2000 : Agence européenne pour l’environnement'};
+const PLU74={key:'',z:null,busy:false};
+async function plu74(){if(ctry74()!=='fr'||S.lat==null)return;const k=S.lat.toFixed(5)+','+S.lon.toFixed(5);if(PLU74.key===k||PLU74.busy)return;PLU74.busy=true;PLU74.key=k;PLU74.z=null;
+  try{const g=encodeURIComponent(JSON.stringify({type:'Point',coordinates:[+S.lon.toFixed(7),+S.lat.toFixed(7)]})),j=await getJSON(`https://apicarto.ign.fr/api/gpu/zone-urba?geom=${g}`,12000),p=j.features&&j.features[0]&&j.features[0].properties;
+    PLU74.z=p?{lib:p.libelle||'',long:p.libelong||'',type:p.typezone||'',doc:p.partition||''}:false}catch(e){PLU74.z='err'}finally{PLU74.busy=false;renderCtry74()}}
+function renderCtry74(){const c=ctry74();let box=$('#ctry74');if(!c||c==='be'||S.lat==null){if(box)box.remove();return}
+  if(!box){const cc=$('#consCard'),host=$('#carte .in');if(!host)return;(cc||host.lastElementChild).insertAdjacentHTML(cc?'afterend':'beforeend','<div class="card" id="ctry74" style="margin-top:16px"></div>');box=$('#ctry74')}
+  const R=RULES74[c],z=PLU74.z;if(c==='fr')setTimeout(plu74,0);
+  box.innerHTML=`<h4>Votre terrain est ${c==='nl'?'aux Pays-Bas':c==='lu'?'au Luxembourg':'en France'}</h4>
+   <p class="small">Plantania a d’abord été conçu pour la Belgique. Ici, le site utilise les données publiques de ce pays ; certaines règles détaillées (permis par région, primes) restent belges : vérifiez-les avec les liens ci-dessous.</p>
+   ${c==='fr'?`<p class="small"><b>Zone du PLU :</b> ${z==null?'recherche…':z==='err'?'service momentanément indisponible':z===false?'aucune zone trouvée (commune sans PLU numérisé : carte communale ou règlement national d’urbanisme)':`${esc(z.lib)}${z.long?' — '+esc(z.long):''}${z.type?' (type '+esc(z.type)+')':''}`}</p>`:''}
+   <ul class="cons">${R.L.map(([t,d,u])=>`<li class="c-mid"><b>• ${esc(t)}</b><span class="small">${esc(d)}${u?` <a href="${esc(u)}" target="_blank" rel="noopener">Consulter ↗</a>`:''}</span></li>`).join('')}</ul>
+   <p class="small muted">Données utilisées : ${esc(SRC74[c])}.</p>`}
+/* ---- boutiques et aides selon le pays ---- */
+const SHOP74={fr:[['https://boutique.lpo.fr','Boutique de la LPO','nichoirs, gîtes et mangeoires ; les ventes financent la protection des oiseaux'],['https://www.vivara.fr','Vivara','nichoirs et abris pour la faune']],
+ nl:[['https://www.vivara.nl','Vivara','nichoirs et abris conçus avec Natuurmonumenten'],['https://www.vogelbescherming.nl','Vogelbescherming Nederland','conseils et boutique pour les oiseaux du jardin']],
+ lu:[['https://www.naturemwelt.lu','natur&ëmwelt','association de protection de la nature : conseils, nichoirs, vergers'],['https://www.vivara.be','Vivara','nichoirs et abris pour la faune']]};
+{const _sh74=shops67;shops67=function(q){const c=ctry74();if(!SHOP74[c])return _sh74.apply(this,arguments);
+  return `<ul class="shop67">${SHOP74[c].map(([u,n,d])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> — ${esc(d)}</li>`).join('')}<li><a href="${mapsUrl(q||'nichoir oiseaux jardinerie')}" target="_blank" rel="noopener">Jardineries et magasins proches${PLACE.commune?' de '+esc(PLACE.commune):''}</a></li></ul>`}}
+const AID74={fr:'En France, les aides dépendent surtout de la commune, de l’intercommunalité ou du département (récupérateurs d’eau, haies, arbres, désimperméabilisation) : renseignez-vous en mairie. Les aides belges ci-dessous ne s’appliquent pas.',
+ nl:'Aux Pays-Bas, de nombreuses communes subventionnent les toitures végétales, les citernes, la déconnexion des eaux de pluie et le dé-pavage des jardins (voir aussi Operatie Steenbreek). Les aides belges ci-dessous ne s’appliquent pas.',
+ lu:'Au Luxembourg, renseignez-vous auprès de la commune et des syndicats intercommunaux pour la nature (comme le SICONA) : plantation de haies et de vergers, conseils. Les aides belges ci-dessous ne s’appliquent pas.'};
+{const _rp74=renderPrimes;renderPrimes=function(){const r=_rp74.apply(this,arguments);try{const c=ctry74(),box=$('#primesBox');if(box&&AID74[c]&&!box.querySelector('.aid74'))box.insertAdjacentHTML('afterbegin',`<p class="warn aid74">${esc(AID74[c])}</p>`)}catch(e){}return r}}
+
+/* v74 : préparation des applications Apple et Android — suppression du compte dans l’application, liens directs vers un onglet, mode application native */
+const NATIVE74=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(NATIVE74)document.documentElement.classList.add('native74');
+/* suppression du compte depuis le site ou l’application (exigée par l’App Store et Google Play) */
+const DEL74={step:0};
+{const _av74f=accView55;accView55=function(v){const r=_av74f.apply(this,arguments);try{const B=$('#acc55b');if(!B||!ACC.user)return r;const a=B.querySelector('a.btnlike[href^="mailto:"]');if(!a||B.querySelector('[data-d74]'))return r;
+  DEL74.step=0;a.insertAdjacentHTML('beforebegin','<button type="button" class="danger74" data-d74="ask">Supprimer mon compte</button>');a.hidden=true;a.classList.add('del74mail');
+  B.insertAdjacentHTML('beforeend','<div id="d74box" aria-live="polite"></div>')}catch(e){}return r}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-d74]');if(!b)return;const box=$('#d74box');if(!box)return;const k=b.dataset.d74;
+  if(k==='ask'){box.innerHTML=`<div class="warn d74w"><p><b>Supprimer définitivement votre compte ?</b></p><p class="small">Votre compte, vos sauvegardes en ligne et votre journal d’usage seront effacés. Les projets enregistrés sur cet appareil restent sur cet appareil.</p><div class="chips"><button type="button" data-d74="no">Annuler</button><button type="button" class="danger74" data-d74="yes">Oui, supprimer mon compte</button></div></div>`;return}
+  if(k==='no'){box.innerHTML='';return}
+  if(k==='yes'){b.disabled=true;box.querySelector('.d74w').insertAdjacentHTML('beforeend','<p class="small">Suppression en cours…</p>');
+    try{await sb55('/rest/v1/rpc/delete_my_account',{m:'POST',b:{}});try{track55&&0}catch(x){}
+      sessSave55(null);ACC.prof=null;try{gateApply55();accRender55()}catch(x){}box.innerHTML='<p class="acc55ok">Votre compte a été supprimé. Merci d’avoir utilisé Plantania.</p>';try{if(typeof AUD!=='undefined'&&AUD==='pro')setAud('pub')}catch(x){}}
+    catch(err){const m=String(err&&err.message||err||'');const a=document.querySelector('.del74mail');
+      box.innerHTML=`<p class="acc55err" role="alert">${/404|not find|Could not find|PGRST202/i.test(m)?'La suppression automatique n’est pas encore activée sur le serveur.':'Suppression impossible pour le moment ('+esc(m.slice(0,120))+').'} Vous pouvez demander la suppression par e-mail.</p>${a?`<a class="btnlike" href="${esc(a.getAttribute('href'))}">Demander la suppression par e-mail</a>`:''}`}}});
+/* liens directs (raccourcis de l’application, partage) : #bio, #sol, #ident… ouvrent l’onglet une fois le projet chargé */
+function deep74(){try{const h=decodeURIComponent((location.hash||'').slice(1));if(!h||!/^[a-z]+$/.test(h)||typeof TABS==='undefined'||!TABS.includes(h))return;if(S.lat==null)return;setTimeout(()=>{try{showTab(h,true)}catch(e){}},400)}catch(e){}}
+setTimeout(deep74,1500);
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

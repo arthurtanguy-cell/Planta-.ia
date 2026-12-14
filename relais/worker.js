@@ -75,7 +75,8 @@ async function imageEdit(req, env, json, ip, now) {
 // Adresse(s) autorisée(s) : on ne garde que « https://nom.github.io » (sans chemin ni barre finale),
 // pour qu’une valeur comme https://nom.github.io/Planta-.ia/ fonctionne aussi. Plusieurs adresses : séparez-les par des virgules.
 function origins(v) {
-  return String(v || '').split(/[,\s]+/).map(x => { try { return new URL(x.trim()).origin; } catch { return ''; } }).filter(Boolean);
+  // capacitor://localhost (application iOS) n’a pas d’« origin » standard : on garde alors schéma + hôte tels quels.
+  return String(v || '').split(/[,\s]+/).map(x => { try { const u = new URL(x.trim()); return u.origin !== 'null' ? u.origin : u.protocol + '//' + u.host; } catch { return ''; } }).filter(Boolean);
 }
 
 export default {
@@ -98,6 +99,7 @@ export default {
       adresses_autorisees: list0.length ? list0 : 'ALLOWED_ORIGIN manquante',
       cle_anthropic: env.ANTHROPIC_API_KEY ? 'présente' : 'MANQUANTE (ANTHROPIC_API_KEY)',
       cle_openai: env.OPENAI_API_KEY ? 'présente' : 'absente (rendus IA désactivés)',
+      email_bienvenue: env.BREVO_API_KEY ? (env.MAIL_FROM ? 'actif (Brevo)' : 'MAL CONFIGURÉ : MAIL_FROM manquante') : 'absent (BREVO_API_KEY non définie)',
       comptes: env.REQUIRE_ACCOUNT === '1' ? (env.SUPABASE_URL && env.SUPABASE_KEY ? 'compte connecté exigé' : 'MAL CONFIGURÉ : SUPABASE_URL ou SUPABASE_KEY manquante') : 'non exigé',
       votre_origine: origin || '(aucune : ouverture directe)',
       origine_acceptee: origin ? ok : null
@@ -105,6 +107,7 @@ export default {
 
     if (!list0.length) return json({ error: { message: 'Relais mal configuré : ALLOWED_ORIGIN manquante dans Cloudflare' } }, 500);
     if (!ok) return json({ error: { message: 'Origine non autorisée (' + (origin || 'aucune') + ') : mettez ' + (origin || 'l’adresse du site') + ' dans ALLOWED_ORIGIN' } }, 403);
+    if (req.method === 'POST' && new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/bienvenue')) return welcome(req, env, json);
     if (!env.ANTHROPIC_API_KEY) return json({ error: { message: 'Relais mal configuré : clé ANTHROPIC_API_KEY manquante dans Cloudflare' } }, 500);
     if (req.method !== 'POST') return json({ error: { message: 'Méthode non autorisée' } }, 405);
     if (env.REQUIRE_ACCOUNT === '1') {
@@ -168,7 +171,8 @@ async function handle(req, env, json, cors) {
       const wl = (webHits.get(ip) || []).filter(t => now - t < 86400000);
       if (!WEB_PER_DAY || wl.length >= WEB_PER_DAY) return json({ error: { message: 'Limite de recherches web atteinte pour aujourd’hui' } }, 429);
       wl.push(now); webHits.set(ip, wl);
-      const loc = { type: 'approximate', country: 'BE', timezone: 'Europe/Brussels' };
+      const C = { BE: 'Europe/Brussels', FR: 'Europe/Paris', NL: 'Europe/Amsterdam', LU: 'Europe/Luxembourg' }, cc = C[String(b.country || '').toUpperCase()] ? String(b.country).toUpperCase() : 'BE';
+      const loc = { type: 'approximate', country: cc, timezone: C[cc] };
       if (typeof b.city === 'string' && b.city.trim()) loc.city = b.city.trim().slice(0, 60);
       body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: Math.min(5, Math.max(1, +b.web_uses || 4)), user_location: loc }];
       // Reprise automatique si l’API met le tour en pause (recherches longues).
@@ -184,4 +188,40 @@ async function handle(req, env, json, cors) {
     }
     const r = await call();
     return new Response(await r.text(), { status: r.status, headers: { ...cors, 'content-type': 'application/json' } });
+}
+
+// E-mail de bienvenue (facultatif) : envoyé une seule fois, au compte connecté lui-même, après confirmation de son adresse.
+// Réglages Cloudflare → Variables and Secrets : BREVO_API_KEY (Secret, clé API Brevo « xkeysib-… »),
+// MAIL_FROM (Text, adresse d’expéditeur validée dans Brevo), MAIL_NAME (Text, facultatif, « Plantania » par défaut).
+// L’e-mail de confirmation d’inscription, lui, est envoyé par Supabase : il faut y régler le SMTP de Brevo (voir le guide).
+const welcomeHits = new Map();
+const WELCOME = {
+  fr: ['Bienvenue sur Plantania', 'Bienvenue sur Plantania !', 'Votre compte est activé. Vous pouvez maintenant :', ['retrouver vos projets sur tous vos appareils (sauvegarde en ligne) ;', 'utiliser l’IA du site : reconnaissance des plantes, analyse du sol et des milieux en photo, conseils ;', 'télécharger le rapport complet de votre projet.'], 'Ouvrir Plantania', 'Vous recevez cet e-mail une seule fois, parce que vous venez de créer un compte. Pour supprimer votre compte, ouvrez « Mon compte » dans le site.'],
+  nl: ['Welkom bij Plantania', 'Welkom bij Plantania!', 'Uw account is geactiveerd. U kunt nu:', ['uw projecten terugvinden op al uw toestellen (online back-up);', 'de AI van de site gebruiken: planten herkennen, bodem en leefgebieden analyseren met een foto, advies;', 'het volledige rapport van uw project downloaden.'], 'Plantania openen', 'U ontvangt deze e-mail één keer, omdat u net een account hebt aangemaakt. Om uw account te verwijderen, opent u « Mijn account » op de site.'],
+  en: ['Welcome to Plantania', 'Welcome to Plantania!', 'Your account is active. You can now:', ['find your projects on all your devices (online backup);', 'use the site’s AI: plant recognition, soil and habitat analysis from photos, advice;', 'download the full report of your project.'], 'Open Plantania', 'You receive this e-mail only once, because you just created an account. To delete your account, open “My account” on the site.']
+};
+async function welcome(req, env, json) {
+  if (!env.BREVO_API_KEY || !env.MAIL_FROM) return json({ ok: false, raison: 'non_configure' }, 501);
+  const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now();
+  const l = (welcomeHits.get(ip) || []).filter(t => now - t < 3600000);
+  if (l.length >= 5) return json({ ok: false, raison: 'limite' }, 429);
+  l.push(now); welcomeHits.set(ip, l);
+  const t = req.headers.get('x-plantania-token') || '';
+  if (!t || t.length > 4000 || !env.SUPABASE_URL || !env.SUPABASE_KEY) return json({ ok: false, raison: 'compte_requis' }, 401);
+  const base = env.SUPABASE_URL.replace(/\/$/, '');
+  const r = await fetch(base + '/auth/v1/user', { headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + t } });
+  if (!r.ok) return json({ ok: false, raison: 'compte_requis' }, 401);
+  const u = await r.json(), m = (u && u.user_metadata) || {};
+  if (!u || !u.email || !(u.email_confirmed_at || u.confirmed_at)) return json({ ok: false, raison: 'non_confirme' }, 409);
+  if (m.welcome_sent) return json({ ok: true, deja: true });
+  const L = WELCOME[m.lang] || WELCOME.fr, site = (origins(env.ALLOWED_ORIGIN)[0] || '') + '/Planta-.ia/';
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#2b2a26"><h1 style="color:#3d5a2a;font-size:22px">${esc(L[1])}</h1><p>${esc(L[2])}</p><ul>${L[3].map(x => '<li>' + esc(x) + '</li>').join('')}</ul><p><a href="${esc(site)}" style="display:inline-block;background:#3d5a2a;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">${esc(L[4])}</a></p><p style="font-size:12px;color:#777">${esc(L[5])}</p></div>`;
+  const s = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sender: { name: env.MAIL_NAME || 'Plantania', email: env.MAIL_FROM }, to: [{ email: u.email }], subject: L[0], htmlContent: html })
+  });
+  if (!s.ok) return json({ ok: false, raison: 'envoi', statut: s.status }, 502);
+  await fetch(base + '/auth/v1/user', { method: 'PUT', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ data: { welcome_sent: true } }) }).catch(() => {});
+  return json({ ok: true });
 }

@@ -186,7 +186,7 @@ let PLACE={commune:'',cp:'',region:''};
 async function loadPlace(lat,lon){
   S.devisDirty=false;PLACE={commune:'',cp:'',region:inBox(BXL,lat,lon)?'Bruxelles':inBox(BE,lat,lon)?'Belgique':''};renderPros();
   try{const j=await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=fr&zoom=14`,10000),a=j.address||{};
-    if(S.lat!==lat)return;PLACE={commune:a.city||a.town||a.village||a.municipality||a.suburb||'',cp:a.postcode||'',region:a.state||PLACE.region};renderPros()}catch(e){}
+    if(S.lat!==lat)return;PLACE={commune:a.city||a.town||a.village||a.municipality||a.suburb||'',cp:a.postcode||'',region:a.state||PLACE.region,cc:String(a.country_code||'').toLowerCase()};renderPros()}catch(e){}
 }
 const fill=(u,q)=>u.replace('{q}',encodeURIComponent(q)).replace('{cp}',encodeURIComponent(PLACE.cp)).replace('{commune}',encodeURIComponent(PLACE.commune));
 const near=q=>`${q} ${PLACE.commune||PLACE.cp||(S.lat!=null?S.lat.toFixed(3)+','+S.lon.toFixed(3):'')}`.trim();
@@ -2245,7 +2245,7 @@ const GOOGLE_MAPS_CLE_DU_SITE='';
 const EDITEUR={nom:'Arthur Tanguy',statut:'personne physique',adresse:'Avenue d’Italie 43, 1050 Ixelles (Bruxelles), Belgique',email:'arthur.tanguy13@yahoo.com',telephone:'',bce:'',tva:'',responsable:'Arthur Tanguy'};
 const GCAT=[['paysagiste','Paysagistes'],['entrepreneur de jardins','Entrepreneurs de jardins'],['architecte de jardin','Architectes de jardin'],['pépinière','Pépinières'],['jardinerie','Jardineries'],['matériaux de construction clôture','Matériaux et clôtures'],['location de matériel de jardin','Location de matériel']];
 const GM={q:'paysagiste'};
-function gmWhere(){return PLACE.commune?`${PLACE.commune}${PLACE.cp?' '+PLACE.cp:''}, Belgique`:(S.lat!=null?`${S.lat.toFixed(5)},${S.lon.toFixed(5)}`:'Belgique')}
+function gmWhere(){return PLACE.commune?`${PLACE.commune}${PLACE.cp?' '+PLACE.cp:''}, ${CTRYN74[ctry74()]||'Belgique'}`:(S.lat!=null?`${S.lat.toFixed(5)},${S.lon.toFixed(5)}`:'Belgique')}
 function gmSrc(q){const w=gmWhere(),ll=S.lat!=null?`${S.lat.toFixed(5)},${S.lon.toFixed(5)}`:'50.6,4.6';
   if(GOOGLE_MAPS_CLE_DU_SITE)return`https://www.google.com/maps/embed/v1/search?key=${encodeURIComponent(GOOGLE_MAPS_CLE_DU_SITE)}&q=${encodeURIComponent(q+' près de '+w)}&center=${ll}&zoom=11&language=fr`;
   return`https://maps.google.com/maps?q=${encodeURIComponent(q+' près de '+w)}&ll=${ll}&z=11&hl=fr&output=embed`}

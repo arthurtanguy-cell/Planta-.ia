@@ -33,5 +33,65 @@
   "lifestyle",
   "productivity",
   "education"
+ ],
+ "id": "./?source=app",
+ "display_override": [
+  "standalone",
+  "minimal-ui"
+ ],
+ "prefer_related_applications": false,
+ "launch_handler": {
+  "client_mode": "navigate-existing"
+ },
+ "shortcuts": [
+  {
+   "name": "Biodiversité",
+   "short_name": "Biodiversité",
+   "url": "./?source=app#bio",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Mon sol",
+   "short_name": "Sol",
+   "url": "./?source=app#sol",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Reconnaître une plante",
+   "short_name": "Identifier",
+   "url": "./?source=app#ident",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "icons/m1.png",
+   "sizes": "390x844",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Plantania"
+  },
+  {
+   "src": "icons/w1.png",
+   "sizes": "1280x800",
+   "type": "image/png",
+   "form_factor": "wide",
+   "label": "Plantania"
+  }
  ]
 }

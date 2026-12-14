@@ -661,9 +661,9 @@ async function parcelFederal(lat,lon){
 let parcelTok=0;
 function loadParcel(lat,lon){
   const tk=++parcelTok;S.parcel=null;S.parcelErr=null;drawParcel();
-  if(!inBox(BE,lat,lon)){$('#parcelinfo').textContent='';return}
+  if(!inBox(BE,lat,lon)&&!parcelX74(lat,lon).length){$('#parcelinfo').textContent='';return}
   $('#parcelinfo').textContent='Recherche de la parcelle cadastrale…';
-  Promise.any([parcelWallonie(lat,lon),parcelFlandre(lat,lon),parcelFederal(lat,lon)])
+  Promise.any([...(beOK74(lat,lon)?[parcelWallonie(lat,lon),parcelFlandre(lat,lon),parcelFederal(lat,lon)]:[]),...parcelX74(lat,lon)])
     .then(p=>{if(tk!==parcelTok)return;S.parcel=p;drawParcel();renderCompo()})
     .catch(()=>{if(tk!==parcelTok)return;S.parcelErr=1;drawParcel();renderCompo()});
 }
@@ -685,7 +685,7 @@ async function loadData(){
   Promise.any([soilWallonie(lat,lon),soilFlandre(lat,lon)])
     .then(r=>{if(tok!==S.tok)return;S.soilReg=r;if(!r.t)S.soilErr='nodata';renderSoil();refreshPlants(true)})
     .catch(async()=>{if(tok!==S.tok)return;
-      if(reg==='out'){try{S.soilApi=await fetchSoil(lat,lon)}catch(e){S.soilErr='soilgrids'}}
+      if(reg!=='bxl'){try{S.soilApi=await fetchSoil(lat,lon)}catch(e){S.soilErr=reg==='out'?'soilgrids':'regional'}}
       else S.soilErr=reg==='bxl'?'bxl':'regional';
       if(tok!==S.tok)return;renderSoil();refreshPlants(true)});
 }

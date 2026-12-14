@@ -1,0 +1,20 @@
+{
+  "name": "plantania-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Plantania emballé en application iOS et Android avec Capacitor (option B, voir README.md).",
+  "scripts": {
+    "web": "node copy-web.mjs",
+    "sync": "node copy-web.mjs && npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "latest",
+    "@capacitor/core": "latest",
+    "@capacitor/ios": "latest"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "latest"
+  }
+}

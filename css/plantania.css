@@ -1249,3 +1249,23 @@ a.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;
 /* v71 semences */
 .seed71w{margin-top:12px}.seed71{padding:8px 12px;border:1px solid #d9e4c9;border-radius:10px;background:#fbfdf7}.seed71 h5{margin:2px 0 4px}.seed71 ul{margin:4px 0;padding-left:18px}.seed71 li{margin:4px 0}
 .rs-t.rs-b{grid-column:1/-1;background:color-mix(in srgb,#6f9a4a 14%,var(--card,#fff))}
+/* v74 photo du sol */
+.shots74{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.shots74:empty{display:none}
+.shots74 figure{position:relative;margin:0;width:96px;height:96px;border-radius:8px;overflow:hidden;border:1px solid var(--line,#ddd)}
+.shots74 img{width:100%;height:100%;object-fit:cover;display:block}
+.shots74 button{position:absolute;top:2px;right:2px;min-width:28px;min-height:28px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:16px;line-height:1}
+.file74{cursor:pointer}.file74:focus-within{outline:2px solid var(--acc,#b5651d);outline-offset:2px}
+.cmp74 li.ok74::marker{content:'✓ ';color:#2e7d32}.cmp74 li.ko74::marker{content:'⚠ ';color:#b45309}.cmp74 li.mid74::marker{content:'• '}
+.ai74r img,.ai74 img{max-width:100%}
+label.btnlike{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:14px;cursor:pointer;position:relative}
+.vh74{position:absolute!important;width:1px!important;height:1px!important;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+/* v74 carnet d'observations */
+.obs74 .obs74g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:8px 0}
+.obs74i{display:flex;gap:8px;align-items:center;padding:6px;border:1px solid var(--line,#e2ddd0);border-radius:10px;min-width:0}
+.obs74i img,.obs74i .ph67{width:64px;height:64px;flex:none;border-radius:8px;object-fit:cover}
+.obs74i>div{flex:1;min-width:0}.obs74i b,.obs74i i,.obs74i small{display:block;overflow-wrap:anywhere}.obs74i small{color:var(--mut,#666)}
+.obs74i>button{min-width:32px;min-height:32px;border-radius:50%;padding:0}
+.o74l{white-space:normal}
+.mail74{margin:10px 0;padding:8px 10px;border-radius:10px;background:var(--soft,#f4f1e8)}
+.danger74{border-color:#b42318!important;color:#b42318!important}.d74w{margin-top:10px}
+html.native74 #mInstall43{display:none!important}

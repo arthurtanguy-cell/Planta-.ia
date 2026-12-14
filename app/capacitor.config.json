@@ -1,0 +1,7 @@
+{
+  "appId": "be.plantania.app",
+  "appName": "Plantania",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "ios": { "contentInset": "automatic" }
+}
