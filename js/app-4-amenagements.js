@@ -7021,6 +7021,55 @@ function q82Html(j){const p=Math.round((j.part||0)*100),next=new Date();next.set
   try{if(r.status===429&&typeof AST!=='undefined'&&AST.proxy){const u=typeof input==='string'?input:(input&&input.url)||'';if(u.indexOf(AST.proxy.replace(/\/+$/,''))===0){const j=await r.clone().json().catch(()=>null);const c=j&&j.error&&j.error.code;
     if((c==='quota'||c==='quota_site')&&Date.now()-last82>3600000){last82=Date.now();Q82.at=0;toast(tr80(c==='quota'?'Vous avez utilisé tout votre crédit IA gratuit de ce mois. Il se renouvelle le 1er du mois prochain.':'L’IA du site a atteint son budget du mois. Elle revient le 1er du mois prochain.'))}}}}catch(e){}return r}}
 
+/* ================= v84 : plan en grand réorganisé : outils au-dessus (tous visibles), « Mon terrain » à droite hors du plan, photo satellite seule à l’ouverture ================= */
+/* 1. barre d’outils complète au-dessus du plan, d’après la liste « Ajouter sur la carte » (mêmes outils, mêmes filtres) */
+function tb84Build(){const T=$('#tb84'),Lst=$('#tlist');if(!T||!Lst)return;let h='',grp='',items=[];
+  const flush=()=>{if(items.length)h+=`<div class="tb84g" role="group" aria-label="${esc(grp||'Outils')}">${grp?`<span class="tb84t">${esc(grp)}</span>`:''}<div class="tb84b">${items.join('')}</div></div>`;items=[]};
+  [...Lst.children].forEach(li=>{if(li.hidden)return;if(li.classList.contains('grp')){flush();const c=li.cloneNode(true);c.querySelectorAll('small').forEach(x=>x.remove());grp=(c.textContent||'').trim();return}
+    const b=li.querySelector('button[data-v]');if(!b)return;const lab=(b.querySelector('span:not(.sw)')||b).textContent.trim(),sh=(typeof SHORT!=='undefined'&&SHORT[b.dataset.v])||lab;
+    items.push(`<button type="button" data-tb84="${b.dataset.v}" aria-pressed="${S.mode===b.dataset.v}" title="${esc(lab)}">${(b.querySelector('.sw')||{outerHTML:''}).outerHTML}<span>${esc(sh)}</span></button>`)});
+  flush();const have=new Set();h.replace(/data-tb84="([^"]+)"/g,(m,v)=>{have.add(v);return m});
+  const MT=$('#mapTools');if(MT){[...MT.querySelectorAll('[data-mt]')].forEach(b=>{const v=b.dataset.mt;if(have.has(v))return;have.add(v);const lab=(b.querySelector('span:not(.sw)')||b).textContent.trim();items.push(`<button type="button" data-tb84="${v}" aria-pressed="${S.mode===v}" title="${esc(b.title||lab)}">${(b.querySelector('.sw')||{outerHTML:''}).outerHTML}<span>${esc(lab)}</span></button>`)});grp=tr80('Retirer ou démolir');flush()}
+  flush();h+=`<div class="tb84g"><span class="tb84t">${esc(tr80('Mobilier'))}</span><div class="tb84b"><button type="button" data-o43open="1" title="${esc(tr80('Table, salon, trampoline, voiture… à leur vraie taille'))}">🪑 <span>${esc(tr80('Objets à l’échelle'))}</span></button></div></div>`;
+  if(T.dataset.h!==h){T.innerHTML=h;T.dataset.h=h}}
+function tb84Sync(){document.querySelectorAll('#tb84 [data-tb84]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tb84===S.mode)))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tb84 [data-tb84]');if(!b)return;const m=b.dataset.tb84;setMode(S.mode===m&&m!=='site'?'site':m);tb84Sync()});
+{const _sm84=setMode;setMode=function(){const r=_sm84.apply(this,arguments);try{tb84Sync()}catch(e){}return r}}
+/* 2. mise en page : [outils] au-dessus, [plan | Mon terrain] côte à côte, dans le plan en grand (écrans ≥ 900 px), hors atelier */
+function lay84(){const c=$('#carte'),w=$('#mapwrap'),d=$('#immDock');if(!c||!w)return;
+  let off84=false;try{off84=localStorage.getItem('plantania:lay84')==='off'}catch(e){}
+  const on=!off84&&c.classList.contains('immersive')&&innerWidth>=900&&!(typeof AT41!=='undefined'&&AT41.on)&&!!d;let g=$('#mapGrid84');
+  if(on){if(!g){g=document.createElement('div');g.id='mapGrid84';g.innerHTML='<div class="tb84" id="tb84" role="toolbar" aria-label="Outils de dessin"></div><div class="mg84r"></div>';w.before(g)}
+    if(w.parentNode!==g)g.insertBefore(w,g.querySelector('.mg84r'));const R=g.querySelector('.mg84r');if(d.parentNode!==R)R.appendChild(d);
+    document.body.classList.add('lay84');tb84Build();tb84Sync()}
+  else if(g){g.before(w);if(d)w.appendChild(d);g.remove();document.body.classList.remove('lay84')}
+  setTimeout(()=>{try{map.invalidateSize()}catch(e){}},60)}
+{const _ia84=immApply;immApply=function(){const r=_ia84.apply(this,arguments);try{lay84()}catch(e){console.warn('lay84',e)}return r}}
+{const _ao84=at41Open;at41Open=function(){try{const g=$('#mapGrid84');if(g){const w=$('#mapwrap'),d=$('#immDock');g.before(w);if(d)w.appendChild(d);g.remove();document.body.classList.remove('lay84')}}catch(e){}return _ao84.apply(this,arguments)}}
+{const _ac84=at41Close;at41Close=function(){const r=_ac84.apply(this,arguments);try{lay84()}catch(e){}return r}}
+addEventListener('resize',()=>{clearTimeout(lay84.t);lay84.t=setTimeout(lay84,150)});
+{const mo84=new MutationObserver(()=>{if(document.body.classList.contains('lay84'))tb84Build()});mo84.observe($('#tlist'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});if($('#mapTools'))mo84.observe($('#mapTools'),{childList:true})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#immFold,#immOpen');if(b)setTimeout(()=>{try{map.invalidateSize()}catch(err){}},80)});
+/* 3. à l’ouverture : photo satellite seule (cadastre, sols, courbes et relief masqués ; on les rallume dans « Couches ») */
+let TOPOMAP84=false;
+{const _td84=topoDraw66;topoDraw66=function(){const r=_td84.apply(this,arguments);try{if(!TOPOMAP84&&typeof topoLay66!=='undefined'&&topoLay66)topoLay66.clearLayers()}catch(e){}return r}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&(t.id==='t66show'||(t.dataset&&t.dataset.ov==='iso'&&t.checked))){TOPOMAP84=true;try{topoDraw66()}catch(err){}}},true);
+function sat84(){try{const s=document.querySelector('#layers input[name=base][value=sat]');if(s&&!s.checked){s.checked=true;s.dispatchEvent(new Event('change',{bubbles:true}))}
+  document.querySelectorAll('#layers input[data-ov]').forEach(i=>{if(i.checked){i.checked=false;i.dispatchEvent(new Event('change',{bubbles:true}))}});
+  if(typeof topoLay66!=='undefined'&&topoLay66)topoLay66.clearLayers()}catch(e){console.warn('sat84',e)}}
+{const _rs84=restoreState;restoreState=function(){const r=_rs84.apply(this,arguments);TOPOMAP84=false;setTimeout(sat84,0);return r}}
+setTimeout(()=>{sat84();try{lay84()}catch(e){}},0);
+/* 4. tableaux : nombres, prix et quantités alignés à droite */
+const NUM84={test:t=>{if(!/\d/.test(t))return false;const u=t.replace(/m²|m³|€|%|\$|×|h\/an|\bcm\b|\bmm\b|\bkg\b|\bml\b|\bm\b|\bg\b|\bl\b|\bL\b|\bh\b|\bà\b|\bto\b|\bbis\b|\btot\b/g,'');return /^[\s  \d.,–\-+−~≈()]*$/.test(u)}};
+function num84(root){(root||document).querySelectorAll('section.band:not(.tabhide) .in table').forEach(T=>{const sig=T.rows.length+':'+(T.rows[1]?T.rows[1].cells.length:0);if(T.dataset.n84===sig)return;T.dataset.n84=sig;
+  const R=[...T.rows],body=R.filter(r=>!r.closest('thead')&&![...r.cells].every(c=>c.tagName==='TH')),nc=Math.max(0,...R.map(r=>r.cells.length));
+  for(let j=0;j<nc;j++){let n=0,ok=0;body.forEach(r=>{const c=r.cells[j];if(!c)return;const t=(c.innerText||c.textContent||'').trim().split('\n')[0].trim();if(!t)return;n++;if(t.length<32&&NUM84.test(t))ok++});
+    const on=n>=2&&ok/n>=0.6;R.forEach(r=>{const c=r.cells[j];if(c&&r.cells.length===nc)c.classList.toggle('num84',on)})}})}
+let N84=0;const q84=()=>{clearTimeout(N84);N84=setTimeout(()=>{try{num84()}catch(e){}},250)};
+{const _at84=applyTabs;applyTabs=function(){const r=_at84.apply(this,arguments);q84();return r}}
+{const _ic84=itemsChanged;itemsChanged=function(){const r=_ic84.apply(this,arguments);q84();return r}}
+setTimeout(q84,500);
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';

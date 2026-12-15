@@ -1294,3 +1294,29 @@ body.pd80all .pd80b,body.pd80all .pd80more,body.pd80all .pd80r{display:none}
 /* v82 : crédit IA */
 .q82{margin:10px 0 14px;padding:12px 14px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--panel,#fff)}.q82 p{margin:0 0 6px}
 .q82b{height:8px;border-radius:99px;background:var(--line,#e4dccb);overflow:hidden}.q82b span{display:block;height:100%;background:var(--leaf,#2d6a3d);border-radius:99px}
+/* v84 : plan en grand : outils au-dessus, « Mon terrain » à droite hors du plan */
+#mapGrid84{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"tb tb" "map side";gap:12px 14px;align-items:stretch;margin:0 0 14px}
+#mapGrid84>#mapwrap{grid-area:map;margin:0;min-width:0}
+#mapGrid84>.mg84r{grid-area:side;position:relative;min-width:0;min-height:0}
+#mapGrid84 .imm-dock{position:absolute!important;inset:0!important;width:auto!important;max-height:none!important;height:auto!important;border-radius:14px;box-shadow:none;border:1px solid var(--line);background:var(--card);backdrop-filter:none;z-index:1}
+#carte.immfold #mapGrid84{grid-template-columns:minmax(0,1fr) 0;column-gap:0}#carte.immfold #mapGrid84>.mg84r{display:none}
+.tb84{grid-area:tb;display:flex;flex-wrap:wrap;align-items:stretch;gap:8px 18px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.tb84g{display:flex;flex-direction:column;gap:6px;min-width:0}.tb84t{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);line-height:1.2}
+.tb84b{display:flex;flex-wrap:wrap;gap:6px}
+.tb84 button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel,#fff);color:inherit;font:inherit;font-size:13px;line-height:1.1;white-space:nowrap;cursor:pointer}
+.tb84 button:hover{border-color:var(--leaf)}.tb84 button[aria-pressed=true]{background:var(--sun);color:#1b1404;border-color:transparent;font-weight:600}
+.tb84 .sw{width:11px;height:11px;flex:none}.tb84 .sw.line{width:16px;height:5px}
+body.lay84 #mapTools{display:none!important}
+body.lay84 #carte .tsel,body.lay84 #carte .maphead .tsel{display:none!important}
+body.lay84 #carte.immersive .at41open{right:10px}
+body.lay84 #carte.immersive .drawbar{left:50%;width:min(680px,calc(100% - 20px))}
+body.lay84 #carte.immersive #immOpen{right:10px}
+/* v84 : alignement : boutons et champs d’une même rangée à la même hauteur, rangées centrées, chiffres alignés */
+section.band .in .chips,section.band .in .xbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+section.band .in :is(.chips,.xbtns,.crow,.detfoot)>:is(button,.btnlike,a.btnlike):not(.linkb):not(.pd80b){min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+section.band .in :is(.frow,.crow,.phform,.msearch){display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+section.band .in :is(.frow,.crow,.phform,.msearch) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select){min-height:40px}
+section.band .in :is(.frow,.crow,.phform,.msearch)>:is(button,.btnlike){min-height:40px}
+section.band .in table td,section.band .in table th{font-variant-numeric:tabular-nums;vertical-align:middle}
+section.band .in table .num84{text-align:right}@media(min-width:900px){section.band .in table td.num84{white-space:nowrap}}
+.kpis{align-items:stretch}.kpis>*{display:flex;flex-direction:column;justify-content:center}
