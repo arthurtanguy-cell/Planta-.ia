@@ -6771,6 +6771,95 @@ const LNG76={nl:'néerlandais (Nederlands, Belgique)',en:'anglais (English)',de:
     b.system+=`\n\nLANGUE DE L’UTILISATEUR : ${LNG76[LANG]}. Rédige dans cette langue tous les textes destinés à l’utilisateur. Si un JSON est demandé, garde exactement les clés, les codes et les valeurs imposées par le schéma ou par les listes de choix ; seuls les textes libres sont dans cette langue. Les noms latins restent en latin.`;
     o={...o,body:JSON.stringify(b)}}}}}catch(e){}return _f76.call(this,u,o)}}
 
+/* ================= v78 : lecture des plans DXF (géomètre, architecte, paysagiste) ================= */
+/* Lecture du DXF texte : LINE, LWPOLYLINE, POLYLINE/VERTEX, CIRCLE, ARC, ELLIPSE, SPLINE, POINT, TEXT, MTEXT, SOLID, 3DFACE et INSERT (blocs) */
+function dxfParse78(txt){const L=txt.replace(/\r/g,'').split('\n');const P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i].trim(),10),L[i+1]]);
+  const H={},BL={},ENT=[];let i=0;
+  const readEnt=()=>{const t=P[i][1].trim();const g=[];i++;while(i<P.length&&P[i][0]!==0){g.push(P[i]);i++}return{t,g}};
+  while(i<P.length){const [c,v]=P[i];
+    if(c===0&&v.trim()==='SECTION'){const nm=(P[i+1]||[0,''])[1].trim();i+=2;
+      if(nm==='HEADER'){while(i<P.length&&!(P[i][0]===0&&P[i][1].trim()==='ENDSEC')){if(P[i][0]===9){const k=P[i][1].trim();const n=P[i+1];if(n)H[k]=n[1].trim()}i++}}
+      else if(nm==='BLOCKS'){let cur=null;while(i<P.length&&!(P[i][0]===0&&P[i][1].trim()==='ENDSEC')){if(P[i][0]!==0){i++;continue}const e=readEnt();
+          if(e.t==='BLOCK'){const nm2=(e.g.find(x=>x[0]===2)||[0,''])[1].trim();cur={name:nm2,bx:+((e.g.find(x=>x[0]===10)||[0,0])[1]),by:+((e.g.find(x=>x[0]===20)||[0,0])[1]),ents:[]};BL[nm2]=cur}
+          else if(e.t==='ENDBLK')cur=null;else if(cur)cur.ents.push(e)}}
+      else if(nm==='ENTITIES'){while(i<P.length&&!(P[i][0]===0&&P[i][1].trim()==='ENDSEC')){if(P[i][0]!==0){i++;continue}ENT.push(readEnt())}}
+      else{while(i<P.length&&!(P[i][0]===0&&P[i][1].trim()==='ENDSEC'))i++}}
+    i++}
+  return{H,BL,ENT}}
+/* entités → segments (polylignes) et textes, en unités du dessin */
+function dxfGeom78(D){const polys=[],texts=[],layers={};const N=(g,c,d=0)=>{const x=g.find(q=>q[0]===c);return x?+x[1]:d},S_=(g,c)=>{const x=g.find(q=>q[0]===c);return x?x[1].trim():''};
+  const arc=(cx,cy,r,a0,a1)=>{if(a1<a0)a1+=360;const n=Math.max(8,Math.ceil((a1-a0)/6)),o=[];for(let k=0;k<=n;k++){const a=(a0+(a1-a0)*k/n)*Math.PI/180;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o};
+  const bulge=(p,q,b)=>{if(!b)return[q];const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<1e-12)return[q];const th=4*Math.atan(b),r=d/(2*Math.sin(th/2)),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,h=r*Math.cos(th/2),
+    ux=-(q[1]-p[1])/d,uy=(q[0]-p[0])/d,cx=mx+ux*h,cy=my+uy*h,n=Math.max(4,Math.ceil(Math.abs(th)/(Math.PI/30))),o=[];for(let k=1;k<=n;k++){const t=th*k/n,c=Math.cos(t),s=Math.sin(t);o.push([cx+(p[0]-cx)*c-(p[1]-cy)*s,cy+(p[0]-cx)*s+(p[1]-cy)*c])}o[o.length-1]=q;return o};
+  const T=(m,p)=>[m[0]*p[0]+m[1]*p[1]+m[4],m[2]*p[0]+m[3]*p[1]+m[5]],mul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[0]*b[4]+a[1]*b[5]+a[4],a[2]*b[4]+a[3]*b[5]+a[5]];
+  let count=0;
+  const walk=(ents,M,depth)=>{for(let k=0;k<ents.length;k++){const e=ents[k],g=e.g,lay=S_(g,8)||'0';if(count>200000)return;
+    const add=(pts,closed,l)=>{if(pts.length<2)return;const q=pts.map(p=>T(M,p));if(closed)q.push(q[0]);polys.push({l:l||lay,p:q});layers[l||lay]=(layers[l||lay]||0)+1;count+=q.length};
+    if(e.t==='LINE')add([[N(g,10),N(g,20)],[N(g,11),N(g,21)]]);
+    else if(e.t==='LWPOLYLINE'){const pts=[];let last=null;for(const [c,v] of g){if(c===10){last=[+v,0];pts.push(last)}else if(c===20&&last)last[1]=+v;else if(c===42&&last)last.b=+v}
+      const cl=(N(g,70)&1)===1,o=[];pts.forEach((p,j)=>{if(!j){o.push(p);return}const pr=pts[j-1];bulge(pr,p,pr.b||0).forEach(x=>o.push(x))});if(cl&&pts.length>1){const pr=pts[pts.length-1];bulge(pr,pts[0],pr.b||0).forEach(x=>o.push(x))}add(o,false)}
+    else if(e.t==='POLYLINE'){const cl=(N(g,70)&1)===1,pts=[];let j=k+1;for(;j<ents.length&&ents[j].t==='VERTEX';j++){const vg=ents[j].g;const p=[N(vg,10),N(vg,20)];p.b=N(vg,42);pts.push(p)}
+      if(j<ents.length&&ents[j].t==='SEQEND')j++;k=j-1;const o=[];pts.forEach((p,q)=>{if(!q){o.push(p);return}bulge(pts[q-1],p,pts[q-1].b||0).forEach(x=>o.push(x))});if(cl&&pts.length>1)bulge(pts[pts.length-1],pts[0],pts[pts.length-1].b||0).forEach(x=>o.push(x));add(o,false)}
+    else if(e.t==='CIRCLE')add(arc(N(g,10),N(g,20),N(g,40),0,360));
+    else if(e.t==='ARC')add(arc(N(g,10),N(g,20),N(g,40),N(g,50),N(g,51)));
+    else if(e.t==='ELLIPSE'){const cx=N(g,10),cy=N(g,20),mx=N(g,11),my=N(g,21),ra=N(g,40,1),t0=N(g,41,0),t1=N(g,42,2*Math.PI),b=Math.hypot(mx,my)*ra,an=Math.atan2(my,mx),a=Math.hypot(mx,my);let e1=t1<t0?t1+2*Math.PI:t1;const n=48,o=[];
+      for(let q=0;q<=n;q++){const t=t0+(e1-t0)*q/n,x=a*Math.cos(t),y=b*Math.sin(t);o.push([cx+x*Math.cos(an)-y*Math.sin(an),cy+x*Math.sin(an)+y*Math.cos(an)])}add(o)}
+    else if(e.t==='SPLINE'){const fit=[],ctl=[];let lf=null,lc=null;for(const [c,v] of g){if(c===11){lf=[+v,0];fit.push(lf)}else if(c===21&&lf)lf[1]=+v;else if(c===10){lc=[+v,0];ctl.push(lc)}else if(c===20&&lc)lc[1]=+v}add(fit.length>1?fit:ctl)}
+    else if(e.t==='SOLID'||e.t==='3DFACE'){add([[N(g,10),N(g,20)],[N(g,11),N(g,21)],[N(g,13,N(g,12)),N(g,23,N(g,22))],[N(g,12),N(g,22)]],true)}
+    else if(e.t==='POINT'){const x=N(g,10),y=N(g,20);add([[x-0.05,y],[x+0.05,y]])}
+    else if(e.t==='TEXT'||e.t==='MTEXT'){let s=g.filter(q=>q[0]===3).map(q=>q[1]).join('')+S_(g,1);s=s.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;]*;/g,'').replace(/[{}]/g,'').replace(/%%[cC]/g,'Ø').replace(/%%[dD]/g,'°').trim();
+      if(s){const p=T(M,[N(g,10),N(g,20)]),h=N(g,40,1)*Math.hypot(M[0],M[2]);let rot=N(g,50,0);if(e.t==='MTEXT'&&g.some(q=>q[0]===11))rot=Math.atan2(N(g,21),N(g,11))*180/Math.PI;texts.push({l:lay,s:s.slice(0,80),p,h,rot:rot+Math.atan2(M[2],M[0])*180/Math.PI});layers[lay]=(layers[lay]||0)+1}}
+    else if(e.t==='INSERT'&&depth<6){const b=D.BL[S_(g,2)];if(!b)continue;const sx=N(g,41,1),sy=N(g,42,1),r=N(g,50,0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),x=N(g,10),y=N(g,20);
+      const Mi=[c*sx,-s*sy,s*sx,c*sy,x,y],Mb=[1,0,0,1,-b.bx,-b.by];walk(b.ents,mul(M,mul(Mi,Mb)),depth+1)}}};
+  walk(D.ENT,[1,0,0,1,0,0],0);return{polys,texts,layers}}
+/* unités et système de coordonnées */
+const DXFU78={1:0.0254,2:0.3048,4:0.001,5:0.01,6:1,14:0.1};
+function dxfBox78(G){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;const ex=p=>{if(!isFinite(p[0])||!isFinite(p[1]))return;if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]};
+  G.polys.forEach(o=>o.p.forEach(ex));G.texts.forEach(t=>ex(t.p));return{x0,y0,x1,y1,w:x1-x0,h:y1-y0}}
+function dxfCrs78(cx,cy){if(cx>=500000&&cx<=800000&&cy>=500000&&cy<=800000)return'3812';if(cx>=15000&&cx<=300000&&cy>=15000&&cy<=260000)return'31370';return''}
+function projInv78(fwd,X,Y){let la=50.5,lo=4.5;for(let k=0;k<12;k++){const [x,y]=fwd(la,lo),d=1e-5,[xa,ya]=fwd(la+d,lo),[xb,yb]=fwd(la,lo+d);const a=(xa-x)/d,b=(xb-x)/d,c=(ya-y)/d,e=(yb-y)/d,det=a*e-b*c;if(!det)break;
+  const dx=X-x,dy=Y-y,dla=(e*dx-b*dy)/det,dlo=(-c*dx+a*dy)/det;la+=dla;lo+=dlo;if(Math.abs(dla)<1e-11&&Math.abs(dlo)<1e-11)break}return[la,lo]}
+/* dessin sur une toile : traits noirs, textes, fond blanc */
+function dxfCanvas78(G,B,max){const pad=Math.max(B.w,B.h)*0.02||1,W=B.w+2*pad,Hh=B.h+2*pad,k=Math.min(max/W,max/Hh),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(W*k));cv.height=Math.max(1,Math.round(Hh*k));
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);const X=p=>[(p[0]-B.x0+pad)*k,(B.y1+pad-p[1])*k];
+  x.strokeStyle='#1d1d1b';x.lineWidth=Math.max(1,cv.width/1800);x.lineJoin='round';x.beginPath();G.polys.forEach(o=>{o.p.forEach((p,j)=>{const q=X(p);j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])})});x.stroke();
+  x.fillStyle='#1d1d1b';x.textBaseline='alphabetic';G.texts.forEach(t=>{const fs=t.h*k;if(fs<4)return;const q=X(t.p);x.save();x.translate(q[0],q[1]);x.rotate(-t.rot*Math.PI/180);x.font=`${Math.min(400,fs)}px sans-serif`;x.fillText(t.s,0,0);x.restore()});
+  return{cv,pad,k,W}}
+let DXFLAST78=null;
+async function dxfImport78(f){toast('Lecture du plan DXF…');const txt=await f.text();if(!/SECTION/.test(txt.slice(0,20000))||/^AutoCAD Binary DXF/.test(txt.slice(0,22)))throw new Error('ce fichier DXF n’est pas au format texte : exportez-le en « DXF ASCII »');
+  const D=dxfParse78(txt),G=dxfGeom78(D);if(!G.polys.length&&!G.texts.length)throw new Error('aucun trait lisible dans ce DXF');
+  const iu=parseInt(D.H.$INSUNITS||'0',10);let u=DXFU78[iu]||0;const B0=dxfBox78(G);
+  if(!u){const cx=(B0.x0+B0.x1)/2,cy=(B0.y0+B0.y1)/2;u=dxfCrs78(cx,cy)?1:(Math.max(B0.w,B0.h)>3000?0.001:1)}
+  if(u!==1){G.polys.forEach(o=>o.p=o.p.map(p=>[p[0]*u,p[1]*u]));G.texts.forEach(t=>{t.p=[t.p[0]*u,t.p[1]*u];t.h*=u})}
+  const B=dxfBox78(G);if(!(B.w>0||B.h>0))throw new Error('plan DXF vide');
+  const {cv,pad,W}=dxfCanvas78(G,B,3000);const cx=(B.x0+B.x1)/2,cy=(B.y0+B.y1)/2,crs=dxfCrs78(cx,cy);
+  const meta={name:f.name};PLANPDF=null;await planFromCanvas(cv,meta,false);
+  const info={dxf:true,units:u===1?'m':u===0.01?'cm':u===0.001?'mm':u+' m',crs,layers:Object.keys(G.layers).length,ents:G.polys.length+G.texts.length,wm:Math.round(W*10)/10};
+  S.plan.w=W;S.plan.ech='';S.plan.dxf=info;
+  if(crs){const fwd=crs==='3812'?l08:L72_47;const c=projInv78(fwd,cx,cy),n=projInv78(fwd,cx,cy+50);
+    const mp=mPer(c[0]),gam=Math.atan2((n[1]-c[1])*mp,(n[0]-c[0])*111320)*180/Math.PI;S.plan.c=c;S.plan.rot=Math.round(gam*100)/100;S.plan.lock=true;
+    try{if(map.setView)map.setView(c,Math.min(21,Math.max(map.getZoom?map.getZoom():18,18)))}catch(e){}}
+  DXFLAST78={G,B,crs};planPos();planHandles();renderPlanPanel();saveNow(true);showTab('carte',true);
+  toast(crs?(crs==='3812'?'Plan DXF placé automatiquement (coordonnées Lambert 2008). Vérifiez-le sur la photo aérienne.':'Plan DXF placé automatiquement (coordonnées Lambert 72). Vérifiez-le sur la photo aérienne.'):'Plan DXF importé à l’échelle : placez-le avec ✥ et ⟳, ou calez-le sur deux repères.');return info}
+{const _pi78=planImport;planImport=async function(f){if(f&&/\.dxf$/i.test(f.name))return dxfImport78(f);
+  if(f&&/\.dwg$/i.test(f.name)){toast('Les fichiers DWG ne sont pas lus : demandez un export DXF (ou PDF) à votre géomètre ou architecte.');return}return _pi78.apply(this,arguments)}}
+/* panneau du plan : rappel de l’origine DXF */
+{const _rp78=renderPlanPanel;renderPlanPanel=function(){const r=_rp78.apply(this,arguments);try{const P=S.plan,box=$('#planPanel');if(P&&P.dxf&&box&&!box.querySelector('.dxf78')){const d=P.dxf;
+  box.insertAdjacentHTML('afterbegin',`<p class="small dxf78"><span>📐 Plan DXF : ${d.ents} éléments, unités ${esc(d.units)}.</span> <span>${d.crs?(d.crs==='3812'?'Coordonnées Lambert 2008 (EPSG:3812) : plan placé automatiquement.':'Coordonnées Lambert 72 (EPSG:31370) : plan placé automatiquement.'):'Coordonnées locales : placez le plan ou calez-le sur deux repères.'}</span></p>`)}}catch(e){}return r}}
+/* contours fermés d’un calque → bâtiments existants (ombres, place disponible, propositions) */
+function dxfClosed78(G){const C={};G.polys.forEach(o=>{const p=o.p;if(p.length<4)return;const a=p[0],z=p[p.length-1];if(Math.hypot(a[0]-z[0],a[1]-z[1])>0.02)return;
+  let s=0;for(let i=0;i<p.length-1;i++)s+=p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1];const A=Math.abs(s)/2;if(A<2||A>5000)return;(C[o.l]=C[o.l]||[]);if(C[o.l].length<300)C[o.l].push(p.slice(0,-1))});return C}
+function dxfLL78(x,y){const P=S.plan,D=DXFLAST78;if(!P||!D)return null;const W=D.B.w+2*D.pad,H=D.B.h+2*D.pad,fx=(x-D.B.x0+D.pad)/W,fy=(D.B.y1+D.pad-y)/H,
+  dx=(fx-0.5)*P.w,dy=(fy-0.5)*P.w*P.ih/P.iw,t=(P.rot||0)*Math.PI/180,X=dx*Math.cos(t)-dy*Math.sin(t),Y=dx*Math.sin(t)+dy*Math.cos(t),mp=mPer(P.c[0]);return[P.c[0]-Y/111320,P.c[1]+X/mp]}
+function dxfToBat78(layer){const D=DXFLAST78;if(!D||!D.closed||!D.closed[layer])return 0;pushUndo();let n=0;
+  D.closed[layer].forEach(p=>{const pts=p.map(q=>dxfLL78(q[0],q[1]));if(pts.some(q=>!q||!isFinite(q[0])))return;const id=++itemId;
+    S.shapes.push({id,kind:'obsPoly',pts,raw:pts.map(q=>q.slice()),name:'Bâtiment '+(S.shapes.filter(x=>x.kind==='obsPoly'&&x.nat==='bat').length+1),h:6,nat:'bat',src:'dxf'});try{initGeom(id)}catch(e){}n++});
+  try{itemsChanged(true)}catch(e){}try{renderObs()}catch(e){}try{sunUpdate()}catch(e){}saveNow(true);return n}
+{const _di78=dxfImport78;dxfImport78=async function(f){const r=await _di78.apply(this,arguments);try{if(DXFLAST78){const C=dxfClosed78(DXFLAST78.G);const {pad}=(()=>{const B=DXFLAST78.B;return{pad:Math.max(B.w,B.h)*0.02||1}})();DXFLAST78.closed=C;DXFLAST78.pad=pad;renderPlanPanel()}}catch(e){console.warn('dxf78',e)}return r}}
+{const _rp78b=renderPlanPanel;renderPlanPanel=function(){const r=_rp78b.apply(this,arguments);try{const box=$('#planPanel'),D=DXFLAST78;if(box&&S.plan&&S.plan.dxf&&D&&D.closed&&!box.querySelector('.dxfb78')){const L=Object.entries(D.closed).filter(([,v])=>v.length).sort((a,b)=>b[1].length-a[1].length);
+  if(L.length)box.insertAdjacentHTML('beforeend',`<div class="dxfb78 small"><p>Contours fermés du plan à reprendre comme <b>bâtiments existants</b> (ombres portées et place disponible) :</p><div class="chips">${L.slice(0,8).map(([l,v])=>`<button type="button" data-dxfb78="${esc(l)}">${esc(l)} (${v.length})</button>`).join('')}</div><p class="muted">Placez et calez d’abord le plan : les bâtiments suivent sa position actuelle.</p></div>`)}}catch(e){}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dxfb78]');if(!b)return;const n=dxfToBat78(b.dataset.dxfb78);b.disabled=true;toast(n>1?`${n} bâtiments existants ajoutés : réglez leur hauteur dans « Éléments sur la carte ».`:n?'1 bâtiment existant ajouté : réglez sa hauteur dans « Éléments sur la carte ».':'Aucun contour repris.')});
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
