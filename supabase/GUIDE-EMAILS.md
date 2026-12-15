@@ -28,7 +28,7 @@ Aucune clé ne doit être écrite dans les fichiers du site ni envoyée dans une
 
    Le sujet conseillé de chaque modèle est indiqué en commentaire, en haut de son fichier.
 3. Authentication → **URL Configuration** :
-   - Site URL : `https://plantania.be/` (seulement une fois le domaine relié au site ; avant : `https://arthurtanguy-cell.github.io/Planta-.ia/`)
+   - Site URL : `https://plantania.be/`
    - Redirect URLs : `https://plantania.be/**`, `https://www.plantania.be/**`, et l'ancienne adresse `https://arthurtanguy-cell.github.io/Planta-.ia/` pendant la transition.
 4. Authentication → **Rate Limits** : relevez « Emails sent per hour » si besoin, par exemple à 100.
 5. Essai : créez un compte avec une adresse qui n'est pas membre de l'équipe Supabase.

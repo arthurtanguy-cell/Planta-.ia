@@ -6,13 +6,13 @@ Plantania est déjà une application installable (PWA) : manifeste avec raccourc
 - **Suppression du compte dans l'application.** Apple et Google l'exigent. Le bouton « Supprimer mon compte » se trouve dans « Mon compte ».
   - Pour l'activer, exécutez une fois `supabase/delete_my_account.sql` dans Supabase → SQL Editor.
   - Sans cette fonction, le site propose la demande par e-mail.
-- **Politique de confidentialité :** `https://arthurtanguy-cell.github.io/Planta-.ia/#confidentialite` (à donner aux stores).
+- **Politique de confidentialité :** `https://plantania.be/#confidentialite` (à donner aux stores).
 - **Raccourcis de l'icône :** Biodiversité, Mon sol, Reconnaître une plante (`#bio`, `#sol`, `#ident`).
 - **Photos :** les boutons photo ouvrent l'appareil photo ou la photothèque. Le site demande l'accord avant tout envoi d'une photo.
 - **Mode application :** dans une application Capacitor, le site masque « Installer l'application ».
 
 ## Option A (la plus simple) : PWABuilder, sans programmer
-1. Allez sur pwabuilder.com et entrez `https://arthurtanguy-cell.github.io/Planta-.ia/`.
+1. Allez sur pwabuilder.com et entrez `https://plantania.be/`.
 2. **Android :** « Package for stores » → Android. Vous obtenez une application (Trusted Web Activity) qui ouvre le site en plein écran.
    - Identifiant conseillé : `be.plantania.app`.
    - Gardez précieusement la clé de signature fournie.
