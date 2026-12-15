@@ -7034,7 +7034,7 @@ $('#time').value=Math.min(1320,Math.max(240,Math.round((now.getHours()*60+now.ge
 manVals();renderObs();
 const ro=new ResizeObserver(()=>{drawOmbro();drawRose();drawTri();drawSunPath();if(S.lastCompo)drawPlan(S.lastCompo,S.lastLayout)});
 ['#ombro','#rose','#tri','#sunpath','#plan'].forEach(s=>ro.observe($(s)));
-let start=[50.5636,4.699];try{const s=JSON.parse(localStorage.getItem('plantania:site'));if(Array.isArray(s)&&s.length===2)start=s}catch(e){}
+let start=[50.5585,4.6848];try{const s=JSON.parse(localStorage.getItem('plantania:site'));if(Array.isArray(s)&&s.length===2)start=s}catch(e){}
 map.setView(start,18);setSite(start[0],start[1]);
 if(LANG!=='fr')setLang(LANG);
 renderBoxes();renderVeg();renderOrch();

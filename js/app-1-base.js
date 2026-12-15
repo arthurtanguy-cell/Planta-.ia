@@ -133,7 +133,7 @@ const STY={
 };
 
 /* ---------- Carte ---------- */
-const map=L.map('map',{zoomControl:true,maxZoom:23,zoomSnap:0.5,zoomDelta:0.5,wheelPxPerZoomLevel:100}).setView([50.5636,4.699],17);
+const map=L.map('map',{zoomControl:true,maxZoom:23,zoomSnap:0.5,zoomDelta:0.5,wheelPxPerZoomLevel:100}).setView([50.5585,4.6848],17);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:23,maxNativeZoom:19,attribution:'Imagerie © Esri'});
 const plan=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:23,maxNativeZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO'});
 sat.addTo(map);
