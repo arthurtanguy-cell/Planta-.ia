@@ -8,14 +8,14 @@ Aucune clé ne doit être écrite dans les fichiers du site ni envoyée dans une
 1. Créez un compte sur brevo.com.
 2. Ajoutez l'adresse d'expéditeur : Brevo → Expéditeurs, domaines et IP dédiées → Expéditeurs.
    - Une adresse Gmail ou Yahoo marche, mais les e-mails arrivent plus souvent dans les indésirables.
-   - Avec un nom de domaine à vous (par exemple plantania.be), ajoutez-le dans Domaines et faites les vérifications DKIM et DMARC que Brevo indique.
+   - Plantania utilise **contact@plantania.be** : ajoutez plantania.be dans Domaines et faites les vérifications que Brevo indique (code Brevo, DKIM, DMARC). Guide pas à pas : document « Mise en ligne de plantania.be ».
 3. Ouvrez Brevo → SMTP et API → onglet **SMTP**.
    - Notez l'**identifiant SMTP** (login).
    - Créez une **clé SMTP**. Ce n'est pas la clé API « xkeysib-… ».
 
 ## 2. Supabase : e-mails de confirmation et de mot de passe
 1. Supabase → Authentication → **Emails** → SMTP Settings → activez « Enable custom SMTP », puis remplissez :
-   - Sender email : l'adresse validée dans Brevo
+   - Sender email : contact@plantania.be
    - Sender name : Plantania
    - Host : `smtp-relay.brevo.com`
    - Port : `587`
@@ -28,8 +28,8 @@ Aucune clé ne doit être écrite dans les fichiers du site ni envoyée dans une
 
    Le sujet conseillé de chaque modèle est indiqué en commentaire, en haut de son fichier.
 3. Authentication → **URL Configuration** :
-   - Site URL : `https://arthurtanguy-cell.github.io/Planta-.ia/`
-   - Redirect URLs : ajoutez la même adresse.
+   - Site URL : `https://plantania.be/` (seulement une fois le domaine relié au site ; avant : `https://arthurtanguy-cell.github.io/Planta-.ia/`)
+   - Redirect URLs : `https://plantania.be/**`, `https://www.plantania.be/**`, et l'ancienne adresse `https://arthurtanguy-cell.github.io/Planta-.ia/` pendant la transition.
 4. Authentication → **Rate Limits** : relevez « Emails sent per hour » si besoin, par exemple à 100.
 5. Essai : créez un compte avec une adresse qui n'est pas membre de l'équipe Supabase.
    - Le site affiche « Vérifiez vos e-mails », avec un bouton « Renvoyer l'e-mail » au bout de 60 secondes.
@@ -39,8 +39,7 @@ Après la première connexion d'un compte confirmé, le site demande au relais d
 
 Cloudflare → Worker planta--ia → Settings → Variables and Secrets :
 - `BREVO_API_KEY` (type **Secret**) : la clé API Brevo « xkeysib-… » (Brevo → SMTP et API → onglet API).
-- `MAIL_FROM` (type Text) : l'adresse d'expéditeur validée dans Brevo.
-- `MAIL_NAME` (type Text, facultatif) : Plantania.
+- `MAIL_FROM`, `MAIL_NAME` et `SITE_URL` sont déjà dans `wrangler.toml` (contact@plantania.be, Plantania, adresse du site) : rien à saisir.
 
 Pour vérifier, ouvrez l'adresse du relais dans le navigateur : la ligne « email_bienvenue » doit indiquer « actif (Brevo) ».
 Sans ces réglages, rien ne casse : seul l'e-mail de bienvenue n'est pas envoyé.

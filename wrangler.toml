@@ -6,9 +6,14 @@ main = "relais/worker.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-ALLOWED_ORIGIN = "https://arthurtanguy-cell.github.io"
+ALLOWED_ORIGIN = "https://arthurtanguy-cell.github.io,https://plantania.be,https://www.plantania.be"
 # Comptes (Supabase) : adresse et clé PUBLIQUE (publishable), faites pour être publiques.
 SUPABASE_URL = "https://dvhvlblbzzvmflkzlubq.supabase.co"
 SUPABASE_KEY = "sb_publishable_qrXAbp2rMy2Apbr-sclaCA_3TyLkUrY"
 # "1" : seule une personne connectée à son compte peut utiliser l’IA ; "0" : tout le monde.
 REQUIRE_ACCOUNT = "1"
+# E-mail de bienvenue (Brevo) : la clé BREVO_API_KEY est un Secret dans Cloudflare, jamais ici.
+MAIL_FROM = "contact@plantania.be"
+MAIL_NAME = "Plantania"
+# Lien du bouton de l’e-mail de bienvenue (passera à https://plantania.be/ à la bascule du domaine).
+SITE_URL = "https://arthurtanguy-cell.github.io/Planta-.ia/"

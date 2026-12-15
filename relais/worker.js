@@ -97,6 +97,8 @@ export default {
     if (req.method === 'GET') return json({
       relais: 'en ligne',
       adresses_autorisees: list0.length ? list0 : 'ALLOWED_ORIGIN manquante',
+      adresse_du_site: env.SITE_URL || 'SITE_URL non définie',
+      expediteur: env.MAIL_FROM || 'MAIL_FROM non définie',
       cle_anthropic: env.ANTHROPIC_API_KEY ? 'présente' : 'MANQUANTE (ANTHROPIC_API_KEY)',
       cle_openai: env.OPENAI_API_KEY ? 'présente' : 'absente (rendus IA désactivés)',
       email_bienvenue: env.BREVO_API_KEY ? (env.MAIL_FROM ? 'actif (Brevo)' : 'MAL CONFIGURÉ : MAIL_FROM manquante') : 'absent (BREVO_API_KEY non définie)',
@@ -192,7 +194,7 @@ async function handle(req, env, json, cors) {
 
 // E-mail de bienvenue (facultatif) : envoyé une seule fois, au compte connecté lui-même, après confirmation de son adresse.
 // Réglages Cloudflare → Variables and Secrets : BREVO_API_KEY (Secret, clé API Brevo « xkeysib-… »),
-// MAIL_FROM (Text, adresse d’expéditeur validée dans Brevo), MAIL_NAME (Text, facultatif, « Plantania » par défaut).
+// MAIL_FROM et MAIL_NAME (adresse d’expéditeur validée dans Brevo, nom) et SITE_URL (lien du bouton) : dans wrangler.toml.
 // L’e-mail de confirmation d’inscription, lui, est envoyé par Supabase : il faut y régler le SMTP de Brevo (voir le guide).
 const welcomeHits = new Map();
 const WELCOME = {
@@ -215,7 +217,7 @@ async function welcome(req, env, json) {
   const u = await r.json(), m = (u && u.user_metadata) || {};
   if (!u || !u.email || !(u.email_confirmed_at || u.confirmed_at)) return json({ ok: false, raison: 'non_confirme' }, 409);
   if (m.welcome_sent) return json({ ok: true, deja: true });
-  const L = WELCOME[m.lang] || WELCOME.fr, site = (origins(env.ALLOWED_ORIGIN)[0] || '') + '/Planta-.ia/';
+  const L = WELCOME[m.lang] || WELCOME.fr, site = env.SITE_URL || ((origins(env.ALLOWED_ORIGIN)[0] || '') + '/Planta-.ia/');
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#2b2a26"><h1 style="color:#3d5a2a;font-size:22px">${esc(L[1])}</h1><p>${esc(L[2])}</p><ul>${L[3].map(x => '<li>' + esc(x) + '</li>').join('')}</ul><p><a href="${esc(site)}" style="display:inline-block;background:#3d5a2a;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">${esc(L[4])}</a></p><p style="font-size:12px;color:#777">${esc(L[5])}</p></div>`;
   const s = await fetch('https://api.brevo.com/v3/smtp/email', {
