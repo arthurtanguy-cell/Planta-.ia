@@ -1276,3 +1276,8 @@ html[lang=de] body{-webkit-hyphens:auto;hyphens:auto}
 html[lang=de] .card,html[lang=de] .checks li>*{overflow-wrap:break-word;min-width:0}
 /* v76 : envie biodiversité cochée : conseils « Pour la faune » mis en avant */
 body.bd75 .bt71{background:#eef6ee;border-left:3px solid #4f7a3a;padding:6px 10px;border-radius:6px}
+/* v79 : ajouter un arbre oublié pendant la validation de la détection */
+.add79{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0}.add79 small{color:var(--muted,#666);flex:1 1 220px}
+.add79 button{border:1px dashed var(--leaf,#2d6a3d);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+.add79 button[aria-pressed=true]{background:var(--leaf,#2d6a3d);color:#fff;border-style:solid}
+body.add79 #map,body.add79 #map .leaflet-interactive{cursor:crosshair}

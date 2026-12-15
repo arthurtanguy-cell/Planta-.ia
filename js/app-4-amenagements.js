@@ -1751,7 +1751,7 @@ async function detRun(prog){const D=propDomain();if(!D)throw new Error('Placez d
   /* arbres du relief : maxima locaux */
   const used=new Set();const lt=[];
   if(grid){const nb=p=>{const r=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const q=grid.idx.get((p.i+a)+','+(p.j+b));if(q)r.push(q)}return r};
-    grid.pts.filter(p=>p.h>4.5&&nb(p).every(q=>!(q.h>p.h))).sort((a,b)=>b.h-a.h).forEach(p=>{if(lt.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<3.2))return;lt.push({x:p.x,y:p.y,h:p.h,cells:[]})});
+    grid.pts.filter(p=>p.h>3&&nb(p).every(q=>!(q.h>p.h))&&(p.h>4.5||iso79(p,grid))).sort((a,b)=>b.h-a.h).forEach(p=>{if(lt.some(t=>Math.hypot(t.x-p.x,t.y-p.y)<3.2))return;lt.push({x:p.x,y:p.y,h:p.h,cells:[]})});
     grid.pts.filter(p=>p.h>Math.max(2.5,0)).forEach(p=>{let best=null,bd=1e9;lt.forEach(t=>{const d=Math.hypot(t.x-p.x,t.y-p.y);if(d<bd&&d<8&&p.h>t.h*0.35){bd=d;best=t}});if(best){best.cells.push(p);used.add(p)}});
     lt.forEach(t=>{const r=Math.max(grid.s/2,Math.sqrt(t.cells.length*grid.s*grid.s/Math.PI));t.w=Math.min(18,Math.max(2,2*r));t.ll=LL([t.x,t.y])})}
   /* arbres des cartes + fusion */
@@ -4634,7 +4634,7 @@ async function strict47(L){const G=DET.grid,NV=DET.NV,data=!!(G||NV||vRas47()),o
     if(c.cat==='path'){if(pathSeen47(c,NV))out.push({...c,on:true,vis:'vue sur la photo'});else nP++;continue}
     if(c.cat==='fence'){nF++;continue}
     out.push(c)}
-  {const T_=out.filter(c=>c.cat==='tree').sort((a,b)=>(b.h||0)-(a.h||0)),rm=new Set();T_.forEach((t,i)=>{if(rm.has(t)||t.src!=='LiDAR')return;if(T_.slice(0,i).some(u=>!rm.has(u)&&(u.h||0)>=(t.h||0)&&(llDist(u.pt,t.pt)<Math.max(3.2,0.6*(u.w||6))||((t.h||0)<=0.8*(u.h||0)&&llDist(u.pt,t.pt)<Math.max(3.2,0.75*(u.w||6))))))rm.add(t)});for(let k=out.length-1;k>=0;k--)if(rm.has(out[k]))out.splice(k,1)}
+  {const T_=out.filter(c=>c.cat==='tree').sort((a,b)=>(b.h||0)-(a.h||0)),rm=new Set();T_.forEach((t,i)=>{if(rm.has(t)||t.src!=='LiDAR')return;if(T_.slice(0,i).some(u=>!rm.has(u)&&(u.h||0)>=(t.h||0)&&(llDist(u.pt,t.pt)<Math.max(3.2,0.45*(u.w||6))||((t.h||0)<=0.8*(u.h||0)&&llDist(u.pt,t.pt)<Math.max(3.2,0.55*(u.w||6))))))rm.add(t)});for(let k=out.length-1;k>=0;k--)if(rm.has(out[k]))out.splice(k,1)}
   const lg=DET.log||(DET.log=[]),parts=[];if(nS)parts.push(`${nS} massif${nS>1?'s':''}`);if(nH)parts.push(`${nH} haie${nH>1?'s':''} peu nette${nH>1?'s':''}`);if(nT)parts.push(`${nT} arbre${nT>1?'s':''} non visible${nT>1?'s':''}`);if(nP)parts.push(`${nP} allée${nP>1?'s':''} non visible${nP>1?'s':''}`);if(nF)parts.push(`${nF} clôture${nF>1?'s':''} ou mur${nF>1?'s':''} (peu visibles d’avion)`);
   if(parts.length)lg.push('écartés car pas nettement visibles : '+parts.join(', '));
   if(!G&&!vRas47())lg.push('relief indisponible : arbres et haies vérifiés sur la photo seulement');if(!NV)lg.push('photo infrarouge indisponible : arbres et haies vérifiés sur le relief seulement');if(!data)lg.push('ni relief ni photo ici : rien n’est coché, à confirmer vous-même ou par l’IA');
@@ -6859,6 +6859,92 @@ function dxfToBat78(layer){const D=DXFLAST78;if(!D||!D.closed||!D.closed[layer])
 {const _rp78b=renderPlanPanel;renderPlanPanel=function(){const r=_rp78b.apply(this,arguments);try{const box=$('#planPanel'),D=DXFLAST78;if(box&&S.plan&&S.plan.dxf&&D&&D.closed&&!box.querySelector('.dxfb78')){const L=Object.entries(D.closed).filter(([,v])=>v.length).sort((a,b)=>b[1].length-a[1].length);
   if(L.length)box.insertAdjacentHTML('beforeend',`<div class="dxfb78 small"><p>Contours fermés du plan à reprendre comme <b>bâtiments existants</b> (ombres portées et place disponible) :</p><div class="chips">${L.slice(0,8).map(([l,v])=>`<button type="button" data-dxfb78="${esc(l)}">${esc(l)} (${v.length})</button>`).join('')}</div><p class="muted">Placez et calez d’abord le plan : les bâtiments suivent sa position actuelle.</p></div>`)}}catch(e){}return r}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dxfb78]');if(!b)return;const n=dxfToBat78(b.dataset.dxfb78);b.disabled=true;toast(n>1?`${n} bâtiments existants ajoutés : réglez leur hauteur dans « Éléments sur la carte ».`:n?'1 bâtiment existant ajouté : réglez sa hauteur dans « Éléments sur la carte ».':'Aucun contour repris.')});
+
+/* ================= v79 : biodiversité (étape « Mon aménagement » validée), refuges répartis selon l’existant, arbres mieux détectés ================= */
+const bioN79=()=>{try{return(S.obj43||[]).filter(o=>isBio67(o.t)).length}catch(e){return 0}};
+const bioPts79=()=>{try{return(S.obj43||[]).filter(o=>isBio67(o.t)).map(o=>[o.lat,o.lng])}catch(e){return[]}};
+/* 1. l’envie « biodiversité » suffit : le projet est commencé dès que le terrain est placé */
+{const _ps79=projStarted;projStarted=function(){return _ps79.apply(this,arguments)||(S.lat!=null&&(bdOn75()||bioN79()>0))}}
+/* refuges conseillés posés une fois, dès que l’envie est cochée et que le terrain a ses limites */
+let BA79=0;
+function bioAuto79(){if(BA79)return;BA79=setTimeout(()=>{BA79=0;try{if(!bdOn75()||S.lat==null||!S.bio67||S.bio67.auto===false||S.bio67.pl79||bioN79())return;if(!dom67())return;
+  const n=autoRefuges67(true);S.bio67.pl79=1;if(n){saveNow(true);try{if(WZ.on&&WZ.step===3)wizApply()}catch(e){}try{if($('#bio')&&!$('#bio').classList.contains('tabhide'))renderBio67()}catch(e){}}}catch(e){console.warn('bio79',e)}},120)}
+{const _sw79=setWant;setWant=function(k,on){const r=_sw79.apply(this,arguments);if(k==='biodiv'&&on)bioAuto79();return r}}
+{const _wg79=wizGo;wizGo=function(n){const r=_wg79.apply(this,arguments);if(n>=3)bioAuto79();return r}}
+{const _ic79=itemsChanged;itemsChanged=function(){const r=_ic79.apply(this,arguments);if(bdOn75()&&S.bio67&&!S.bio67.pl79)bioAuto79();return r}}
+{const _se79=serialize;serialize=function(){const d=_se79.apply(this,arguments);try{if(d.bio67&&S.bio67&&S.bio67.pl79)d.bio67.pl79=1}catch(e){}return d}}
+{const _rs79=restoreState;restoreState=function(d){const r=_rs79.apply(this,arguments);try{if(S.bio67)S.bio67.pl79=d&&d.bio67&&d.bio67.pl79?1:(bioN79()?1:0)}catch(e){}return r}}
+/* étape 3 : la ligne « Refuges pour la faune » dans la liste à dessiner */
+{const _dc79=drawChecklist;drawChecklist=function(){let h=_dc79.apply(this,arguments);if(!bdOn75())return h;const n=bioN79();
+  const li=`<li class="${n?'ok':''}"><span class="sw" style="background:#7cb342"></span>${n?`Refuges pour la faune : ${n} posé${n>1?'s':''}, répartis selon l’existant`:'Refuges pour la faune'} <button type="button" data-bio79="place">${n?'Répartir à nouveau':'Placer les refuges'}</button></li>`;
+  return h.replace('<ul class="todo">','<ul class="todo">'+li).replace(/<span>Rien à dessiner pour les jardinières[^<]*<\/span>/,'')}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bio79]');if(!b)return;
+  if(S.lat==null||!dom67()){toast('Placez d’abord votre terrain et ses limites.');return}
+  try{pushUndo()}catch(err){}S.obj43=(S.obj43||[]).filter(o=>!(o.auto&&isBio67(o.t)));const n=autoRefuges67(true);if(S.bio67)S.bio67.pl79=1;drawObj43();saveNow(true);
+  try{wizApply()}catch(err){}toast(n?`${n} refuge${n>1?'s':''} placé${n>1?'s':''} : sur les arbres et les façades, sous les haies et les arbustes, au soleil pour les insectes, espacés dans le jardin.`:'Aucune place libre trouvée : dessinez d’abord la maison et l’existant.')});
+/* 2. répartition selon l’existant : végétation existante (haies, massifs, arbustes, arbres) et espacement entre refuges */
+function exist79(){const S_=S.shapes||[];
+  const H=[...(S.hedges||[]).map(h=>h.pts),...S_.filter(s=>s.kind==='obsLine'&&(s.nat==='haie'||s.nat==='caduc')).map(s=>s.pts)].filter(p=>p&&p.length>1);
+  const M=S_.filter(s=>s.kind==='obsPoly'&&(s.nat==='arbu'||s.nat==='viv')).map(s=>s.pts).filter(p=>p&&p.length>2);
+  const A=(S.obs||[]).filter(o=>o.type==='arbu').map(o=>[o.lat,o.lng]);
+  return{H,M,A,vp:[...H.flatMap(p=>lineSamples47(p,1.5)),...M.flatMap(p=>lineSamples47([...p,p[0]],1.5)),...A]}}
+function dmin79(D){const A=D?areaLL(D):300;return Math.max(3,Math.min(8,Math.sqrt(A)/4))}
+{const _cd79=cands67;cands67=function(){const K=noVegBld79(()=>_cd79.apply(this,arguments));try{if(!K.D||!K.C.length)return K;const E=exist79(),B=bioPts79();
+  if(E.vp.length)K.C.forEach(c=>{let d=c.s;for(const q of E.vp){const x=llDist(c.p,q);if(x<d)d=x}if(E.M.some(P=>inPolyLL(c.p,P)))d=0;c.s=d});
+  if(B.length){const dm=dmin79(K.D);for(const f of[1,0.6,0.35]){const C2=K.C.filter(c=>B.every(q=>llDist(c.p,q)>=dm*f));if(C2.length>=3||f===0.35){if(C2.length)K.C=C2;break}}}}catch(e){console.warn('cands79',e)}return K}}
+/* les massifs (arbustes, vivaces) ne sont pas des bâtiments : pas de nichoir « sur leur façade », pas d’éloignement « de la maison » */
+function noVegBld79(fn){const _b=bldList,V=new Set((S.shapes||[]).filter(x=>x.kind==='obsPoly'&&(x.nat==='arbu'||x.nat==='viv')).map(x=>x.pts));if(!V.size)return fn();bldList=function(){return _b.apply(this,arguments).filter(P=>!V.has(P))};try{return fn()}finally{bldList=_b}}
+{const _fa79=facade67;facade67=function(w){return noVegBld79(()=>_fa79(w))}}
+{const _cx79=ctx67;ctx67=function(){return noVegBld79(()=>_cx79())}}
+/* nichoirs : l’arbre le plus éloigné des refuges déjà posés, dans le terrain de préférence */
+{const _tr79=tree67;tree67=function(minH){try{const B=bioPts79(),D=dom67();
+  const T=[...(S.obs||[]).filter(o=>(o.type==='caduc'||o.type==='pers')&&(o.h||6)>=minH).map(o=>({p:[o.lat,o.lng],h:o.h||6})),...(S.trees||[]).map(t=>t.pts&&t.pts[0]).filter(Boolean).map(p=>({p,h:4}))];
+  const F=T.filter(t=>!B.some(q=>llDist(t.p,q)<1.5)).map(t=>({p:t.p,v:(B.length?Math.min(15,...B.map(q=>llDist(t.p,q))):15)+Math.min(t.h,12)*0.3+(D&&inPolyLL(t.p,D)?10:0)})).sort((a,b)=>b.v-a.v);
+  if(!F.length)return null;const p=F[0].p;return[p[0]-0.35/111320,p[1]+0.35/mPer(p[0])]}catch(e){return _tr79.apply(this,arguments)}}}
+{const _pl79=place67;place67=function(k){try{const E=exist79(),B=bioPts79(),D=dom67(),far=p=>B.length?Math.min(12,...B.map(q=>llDist(p,q))):12;
+  /* rougegorge : dans une haie ou un arbuste existant, loin des autres refuges */
+  if(k==='rg'&&(E.H.length||E.A.length||E.M.length)){const P=[...E.H.flatMap(p=>lineSamples47(p,1)),...E.A,...E.M.flatMap(p=>lineSamples47([...p,p[0]],1))].filter(p=>!D||inPolyLL(p,D)||distPtPoly(p,D)<0.8);
+    const best=P.map(p=>({p,v:far(p)})).sort((a,b)=>b.v-a.v)[0];if(best&&best.v>=1.5)return{p:best.p,w:E.A.length||E.M.length?'dans les arbustes existants':'dans la haie existante'}}
+  /* hérisson : au pied de la végétation existante, au calme, loin de la maison */
+  if(k==='he'&&E.vp.length){const K=cands67();if(K.C.length){const T=K.C.filter(c=>c.s<=2.5).map(c=>({c,v:-Math.abs(c.s-0.8)*1.5+Math.min(c.b,15)*0.35-c.e*0.15})).sort((a,b)=>b.v-a.v).slice(0,25);
+    T.forEach(t=>{const s=K.sun(t.c);t.v+=-Math.abs(s-3)*0.6});T.sort((a,b)=>b.v-a.v);if(T[0])return{p:T[0].c.p,w:'au pied des haies et arbustes existants, au calme'}}}}catch(e){console.warn('place79',e)}
+  return _pl79.apply(this,arguments)}}
+/* 3. détection des arbres : petits arbres isolés (3 à 4,5 m), arbres au-dessus d’une allée ou d’une terrasse, arbres voisins distincts */
+function iso79(p,G){try{const k=Math.max(1,Math.round(2.5/G.s)),D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  const v=D.map(([a,b])=>{const q=G.idx.get((p.i+a*k)+','+(p.j+b*k));return q&&isFinite(q.h)?q.h>0.75*p.h:null});const known=v.filter(x=>x!==null).length;if(known<4)return false;
+  for(let i=0;i<4;i++)if(v[i]===true&&v[i+4]===true)return false;return v.filter(x=>x===true).length<=3}catch(e){return false}}
+vegStage54=async function(){const all=(S.shapes||[]).filter(s=>s.kind==='obsPoly').map(s=>s.pts).concat((S.paths||[]).map(p=>p.pts)).filter(P=>P&&P.length>2);
+  const bat=(S.shapes||[]).filter(s=>s.kind==='obsPoly'&&s.nat==='bat').map(s=>s.pts).filter(P=>P&&P.length>2);
+  const inA=(p,A)=>A.some(P=>{try{return inPolyLL(p,P)}catch(e){return false}});
+  /* un arbre peut couvrir une allée, une terrasse ou un massif : seuls les toits l’excluent */
+  let V=(DET.veg54||[]).filter(c=>{if(c.cat==='tree')return!inA(c.pt,bat);if(c.cat==='hedge'){const S_=lineSamples47(c.pts,1);return S_.filter(p=>inA(p,all)).length<S_.length*0.5}return true});
+  window.DST54='veg';DET.veg54=null;DET.list=V.map((c,i)=>({...c,n:i+1}));try{detDraw();detList()}catch(e){}stageHead54();
+  const m=$('#detAImsg');if(aiReady()&&['wal','vla','bxl'].includes(regionKey())){if(m)m.textContent='🤖 L’IA vérifie maintenant les arbres et les haies sur la photo aérienne…';try{await detAI()}catch(e){}}
+  try{detDraw();detList()}catch(e){}if(DET.list.some(unsure54))setTimeout(swOpen54,300);else if(!DET.list.length)toast('Aucun arbre ni haie nettement visible : ajoutez les arbres oubliés d’un clic sur la carte.')}
+/* 4. validation de la détection : ajouter un arbre oublié d’un clic, hauteur et couronne mesurées sur le relief */
+let ADD79=false;
+function add79On(on){ADD79=!!on;document.body.classList.toggle('add79',ADD79);const b=$('#add79b');if(b){b.setAttribute('aria-pressed',String(ADD79));b.textContent=ADD79?'Cliquez sur l’arbre sur la carte… (Échap pour annuler)':'🌳 Ajouter un arbre oublié'}
+  if(ADD79){try{if(S.mode!=='site'&&typeof setMode==='function')setMode('site')}catch(e){}toast('Cliquez au centre de la couronne de l’arbre oublié, sur la carte.')}}
+{const _dl79=detList;detList=function(){const r=_dl79.apply(this,arguments);try{const box=$('#detList');if(box&&window.DST54!=='built'&&!box.querySelector('.add79')){
+  box.insertAdjacentHTML('beforeend',`<p class="add79"><button type="button" id="add79b" data-add79 aria-pressed="${ADD79}">${ADD79?'Cliquez sur l’arbre sur la carte… (Échap pour annuler)':'🌳 Ajouter un arbre oublié'}</button><small>Un arbre manque ? Cliquez sur sa couronne : sa hauteur et sa largeur sont mesurées sur le relief quand il est disponible.</small></p>`)}}catch(e){}return r}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-add79]');if(b){e.preventDefault();add79On(!ADD79)}});
+document.addEventListener('keydown',e=>{if(ADD79&&e.key==='Escape')add79On(false)});
+document.addEventListener('click',e=>{if(ADD79&&e.target.closest&&e.target.closest('#detCard [data-dx="close"]'))add79On(false)},true);
+async function treeMeasure79(pt){const out={h:NaN,w:NaN};if(!(regionKey()==='wal'||REL47))return out;
+  const R=[1.5,3,4.5,6,7.5],mp=mPer(pt[0]),P=[pt];R.forEach(r=>{for(let a=0;a<8;a++){const t=a*Math.PI/4;P.push([pt[0]+r*Math.cos(t)/111320,pt[1]+r*Math.sin(t)/mp])}});
+  let zs=[],zt=[];try{[zs,zt]=await Promise.all([pixMany(MNS,P),pixMany(MNT,P)])}catch(e){return out}
+  const hh=P.map((p,i)=>zs[i]-zt[i]),top=Math.max(...hh.slice(0,9).filter(isFinite));if(!isFinite(top)||top<1.5)return out;
+  let r=1.5;for(let k=1;k<R.length;k++){const ring=hh.slice(1+k*8,1+(k+1)*8).filter(isFinite),hi=ring.filter(v=>v>=0.4*top).length;if(ring.length&&hi>=ring.length/2)r=R[k];else break}
+  out.h=top;out.w=Math.max(2,Math.min(18,2*r+1));return out}
+async function addMissed79(lat,lng){add79On(false);const pt=[lat,lng],D=propDomain();if(D&&!inPolyLL(pt,D)&&distPtPoly(pt,D)>6){toast('Cet endroit est loin du terrain : cliquez sur un arbre du terrain ou en limite.');return null}
+  toast('Mesure de l’arbre sur le relief…');const m=await treeMeasure79(pt),ok=isFinite(m.h);const h=ok?m.h:8,w=ok?m.w:6;
+  let leaf=null;try{leaf=leafOf(DET.NV,pt,Math.min(2.5,w*0.3))}catch(e){}
+  const k=(DET.list||[]).filter(c=>c.add79).length+1,c={cat:'tree',pt,h,w,type:leaf==='pers'?'pers':'caduc',leaf,name:`Arbre ajouté ${k}`,src:ok?'ajouté par vous, mesuré sur le relief':'ajouté par vous',conf:'sûr',on:true,add79:1,sw54:1,vis:ok?'mesuré sur le relief':'hauteur estimée'};
+  DET.list=DET.list||[];DET.list.push(c);c.n=DET.list.length;try{detDraw();detList()}catch(e){}
+  toast(ok?`Arbre ajouté : ${nf(h,0)} m de haut, couronne ${nf(w,0)} m. Il sera ajouté avec les autres.`:'Arbre ajouté avec une hauteur estimée de 8 m : corrigez-la après l’ajout si besoin.');return c}
+{const _sc79=siteClick;siteClick=function(lat,lng){if(ADD79&&$('#detCard')&&!$('#detCard').hidden){addMissed79(lat,lng);return}return _sc79.apply(this,arguments)}}
+/* correctif : « Grand arbuste » choisi dans la détection (ou un arbuste existant) plantait l’ajout faute d’option dans la liste des obstacles */
+try{const s=$('#obsType');if(s&&OBT.arbu&&![...s.options].some(o=>o.value==='arbu')){const o=document.createElement('option');o.value='arbu';o.textContent=OBT.arbu.l;s.appendChild(o)}}catch(e){}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
