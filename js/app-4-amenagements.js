@@ -6946,6 +6946,68 @@ async function addMissed79(lat,lng){add79On(false);const pt=[lat,lng],D=propDoma
 /* correctif : « Grand arbuste » choisi dans la détection (ou un arbuste existant) plantait l’ajout faute d’option dans la liste des obstacles */
 try{const s=$('#obsType');if(s&&OBT.arbu&&![...s.options].some(o=>o.value==='arbu')){const o=document.createElement('option');o.value='arbu';o.textContent=OBT.arbu.l;s.appendChild(o)}}catch(e){}
 
+/* ================= v80 : affichage essentiel : le minimum à l’écran, le détail au toucher ================= */
+const PD80={all:false,open:new Set(),busy:false,q:new Set(),link:new WeakMap()};
+try{PD80.all=localStorage.getItem('plantania:pd80')==='all'}catch(e){}
+/* onglets-outils (formulaires, carte, questions) : laissés tels quels */
+const PD80SKIP=new Set(['carte','envies','projet','export','pros','ident','sante','rendu','synthese','wzEmpty']);
+const PD80KEEP='.shead,.state,.kpis,.rescard,.chips,.xbtns,.frow,form,.count,#conds,#filters,.crow,.bedcard,#styles,details,.mapzone,.xhead,.pd80b,.pd80more,.pd80r,h2,#plist,.timebar,[data-pd80keep]';
+const tr80=s=>{try{return LANG!=='fr'&&typeof trStr76==='function'?trStr76(s):s}catch(e){return s}};
+function vis80(el){return!el.hidden&&(el.classList.contains('pd80h')||el.getClientRects().length>0)}
+function box80(el){return el.tagName==='DIV'&&el.id!=='plist'&&(/Box$/.test(el.id)||(!el.className&&el.children.length>2))&&el.children.length>1}
+function blocks80(root){const out=[];[...root.children].filter(vis80).forEach(k=>{if(box80(k))[...k.children].filter(vis80).forEach(c=>out.push(c));else out.push(k)});return out}
+function title80(el,hd){let t='';if(hd)t=hd.innerText;else{const h=el.matches('figure')?el.querySelector('figcaption'):el.querySelector('h3,h4,h5,.rs-h,figcaption,legend,caption,summary');
+    if(h)t=h.innerText;else if(el.tagName==='P'&&el.firstElementChild)t=el.firstElementChild.innerText;else{const T=el.matches('table')?el:el.querySelector('table');if(T){const n=T.querySelectorAll('tbody tr').length||T.rows.length;t=tr80('Tableau détaillé')+' ('+n+')'}else{const b=el.querySelector('b,strong');t=b?b.innerText:el.innerText}}}
+  t=(t||'').replace(/\s+/g,' ').replace(/^[▾▸▴]\s*/,'').trim().replace(/\s*[:.]$/,'');return t.length>72?t.slice(0,70).replace(/\s+\S*$/,'')+'…':t||tr80('Détails')}
+function small80(el){const r=el.getBoundingClientRect(),t=(el.innerText||'').length;return t<220&&r.height<120}
+function btn80(key,title,open){const b=document.createElement('button');b.type='button';b.className='pd80b';b.dataset.pd80k=key;b.setAttribute('aria-expanded',String(!!open));
+  b.innerHTML=`<span class="pd80t"></span><span class="pd80s">${tr80(open?'Masquer':'Afficher')}</span>`;b.firstChild.textContent=title;return b}
+function run80(sec){if(PD80.all||!sec||PD80SKIP.has(sec.id)||sec.hidden||sec.classList.contains('tabhide')||sec.classList.contains('gone'))return;
+  const root=sec.querySelector(':scope>.in');if(!root)return;
+  /* boutons orphelins (contenu redessiné) */
+  root.querySelectorAll('.pd80b').forEach(b=>{const L=PD80.link.get(b);if(!L||!L.every(x=>x.isConnected)||b.nextElementSibling!==L[0])b.remove()});
+  const B=blocks80(root);let first=B.some(x=>x.dataset.pd80==='k1'),hd=null;
+  for(const el of B){if(el.classList.contains('pd80b')||el.classList.contains('pd80more')||el.classList.contains('pd80r'))continue;
+    if(/^H[3-5]$/.test(el.tagName)&&!el.dataset.pd80){hd=el;continue}
+    if(el.dataset.pd80){hd=null;if(el.dataset.pd80==='k1')first=true;continue}
+    const keep=el.matches(PD80KEEP)||!!el.querySelector(':scope>form')||el.contains(document.activeElement)&&document.activeElement!==document.body;
+    /* paragraphe : replié seulement s’il commence par un titre en gras (« Pour la faune : … ») ; sinon « Lire la suite » */
+    const lead=el.tagName==='P'&&el.firstElementChild&&/^(B|STRONG)$/.test(el.firstElementChild.tagName)&&!(el.firstChild.nodeType===3&&el.firstChild.textContent.trim());
+    if(el.tagName==='P'&&!lead){el.dataset.pd80='k';hd=null;continue}
+    if(keep||small80(el)&&!lead){el.dataset.pd80=small80(el)?'k':'k1';if(!small80(el))first=true;hd=null;continue}
+    if(!hd&&!first){el.dataset.pd80='k1';first=true;continue}
+    const title=title80(el,hd),key=sec.id+'|'+title,open=PD80.open.has(key),els=hd?[hd,el]:[el];
+    els.forEach(x=>{x.dataset.pd80='c';x.classList.toggle('pd80h',!open)});
+    const b=btn80(key,title,open);els[0].before(b);PD80.link.set(b,els);hd=null}
+  if(sec.id==='plantes')plist80();
+  root.querySelectorAll('p').forEach(p=>{if(p.dataset.pd80p||p.closest('.pd80h,details,.pd80b,button,label')||p.querySelector('input,select,button,textarea'))return;if((p.innerText||'').length<320)return;
+    p.dataset.pd80p='1';p.classList.add('pd80c');const r=document.createElement('button');r.type='button';r.className='pd80r';r.textContent=tr80('Lire la suite');p.after(r)})}
+function plist80(){const L=$('#plist');if(!L)return;const n=L.querySelectorAll(':scope>article').length,open=PD80.open.has('plantes|liste');let m=L.nextElementSibling;
+  if(n<=12){L.classList.remove('pd80lim');if(m&&m.classList.contains('pd80more'))m.remove();return}
+  L.classList.toggle('pd80lim',!open);if(!m||!m.classList.contains('pd80more')){m=document.createElement('button');m.type='button';m.className='pd80more';L.after(m)}
+  m.setAttribute('aria-expanded',String(open));m.textContent=open?tr80('Afficher moins de plantes'):tr80(`Afficher les ${n-12} autres plantes`)}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pd80b');if(b){const L=PD80.link.get(b)||[],open=b.getAttribute('aria-expanded')!=='true';
+    L.forEach(x=>x.classList.toggle('pd80h',!open));b.setAttribute('aria-expanded',String(open));b.querySelector('.pd80s').textContent=tr80(open?'Masquer':'Afficher');
+    open?PD80.open.add(b.dataset.pd80k):PD80.open.delete(b.dataset.pd80k);return}
+  const m=e.target.closest&&e.target.closest('.pd80more');if(m){const k='plantes|liste';PD80.open.has(k)?PD80.open.delete(k):PD80.open.add(k);plist80();if(!PD80.open.has(k))$('#plist').scrollIntoView({block:'start'});return}
+  const r=e.target.closest&&e.target.closest('.pd80r');if(r){const p=r.previousElementSibling;if(!p)return;const o=p.classList.toggle('pd80c');r.textContent=tr80(o?'Lire la suite':'Réduire')}});
+/* déclencheurs : contenu redessiné, onglet ouvert, étape changée */
+function queue80(s){if(!s)return;PD80.q.add(s);if(PD80.busy)return;PD80.busy=true;requestAnimationFrame(()=>{PD80.busy=false;const L=[...PD80.q];PD80.q.clear();L.forEach(x=>{try{run80(x)}catch(err){console.warn('pd80',err)}})})}
+const own80=n=>n.nodeType!==1||n.classList&&(n.classList.contains('pd80b')||n.classList.contains('pd80more')||n.classList.contains('pd80r'));
+const MO80=new MutationObserver(ms=>{if(PD80.all)return;for(const m of ms){if([...m.addedNodes,...m.removedNodes].every(own80))continue;const s=m.target.closest&&m.target.closest('section.band[id]');if(s)queue80(s)}});
+document.querySelectorAll('section.band[id]').forEach(s=>MO80.observe(s,{childList:true,subtree:true}));
+function all80(){document.querySelectorAll('section.band[id]').forEach(s=>{if(!s.classList.contains('tabhide'))queue80(s)})}
+{const _at80=applyTabs;applyTabs=function(){const r=_at80.apply(this,arguments);all80();return r}}
+{const _wa80=wizApply;wizApply=function(){const r=_wa80.apply(this,arguments);all80();return r}}
+/* Menu : tout afficher / affichage essentiel */
+function mode80(all){PD80.all=!!all;try{localStorage.setItem('plantania:pd80',all?'all':'essentiel')}catch(e){}document.body.classList.toggle('pd80all',PD80.all);const b=$('#mPd80');if(b)b.textContent=tr80(PD80.all?'Affichage essentiel (détails au toucher)':'Afficher tous les détails');if(!PD80.all)all80()}
+document.body.classList.toggle('pd80all',PD80.all);
+{const ml=$('#menuList');if(ml){const w=$('#mDemo43');(w||ml.firstElementChild).insertAdjacentHTML(w?'afterend':'beforebegin',`<button type="button" id="mPd80">${tr80(PD80.all?'Affichage essentiel (détails au toucher)':'Afficher tous les détails')}</button>`);$('#mPd80').addEventListener('click',()=>{mode80(!PD80.all);toast(tr80(PD80.all?'Tous les détails sont affichés.':'Affichage essentiel : touchez un titre pour voir le détail.'))})}}
+/* lien direct, recherche ou sommaire vers un élément replié : il s’ouvre */
+function reveal80(el){let n=el;while(n&&n!==document.body){if(n.classList&&n.classList.contains('pd80h')){const b=[...document.querySelectorAll('.pd80b')].find(x=>(PD80.link.get(x)||[]).includes(n));if(b&&b.getAttribute('aria-expanded')!=='true')b.click()}n=n.parentElement}}
+window.addEventListener('hashchange',()=>{try{const t=document.getElementById(location.hash.slice(1));if(t)reveal80(t)}catch(e){}});
+setTimeout(all80,0);
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
