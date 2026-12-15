@@ -26,6 +26,9 @@
 // Pour la désactiver : mettez WEB_PER_DAY à 0.
 
 const MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5'];   // modèles autorisés
+// Budget IA : prix publics en dollars par million de jetons (platform.claude.com/docs/en/about-claude/pricing, relevés le 15/12/2026)
+const PRICE = { 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.10, 0.50] };
+const WEB_USD = 0.01;                                        // une recherche web (10 $ pour 1 000)
 const MAX_TOKENS = 3000;
 const MAX_BODY = 4800000;                                    // octets (trois photos réduites à 1024 px)
 const PER_MINUTE = 6;                                        // requêtes par minute et par adresse IP
@@ -102,6 +105,7 @@ export default {
       cle_anthropic: env.ANTHROPIC_API_KEY ? 'présente' : 'MANQUANTE (ANTHROPIC_API_KEY)',
       cle_openai: env.OPENAI_API_KEY ? 'présente' : 'absente (rendus IA désactivés)',
       email_bienvenue: env.BREVO_API_KEY ? (env.MAIL_FROM ? 'actif (Brevo)' : 'MAL CONFIGURÉ : MAIL_FROM manquante') : 'absent (BREVO_API_KEY non définie)',
+      budget_ia: env.QUOTA ? `${limUser(env)} $ par compte et par mois, ${limTotal(env)} $ pour tout le site` : 'non actif (Durable Object QUOTA absent)',
       comptes: env.REQUIRE_ACCOUNT === '1' ? (env.SUPABASE_URL && env.SUPABASE_KEY ? 'compte connecté exigé' : 'MAL CONFIGURÉ : SUPABASE_URL ou SUPABASE_KEY manquante') : 'non exigé',
       votre_origine: origin || '(aucune : ouverture directe)',
       origine_acceptee: origin ? ok : null
@@ -112,13 +116,16 @@ export default {
     if (req.method === 'POST' && new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/bienvenue')) return welcome(req, env, json);
     if (!env.ANTHROPIC_API_KEY) return json({ error: { message: 'Relais mal configuré : clé ANTHROPIC_API_KEY manquante dans Cloudflare' } }, 500);
     if (req.method !== 'POST') return json({ error: { message: 'Méthode non autorisée' } }, 405);
-    if (env.REQUIRE_ACCOUNT === '1') {
-      const who = await account(req, env);
-      if (!who) return json({ error: { message: 'Connectez-vous à votre compte Plantania (gratuit) pour utiliser l’IA.', code: 'compte_requis' } }, 401);
+    let who = null;
+    if (env.REQUIRE_ACCOUNT === '1' || req.headers.get('x-plantania-token')) who = await account(req, env);
+    if (env.REQUIRE_ACCOUNT === '1' && !who) return json({ error: { message: 'Connectez-vous à votre compte Plantania (gratuit) pour utiliser l’IA.', code: 'compte_requis' } }, 401);
+    if (new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/quota')) {
+      const used = who ? await qGet(env, 'u:' + who) : 0, lim = limUser(env);
+      return json({ actif: !!env.QUOTA, utilise: Math.round(used * 10000) / 10000, limite: lim, part: lim ? Math.min(1, used / lim) : 0, mois: month() });
     }
 
     try {
-      return await handle(req, env, json, cors);
+      return await handle(req, env, json, cors, who);
     } catch (e) {
       return json({ error: { message: 'Erreur du relais : ' + (e && e.message || e) } }, 502);
     }
@@ -144,7 +151,7 @@ async function account(req, env) {
   } catch (e) { return null; }
 }
 
-async function handle(req, env, json, cors) {
+async function handle(req, env, json, cors, who) {
     const now = Date.now();
     const ip = req.headers.get('CF-Connecting-IP') || 'x';
     const list = (hits.get(ip) || []).filter(t => now - t < 60000);
@@ -164,6 +171,12 @@ async function handle(req, env, json, cors) {
       system: typeof b.system === 'string' ? b.system.slice(0, 8000) : undefined,
       messages: b.messages.slice(-12).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: clean(m.content) }))
     };
+    if (env.QUOTA) {
+      const [u, t] = await Promise.all([who ? qGet(env, 'u:' + who) : 0, qGet(env, 'total')]);
+      if (t >= limTotal(env)) return json({ error: { message: 'L’IA du site a atteint son budget du mois. Elle revient le 1er du mois prochain.', code: 'quota_site' } }, 429);
+      if (who && u >= limUser(env)) return json({ error: { message: 'Vous avez utilisé tout votre crédit IA gratuit de ce mois. Il se renouvelle le 1er du mois prochain.', code: 'quota' } }, 429);
+    }
+    const bill = async j => { const c = cost(body.model, j); if (c > 0) await Promise.all([who ? qAdd(env, 'u:' + who, c) : null, qAdd(env, 'total', c)]); };
     const call = () => fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -182,14 +195,16 @@ async function handle(req, env, json, cors) {
       for (let g = 0; g < 3; g++) {
         const r = await call(); status = r.status; j = await r.json().catch(() => ({}));
         if (!r.ok) return json(j, r.status);
+        await bill(j);
         all = all.concat(j.content || []);
         if (j.stop_reason !== 'pause_turn') break;
         body.messages = body.messages.concat([{ role: 'assistant', content: j.content }]);
       }
       return json({ ...j, content: all }, status);
     }
-    const r = await call();
-    return new Response(await r.text(), { status: r.status, headers: { ...cors, 'content-type': 'application/json' } });
+    const r = await call(), txt = await r.text();
+    if (r.ok) { try { await bill(JSON.parse(txt)); } catch {} }
+    return new Response(txt, { status: r.status, headers: { ...cors, 'content-type': 'application/json' } });
 }
 
 // E-mail de bienvenue (facultatif) : envoyé une seule fois, au compte connecté lui-même, après confirmation de son adresse.
@@ -228,3 +243,26 @@ async function welcome(req, env, json) {
   await fetch(base + '/auth/v1/user', { method: 'PUT', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ data: { welcome_sent: true } }) }).catch(() => {});
   return json({ ok: true });
 }
+
+// Budget IA par compte et par mois (Durable Object « Quota », un par compte + un pour le total du site).
+// Réglages dans wrangler.toml : QUOTA_USER_USD (par compte et par mois) et QUOTA_TOTAL_USD (tout le site, par mois).
+export class Quota {
+  constructor(state) { this.st = state.storage; }
+  async fetch(req) {
+    const q = await req.json().catch(() => ({}));
+    const k = 'm:' + String(q.month || ''), v = (await this.st.get(k)) || 0;
+    if (q.op === 'add' && +q.usd > 0) { const n = v + (+q.usd); await this.st.put(k, n); return Response.json({ used: n }); }
+    return Response.json({ used: v });
+  }
+}
+const month = () => new Date().toISOString().slice(0, 7);
+async function qGet(env, id) { if (!env.QUOTA || !id) return 0; try { const o = env.QUOTA.get(env.QUOTA.idFromName(id)); const r = await o.fetch('https://q/', { method: 'POST', body: JSON.stringify({ op: 'get', month: month() }) }); return (await r.json()).used || 0; } catch { return 0; } }
+async function qAdd(env, id, usd) { if (!env.QUOTA || !id || !(usd > 0)) return; try { const o = env.QUOTA.get(env.QUOTA.idFromName(id)); await o.fetch('https://q/', { method: 'POST', body: JSON.stringify({ op: 'add', month: month(), usd }) }); } catch {} }
+function cost(model, j) {
+  const u = (j && j.usage) || {}, p = PRICE[model] || PRICE[MODELS[0]];
+  const inp = (u.input_tokens || 0) + 1.25 * (u.cache_creation_input_tokens || 0) + 0.1 * (u.cache_read_input_tokens || 0);
+  const web = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
+  return (inp * p[0] + (u.output_tokens || 0) * p[1]) / 1e6 + web * WEB_USD;
+}
+const limUser = env => Math.max(0, parseFloat(env.QUOTA_USER_USD || '0.25'));
+const limTotal = env => Math.max(0, parseFloat(env.QUOTA_TOTAL_USD || '20'));

@@ -17,3 +17,15 @@ MAIL_FROM = "contact@plantania.be"
 MAIL_NAME = "Plantania"
 # Lien du bouton de l’e-mail de bienvenue.
 SITE_URL = "https://plantania.be/"
+# Budget IA (en dollars, prix Anthropic) : par compte et par mois, et pour tout le site par mois. Au-delà, l’IA répond « crédit épuisé » jusqu’au 1er du mois suivant.
+QUOTA_USER_USD = "0.25"
+QUOTA_TOTAL_USD = "20"
+
+# Compteurs du budget IA (stockage Cloudflare Durable Objects, compris dans l’offre gratuite)
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]

@@ -7008,6 +7008,19 @@ function reveal80(el){let n=el;while(n&&n!==document.body){if(n.classList&&n.cla
 window.addEventListener('hashchange',()=>{try{const t=document.getElementById(location.hash.slice(1));if(t)reveal80(t)}catch(e){}});
 setTimeout(all80,0);
 
+/* ================= v82 : crédit IA gratuit par compte et par mois (compté par le relais) ================= */
+const Q82={d:null,at:0};
+async function q82(force){if(!force&&Q82.d&&Date.now()-Q82.at<60000)return Q82.d;try{if(typeof AST==='undefined'||!AST.proxy||!logged55())return null;
+  const r=await fetch(AST.proxy.replace(/\/+$/,'')+'/quota',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});if(!r.ok)return null;const j=await r.json();if(!j||!j.actif)return null;Q82.d=j;Q82.at=Date.now();return j}catch(e){return null}}
+function q82Html(j){const p=Math.round((j.part||0)*100),next=new Date();next.setMonth(next.getMonth()+1,1);
+  let d=next.toLocaleDateString(typeof LOC76==='function'?LOC76():'fr-BE',{day:'numeric',month:'long'});if((typeof LANG==='undefined'||LANG==='fr')&&/^1 /.test(d))d=d.replace(/^1 /,'1er ');
+  return `<div class="q82"><p><b>${tr80('Crédit IA gratuit de ce mois')}</b> : ${p} % ${tr80('utilisé')}</p><div class="q82b" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span style="width:${p}%"></span></div><p class="small muted">${p>=100?tr80('Crédit épuisé : il se renouvelle le')+' '+d+'.':tr80('Il se renouvelle le')+' '+d+'.'}</p></div>`}
+{const _av82=accView55;accView55=function(v){const r=_av82.apply(this,arguments);try{if(v==='account'&&logged55())q82(true).then(j=>{const B=$('#acc55b');if(!j||!B||B.querySelector('.q82'))return;const h=B.querySelector('h3,h4');(h||B.firstElementChild||B).insertAdjacentHTML(h?'afterend':'afterbegin',q82Html(j))})}catch(e){}return r}}
+/* crédit épuisé : message clair, une fois par heure */
+{const _f82=window.fetch.bind(window);let last82=0;window.fetch=async function(input,init){const r=await _f82(input,init);
+  try{if(r.status===429&&typeof AST!=='undefined'&&AST.proxy){const u=typeof input==='string'?input:(input&&input.url)||'';if(u.indexOf(AST.proxy.replace(/\/+$/,''))===0){const j=await r.clone().json().catch(()=>null);const c=j&&j.error&&j.error.code;
+    if((c==='quota'||c==='quota_site')&&Date.now()-last82>3600000){last82=Date.now();Q82.at=0;toast(tr80(c==='quota'?'Vous avez utilisé tout votre crédit IA gratuit de ce mois. Il se renouvelle le 1er du mois prochain.':'L’IA du site a atteint son budget du mois. Elle revient le 1er du mois prochain.'))}}}}catch(e){}return r}}
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
