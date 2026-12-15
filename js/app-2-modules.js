@@ -265,7 +265,7 @@ const cpOf=p=>p.pers?'persistant':'caduc';
 async function collectReport(){
   const keep=curTabs();applyTabs(TABS.slice());await new Promise(r=>setTimeout(r,400));
   try{
-    const R={date:new Date().toLocaleDateString('fr-BE',{day:'numeric',month:'long',year:'numeric'}),cli:{...CLI},place:{...PLACE}};
+    const R={date:new Date().toLocaleDateString(LOC76(),{day:'numeric',month:'long',year:'numeric'}),cli:{...CLI},place:{...PLACE}};
     const c=S.clim,so=soilNow(),k=cond(),r=S.lastCompo;
     R.site={kpis:c?[['Pluie annuelle',nf(c.pYear)+' mm'],['Température moyenne',nf(c.tYear,1)+' °C'],['Ensoleillement',c.sunYear==null?'–':nf(c.sunYear)+' h/an'],['Rusticité','zone '+usda(c.extMin)],['Dernière gelée',doyTxt(c.lastFrost)],['Bilan hydrique été',nf(c.summerBal)+' mm']]:[],
       soil:so?[['Texture',so.cls],['Drainage',so.dr?BDR[so.dr]:'–'],['pH',so.ph?nf(so.ph,1):'à mesurer']]:[],
@@ -355,7 +355,7 @@ h3{font-weight:500;font-size:11pt;margin:4mm 0 2mm;color:#2d6a3d}.sub{margin:-5m
 async function exportPdf(){
   const R=await collectReport(),html=reportHtml(R);
   const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);
-  fr.srcdoc=html;await new Promise(ok=>fr.onload=ok);
+  fr.srcdoc=html;await new Promise(ok=>fr.onload=ok);trDoc76(fr.contentDocument);
   await Promise.all([...fr.contentDocument.images].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok;setTimeout(ok,8000)})));
   await new Promise(ok=>setTimeout(ok,300));fr.contentWindow.focus();fr.contentWindow.print();setTimeout(()=>fr.remove(),60000);
 }
@@ -363,7 +363,7 @@ async function imgBytes(url){try{const c=new AbortController(),t=setTimeout(()=>
 async function exportDocx(opt){
   const R=await collectReport(),imgs=[];let body='',nid=1;
   const W=14838; // largeur utile en twips (A4 paysage, marges 1000)
-  const run=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.u?'<w:u w:val="single"/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+  const run=(t,o={},_t76=(t=trStr76(t)))=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.u?'<w:u w:val="single"/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
   const para=(runs,pp='')=>`<w:p><w:pPr>${pp}</w:pPr>${runs}</w:p>`;
   const brk='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
   const pic=(u8,ext,cx,cy)=>{const id='rIdImg'+(imgs.length+1);imgs.push({id,u8,ext});const n=nid++;return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Image${n}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="Image${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:srcRect/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`};
@@ -2471,7 +2471,7 @@ function icsText(opt){const M=careTasksByMonth(),now=new Date(),yr=now.getFullYe
   M.forEach((mp,i)=>{if(!mp.size)return;const m=i+1;let d=firstDate(yr,m);if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate()))d=firstDate(yr+1,m);
     const ev=(sum,desc,k)=>{n++;const ds=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,de=new Date(d);de.setDate(de.getDate()+1);
       lines.push('BEGIN:VEVENT',`UID:plantania-${PRJ.id||'p'}-${m}-${k}@plantania`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ds}`,`DTEND;VALUE=DATE:${de.getFullYear()}${pad(de.getMonth()+1)}${pad(de.getDate())}`,`RRULE:FREQ=YEARLY;BYMONTH=${m};BYDAY=${nth}${dayCode}`,
-        fold('SUMMARY:'+esc_(sum)),fold('DESCRIPTION:'+esc_(desc)),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',fold('DESCRIPTION:'+esc_(sum)),`TRIGGER:-P${opt.alarm||1}D`,'END:VALARM','END:VEVENT')};
+        fold('SUMMARY:'+esc_(trStr76(sum))),fold('DESCRIPTION:'+esc_(trStr76(desc))),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY',fold('DESCRIPTION:'+esc_(trStr76(sum))),`TRIGGER:-P${opt.alarm||1}D`,'END:VALARM','END:VEVENT')};
     const T=[...mp].map(([t,w])=>`• ${t}${w.size?' ('+[...w].join(', ')+')':''}`);
     if(opt.mode==='task')[...mp].forEach(([t,w],k)=>ev(`🌿 ${t}`,`${t}${w.size?'\n'+[...w].join(', '):''}\n\nPlantania — ${PRJ.name||'Mon projet'}`,k));
     else ev(`🌿 Jardin : travaux de ${MOL[i]}`,`${T.join('\n')}\n\nPlantania — ${PRJ.name||'Mon projet'}`,0)});

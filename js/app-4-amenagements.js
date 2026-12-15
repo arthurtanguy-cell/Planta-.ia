@@ -1139,7 +1139,7 @@ function scalePlanSvg(paper,den){const G=planGeom();if(!G)return null;const [PW,
 async function exportScalePlan(){const paper=$('#spPaper').value,sc=+$('#spScale').value||0,P=scalePlanSvg(paper,sc);if(!P){toast('Dessinez d’abord quelque chose sur la carte.');return}
   if(!P.fits)toast(`Le plan ne tient pas en entier à l’échelle 1:${P.den} sur ${paper} : choisissez une échelle plus petite ou un format plus grand.`);
   const html=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Plan 1:${P.den}</title><style>@page{size:${P.paper} landscape;margin:0}html,body{margin:0;padding:0}svg{display:block}</style></head><body>${P.svg}</body></html>`;
-  const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.srcdoc=html;await new Promise(ok=>fr.onload=ok);await new Promise(ok=>setTimeout(ok,300));
+  const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.srcdoc=html;await new Promise(ok=>fr.onload=ok);trDoc76(fr.contentDocument);await new Promise(ok=>setTimeout(ok,300));
   toast(`Plan à l’échelle 1:${P.den} : dans la fenêtre d’impression, choisissez « Enregistrer au format PDF », le format ${P.paper} paysage et l’échelle 100 % (taille réelle).`);try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}setTimeout(()=>fr.remove(),60000);return P}
 function dxfText(s){return String(s).replace(/[’‘]/g,"'").replace(/[“”«»]/g,'"').replace(/œ/g,'oe').replace(/Œ/g,'OE').replace(/€/g,'EUR').replace(/[–—]/g,'-').replace(/[^\x20-\xff]/g,'')}
 function buildDxf(){const L72=[],E=[],LAY={COURBES:34,COURBES_PROJET:30,PARCELLE:1,BATI:8,EXISTANT:9,MASSIF:30,PLANTES:3,HAIES:94,ARBRES:96,PELOUSE:82,POTAGER:40,VERGER:52,EAU:5,ZONES:84,CLOTURES:250,FONCTIONNEL:33,DEMOLITION:10,TEXTE:7};
@@ -6746,6 +6746,30 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _rw75=renderWants;renderWants=function(){const r=_rw75.apply(this,arguments);try{document.body.classList.toggle('bd75',bdOn75())}catch(e){}return r}}
 {const _rs75=restoreState;restoreState=function(d){const r=_rs75.apply(this,arguments);try{document.body.classList.toggle('bd75',bdOn75())}catch(e){}return r}}
 try{renderEnvies()}catch(e){}
+
+/* ================= v77 : rapport, Word, Excel, agenda et réponses de l’IA dans la langue choisie ================= */
+const LOC76=()=>({nl:'nl-BE',en:'en-GB',de:'de-DE'})[LANG]||'fr-BE';
+function trStr76(s,d){if(LANG==='fr'||typeof s!=='string'||!s.trim()||/^(https?:|mailto:|data:)/.test(s))return s;
+  try{if(s.includes('\n'))return s.split('\n').map(x=>trStr76(x)).join('\n');const t=trMemo(s,LANG);if(t!=null&&t!==s)return t;const c=TR_CACHE[LANG].get(s.trim());if(c)return s.replace(s.trim(),c);
+    if(d)return s;
+    /* puce, « (suite) », « — détail (élément) » : chaque morceau est traduit à part */
+    let m=s.match(/^(\s*[•●▪◦·]\s*)([\s\S]+)$/);if(m)return m[1]+trStr76(m[2]);
+    m=s.match(/^([\s\S]+?)( \((?:suite|[^()]{1,40})\))$/);if(m){const a=trStr76(m[1],1),b=trStr76(m[2].slice(2,-1),1);if(a!==m[1]||b!==m[2].slice(2,-1))return a+' ('+b+')'}
+    if(s.includes(' · ')){const P=s.split(' · ');const T=P.map(x=>trStr76(x,1));if(T.some((x,i)=>x!==P[i]))return T.join(' · ')}
+    if(s.includes(' — ')){const P=s.split(' — ');const T=P.map(x=>trStr76(x,1));if(T.some((x,i)=>x!==P[i]))return T.join(' — ')}
+    if(/ : /.test(s)){const i=s.indexOf(' : ');const a=trStr76(s.slice(0,i),1),b=trStr76(s.slice(i+3),1);if(a!==s.slice(0,i)||b!==s.slice(i+3))return a+(LANG==='fr'?' : ':': ')+b}
+    return s}catch(e){return s}}
+function trDoc76(doc){if(LANG==='fr'||!doc||!doc.body)return;try{doc.documentElement.lang=LANG;const w=doc.createTreeWalker(doc.body,NodeFilter.SHOW_TEXT);let n;const L=[];while(n=w.nextNode()){const p=n.parentNode;if(p&&!/^(SCRIPT|STYLE)$/.test(p.nodeName))L.push(n)}
+  for(const x of L){const v=x.nodeValue;if(v&&v.trim()){const t=trStr76(v);if(t!==v)x.nodeValue=t}}
+  if(doc.title)doc.title=trStr76(doc.title)}catch(e){console.warn('trDoc76',e)}}
+function trSheets76(sh){if(LANG==='fr')return sh;const bad=/[\[\]:*?\/\\]/g;return sh.map(o=>({...o,name:String(trStr76(o.name)||o.name).replace(bad,' ').slice(0,31),head:(o.head||[]).map(trStr76),rows:(o.rows||[]).map(r=>Array.isArray(r)?r.map(trStr76):r)}))}
+/* l’IA répond dans la langue de l’utilisateur (les clés et valeurs imposées des réponses JSON restent inchangées) */
+const LNG76={nl:'néerlandais (Nederlands, Belgique)',en:'anglais (English)',de:'allemand (Deutsch)'};
+{const _f76=window.fetch;window.fetch=function(u,o){try{if(LANG!=='fr'&&LNG76[LANG]&&o&&typeof o.body==='string'){const url=String(u&&u.url||u);
+  const relay=(typeof AST!=='undefined'&&AST.proxy&&url.startsWith(AST.proxy))||(typeof RELAIS_CLAUDE_DU_SITE==='string'&&RELAIS_CLAUDE_DU_SITE&&url.startsWith(RELAIS_CLAUDE_DU_SITE));
+  if(relay||url.includes('api.anthropic.com/v1/messages')){const b=JSON.parse(o.body);if(b&&Array.isArray(b.messages)&&typeof b.system==='string'&&!b.system.includes('LANGUE DE L’UTILISATEUR')){
+    b.system+=`\n\nLANGUE DE L’UTILISATEUR : ${LNG76[LANG]}. Rédige dans cette langue tous les textes destinés à l’utilisateur. Si un JSON est demandé, garde exactement les clés, les codes et les valeurs imposées par le schéma ou par les listes de choix ; seuls les textes libres sont dans cette langue. Les noms latins restent en latin.`;
+    o={...o,body:JSON.stringify(b)}}}}}catch(e){}return _f76.call(this,u,o)}}
 
 /* ---------- Démarrage ---------- */
 if(window.__noMap){

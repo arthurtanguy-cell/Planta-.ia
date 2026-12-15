@@ -1544,7 +1544,7 @@ function exportXlsx(){
   const cal=[];document.querySelectorAll('#cal .mo').forEach(m=>m.querySelectorAll('li').forEach(li=>cal.push([m.querySelector('h4').textContent,li.textContent])));if(cal.length)sh.push({name:'Entretien',head:['Mois','Tâche'],rows:cal});
   const c=cond();sh.push({name:'Plantes adaptées au site',head:['Plante','Nom latin','Type','Adéquation (%)','Hauteur (m)','Floraison','Remarques'],rows:scored().filter(x=>x.ok).sort((a,b)=>b.score-a.score).map(x=>[x.p.n,x.p.l,TL[x.p.t],x.score,x.p.h,fl(x.p),x.why.join(' · ')])});
   sh.unshift({name:'Liste d’achat',head:['Catégorie','Article','Nom latin','Quantité','Unité','Détail','Où acheter'],rows:buy.map(b=>[...b,b[0]==='Plante'?shopLink(b[1].match(/indig/i)?'indigenes':'plantes'):shopLink(supplyCat(b[1]))])});
-  download(xlsxBlob(sh),'plantania-liste-plantation.xlsx');
+  download(xlsxBlob(trSheets76(sh)),'plantania-liste-plantation.xlsx');
 }
 const exMsg=t=>{$('#exMsg').textContent=t};
 $('#exPdf').addEventListener('click',async()=>{exMsg('Préparation du rapport…');try{await exportPdf();exMsg('')}catch(e){exMsg('Erreur : '+e.message)}});
