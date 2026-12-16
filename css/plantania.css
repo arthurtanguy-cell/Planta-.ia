@@ -1338,3 +1338,88 @@ h1,h2,h3,h4{letter-spacing:-0.02em}
 
 :root[data-theme=dark] .wg41 h5,:root[data-theme=dark] #tlist li.grp{color:var(--ink)}
 #gmCats button[aria-pressed=true]{color:var(--onleaf)}
+/* v88 : version téléphone */
+.mob88n{display:flex;gap:10px;align-items:flex-start;margin:10px 12px 0;padding:10px 6px 10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:14px;line-height:1.45;box-shadow:inset 3px 0 0 var(--sun)}
+.mob88n p{margin:0;flex:1}.mob88n .mob88i{font-size:18px;line-height:1.2}
+.mob88n button{flex:none;width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1;color:var(--mute);padding:0;cursor:pointer}
+body.mob88 .hdr{padding:8px 12px}
+body.mob88 .hdr .in{display:flex;flex-wrap:nowrap;align-items:center;gap:6px}
+body.mob88 .hdr .brand{flex:1 1 auto;min-width:0}
+body.mob88 .hdr .brand h1{font-size:19px}
+body.mob88 #saveState{display:none}
+body.mob88 #acc55{font-size:0;min-width:40px;min-height:38px;padding:0 9px}
+body.mob88 #acc55::before{content:'👤';font-size:17px}
+body.mob88 .hdr .langsel select{width:74px;padding-left:6px;padding-right:2px}
+body.mob88 #menuList #audSw{display:flex;grid-column:1 / -1;justify-self:start;margin:2px 0 6px;order:-1}
+body.mob88 #menuList #mMob88{grid-column:1 / -1;order:-2;font-weight:600}
+body.mob88 #carte > .in > #search{display:grid;grid-template-columns:1fr auto;gap:6px;margin:0 0 12px}
+body.mob88 #carte > .in > #search .acwrap{grid-column:1 / -1}
+body.mob88 #steps ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible;padding:0}
+body.mob88 #steps li{min-width:0}
+body.mob88 #steps button{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:6px 2px;font-size:11.5px;line-height:1.15;text-align:center;white-space:normal}
+body.mob88 #steps button span{overflow-wrap:anywhere}
+body.mob88 #stepIntro .in>span:not(:first-of-type),body.mob88 #stepIntro .todoh,body.mob88 #stepIntro ul.todo,body.mob88 #stepIntro .more,body.mob88 #stepIntro nav.toc{display:none!important}
+body.mob88 #stepIntro .help38{font-size:0;padding:4px;min-height:32px}
+body.mob88 #stepIntro .help38 span{font-size:12px}
+body.mob88 .sh41t h2{font-size:27px}
+body.mob88 .sh41d{display:none}
+body.mob88 #carte .mapbar,body.mob88 #maplegend,body.mob88 #parcelinfo,body.mob88 #maphint,body.mob88 #consCard,body.mob88 #itemsPanel .topo66,body.mob88 #itemsPanel .law63,body.mob88 #phHint,body.mob88 .pmopts small{display:none!important}
+body.mob88 .pmopts button{min-height:0;padding:10px 12px}
+body.mob88 .small,body.mob88 small,body.mob88 .hint{font-size:13.5px}
+body.mob88 footer.fold88 > .in > ul{display:none}
+body.mob88 footer.fold88.open88 > .in > ul{display:block}
+body.mob88 footer.fold88 > .in > b{display:block;cursor:pointer;padding:6px 0}
+body.mob88 footer.fold88 > .in > b::after{content:' ▾';color:var(--mute)}
+body.mob88 footer.fold88.open88 > .in > b::after{content:' ▴'}
+body.mob88 #look41,body.mob88 #el47w,body.mob88 #massif #styles,body.mob88 #massif .bedcard,body.mob88 .bt71,body.mob88 #export .xcard,body.mob88 #export .icscard{display:none!important}
+body.mob88 #enviesBox .envb .wtx small{display:none}
+body.mob88 #enviesBox .envb{padding:8px 10px;gap:10px;min-height:48px;align-items:center}
+body.mob88 #enviesBox .envb .wic{width:32px;height:32px;flex:none}
+body.mob88 #enviesBox .envb .wic svg{width:18px;height:18px}
+body.mob88 #enviesBox .envb .wtx b{font-size:15px;line-height:1.25}
+body.mob88 #enviesBox :has(> .envb){grid-template-columns:minmax(0,1fr)!important;gap:6px}
+body.mob88 .band > .in{padding-left:12px;padding-right:12px}
+body.mob88 .band .card{padding:14px}
+body.mob88 #export .rmode{display:grid;gap:8px}
+body.mob88 #export .rmode label{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+body.mob88 #menuList #audSw button{width:auto;padding:6px 12px;border-radius:6px}
+body.mob88 #menuList #audSw button[aria-pressed=true]{background:var(--hdr)!important;color:#F6F1E6!important}
+/* v89 : téléphone aéré, accordéons, essentiel mis en valeur */
+body.mob88{font-size:16px;line-height:1.6}
+body.mob88 .hdr .in{gap:8px}
+body.mob88 #menuBtn{min-height:40px;padding:0 14px;font-weight:600}
+body.mob88 #menuList #acc55{order:-4;grid-column:1 / -1;font-size:15px;min-height:44px;justify-content:flex-start;padding:0 14px}
+body.mob88 #menuList #acc55::before{content:none}
+body.mob88 #menuList .langsel{order:-3;grid-area:auto;grid-column:1 / -1;display:flex;align-items:center;gap:10px;margin:2px 0}
+body.mob88 #menuList .langsel select{width:auto;max-width:none;flex:1}
+body.mob88 #steps{padding-top:6px;padding-bottom:6px}
+body.mob88 #stepIntro{padding:0 4px}
+body.mob88 #stepIntro .in{border:0;background:none;box-shadow:none;padding:4px 12px 0}
+body.mob88 #stepIntro .in>b{font-size:12px;letter-spacing:.08em}
+body.mob88 .mob88n{background:var(--panel);border-color:transparent;font-size:13.5px;margin:12px 12px 4px}
+body.mob88 section.band{padding-top:18px;padding-bottom:18px}
+body.mob88 section.band.folded{padding-top:2px;padding-bottom:2px}
+body.mob88 section.band .shead{position:relative;display:block;padding:14px 44px 14px 2px;border-bottom:1px solid var(--line);cursor:pointer;margin-bottom:14px}
+body.mob88 section.band.folded .shead{margin-bottom:0}
+body.mob88 section.band .shead h2{font-size:21px;line-height:1.25;margin:0}
+body.mob88 section.band .shead .src{display:block;font-size:13.5px;color:var(--mute);margin-top:3px}
+body.mob88 section.band .shead .foldb{position:absolute;right:0;top:12px;width:40px;height:40px;font-size:18px;border-radius:50%;background:var(--panel);border:0;color:var(--ink)}
+body.mob88 .probl{display:none!important}
+body.mob88 .band .card{border-radius:7px;padding:18px 16px;margin-bottom:18px}
+body.mob88 .card > h4{cursor:pointer;font-size:17px}
+body.mob88 .m89b{float:right;width:36px;height:36px;margin:-4px -4px 0 8px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);font-size:16px;cursor:pointer}
+body.mob88 .sk44h h3,body.mob88 .r42h h3{cursor:pointer}
+body.mob88 .sk44w.m89c .sk44h .chips,body.mob88 .sk44w.m89c .sk44h .small,body.mob88 .sk44w.m89c .sk47hint,body.mob88 .sk44w.m89c .sk44f{display:none!important}
+body.mob88 .recap40w.m89c .r42cols,body.mob88 .recap40w.m89c .r42lead{display:none!important}
+body.mob88 #recap40{border:2px solid var(--leaf)}
+body.mob88 #stepNav{position:sticky;bottom:0;z-index:1200;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+body.mob88 #stepNav #stInfo{display:none}
+body.mob88 #stepNav #stPrev{font-size:0;width:48px;min-height:48px;padding:0}
+body.mob88 #stepNav #stPrev::before{content:'←';font-size:20px}
+body.mob88 #stepNav #stNext{min-height:48px;font-size:15.5px;font-weight:700;width:100%}
+body.mob88 #stepNav:has(#stPrev[hidden]) {grid-template-columns:1fr}
+body.mob88 #aiOpen{bottom:86px}
+body.mob88 #toasts{bottom:86px}
+body.mob88 #stepIntro .in{position:relative;padding-right:52px}
+body.mob88 #stepIntro .help38{position:absolute;right:8px;top:0;margin:0}
+body.mob88 .sk44w{padding-left:12px;padding-right:12px}
