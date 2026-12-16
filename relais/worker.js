@@ -104,6 +104,7 @@ export default {
       expediteur: env.MAIL_FROM || 'MAIL_FROM non définie',
       cle_anthropic: env.ANTHROPIC_API_KEY ? 'présente' : 'MANQUANTE (ANTHROPIC_API_KEY)',
       cle_openai: env.OPENAI_API_KEY ? 'présente' : 'absente (rendus IA désactivés)',
+      avis_utilisateurs: env.BREVO_API_KEY && (env.FEEDBACK_TO || env.MAIL_FROM) ? 'envoyés à ' + (env.FEEDBACK_TO || env.MAIL_FROM) : 'non actif',
       email_bienvenue: env.BREVO_API_KEY ? (env.MAIL_FROM ? 'actif (Brevo)' : 'MAL CONFIGURÉ : MAIL_FROM manquante') : 'absent (BREVO_API_KEY non définie)',
       budget_ia: env.QUOTA ? `${limUser(env)} $ par compte et par mois, ${limTotal(env)} $ pour tout le site` : 'non actif (Durable Object QUOTA absent)',
       comptes: env.REQUIRE_ACCOUNT === '1' ? (env.SUPABASE_URL && env.SUPABASE_KEY ? 'compte connecté exigé' : 'MAL CONFIGURÉ : SUPABASE_URL ou SUPABASE_KEY manquante') : 'non exigé',
@@ -114,6 +115,7 @@ export default {
     if (!list0.length) return json({ error: { message: 'Relais mal configuré : ALLOWED_ORIGIN manquante dans Cloudflare' } }, 500);
     if (!ok) return json({ error: { message: 'Origine non autorisée (' + (origin || 'aucune') + ') : mettez ' + (origin || 'l’adresse du site') + ' dans ALLOWED_ORIGIN' } }, 403);
     if (req.method === 'POST' && new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/bienvenue')) return welcome(req, env, json);
+    if (req.method === 'POST' && new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/avis')) return feedback(req, env, json);
     if (!env.ANTHROPIC_API_KEY) return json({ error: { message: 'Relais mal configuré : clé ANTHROPIC_API_KEY manquante dans Cloudflare' } }, 500);
     if (req.method !== 'POST') return json({ error: { message: 'Méthode non autorisée' } }, 405);
     let who = null;
@@ -241,6 +243,31 @@ async function welcome(req, env, json) {
   });
   if (!s.ok) return json({ ok: false, raison: 'envoi', statut: s.status }, 502);
   await fetch(base + '/auth/v1/user', { method: 'PUT', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ data: { welcome_sent: true } }) }).catch(() => {});
+  return json({ ok: true });
+}
+
+// Avis des utilisateurs (bouton « Donner mon avis ») : envoyés par e-mail via Brevo à FEEDBACK_TO (sinon MAIL_FROM).
+const fbHits = new Map();
+async function feedback(req, env, json) {
+  const to = env.FEEDBACK_TO || env.MAIL_FROM;
+  if (!env.BREVO_API_KEY || !to) return json({ ok: false, raison: 'non_configure' }, 501);
+  const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now();
+  const l = (fbHits.get(ip) || []).filter(t => now - t < 3600000);
+  if (l.length >= 5) return json({ ok: false, raison: 'limite' }, 429);
+  let b; try { b = await req.json(); } catch { return json({ ok: false, raison: 'format' }, 400); }
+  const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
+  const note = Math.max(0, Math.min(5, parseInt(b.note, 10) || 0));
+  const f = { plu: cut(b.plu, 2000), probleme: cut(b.probleme, 2000), idees: cut(b.idees, 2000), message: cut(b.message, 4000) };
+  if (!note && !f.plu.trim() && !f.probleme.trim() && !f.idees.trim()) return json({ ok: false, raison: 'vide' }, 400);
+  l.push(now); fbHits.set(ip, l);
+  const mail = cut(b.email, 200).trim(), okMail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(mail);
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const row = (k, v) => v.trim() ? `<h3 style="margin:16px 0 4px;font-size:15px">${k}</h3><p style="white-space:pre-wrap;margin:0">${esc(v)}</p>` : '';
+  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;color:#222"><p><b>Note :</b> ${note ? '★'.repeat(note) + '☆'.repeat(5 - note) + ' (' + note + '/5)' : 'non donnée'}</p>${row('Ce qui a plu', f.plu)}${row('Problèmes rencontrés', f.probleme)}${row('Idées', f.idees)}<p style="margin-top:16px"><b>E-mail laissé :</b> ${okMail ? esc(mail) : 'aucun'}</p><p style="font-size:12px;color:#777">Origine : ${esc(req.headers.get('Origin') || '')}</p><hr><pre style="white-space:pre-wrap;font-size:12px;color:#555">${esc(f.message)}</pre></div>`;
+  const msg = { sender: { name: env.MAIL_NAME || 'Plantania', email: env.MAIL_FROM || to }, to: [{ email: to }], subject: 'Avis sur Plantania' + (note ? ' (' + note + '/5)' : ''), htmlContent: html };
+  if (okMail) msg.replyTo = { email: mail };
+  const s = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(msg) });
+  if (!s.ok) return json({ ok: false, raison: 'envoi', statut: s.status }, 502);
   return json({ ok: true });
 }
 
