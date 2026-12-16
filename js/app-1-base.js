@@ -1119,7 +1119,7 @@ const HSP=[['Charme commun','Carpinus betulus','taillee champetre brisevent',2,'
  ['Aubépine monogyne','Crataegus monogyna','champetre',0,'sm','df','sla',[5.5,8.5]],['Prunellier','Prunus spinosa','champetre',0,'s','df','sla',[5.5,8.5]],['Noisetier','Corylus avellana','champetre brisevent',0,'sm','f','sla',[5.5,8]],
  ['Cornouiller sanguin','Cornus sanguinea','champetre',0,'sm','dfh','sla',[6,8.5]],['Viorne obier','Viburnum opulus','champetre fleurie',0,'sm','fh','la',[5.5,8]],['Viorne lantane','Viburnum lantana','champetre fleurie',0,'sm','d','sla',[6.5,8.5]],
  ['Fusain d’Europe','Euonymus europaeus','champetre',0,'sm','f','la',[6,8.5]],['Sureau noir','Sambucus nigra','champetre',0,'sm','fh','la',[5.5,8]],['Églantier','Rosa canina','champetre fleurie',0,'s','df','sla',[5.5,8.5]],
- ['Érable champêtre','Acer campestre','champetre brisevent',0,'sm','df','sla',[5.5,8.5]],['Cornouiller mâle','Cornus mas','champetre fleurie',0,'sm','df','sla',[6,8.5]],['Amélanchier','Amelanchier lamarckii','fleurie',0,'sm','fh','sla',[5,7.5]],
+ ['Érable champêtre','Acer campestre','champetre brisevent',0,'sm','df','sla',[5.5,8.5]],['Cornouiller mâle','Cornus mas','champetre fleurie',0,'sm','df','sla',[6,8.5]],['Amélanchier','Amelanchier ovalis','fleurie',0,'s','df','sl',[6.5,8.5]],
  ['Groseillier à fleurs','Ribes sanguineum','fleurie',0,'sm','f','sla',[5.5,7.5]],['Seringat','Philadelphus coronarius','fleurie',0,'sm','df','sla',[6,8]],['Saule marsault','Salix caprea','champetre brisevent',0,'sm','fh','sla',[5,8]],
  ['Aulne glutineux','Alnus glutinosa','brisevent',0,'sm','fh','la',[5,7.5]],['Chêne pédonculé','Quercus robur','brisevent',0,'s','fh','la',[4.5,8]]];
 const PERS=['caduc','persistant','marcescent','semi-persistant'];

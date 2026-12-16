@@ -7138,6 +7138,275 @@ mob88Lang=function(){const sel=$('#lang');if(!sel)return;[...sel.options].forEac
 try{MOB88.mq.addEventListener('change',()=>{try{mob89Apply();mob88Lang()}catch(e){}})}catch(e){}
 mob89Apply();
 
+/* ================= v90 : dictionnaire de traduction chargé seulement si la langue n'est pas le français ================= */
+function trLoaded90(){return !!document.getElementById('trdict')}
+let TRP90=null;
+function trLoad90(){if(trLoaded90())return Promise.resolve();if(TRP90)return TRP90;
+  TRP90=new Promise((res,rej)=>{const ref=document.querySelector('script[src*="coeur.js"]');const q=ref?(ref.getAttribute('src').match(/\?v=[^"']*/)||[''])[0]:'';
+    const s=document.createElement('script');s.src='js/traductions.js'+q;
+    s.onload=()=>{try{const el=document.getElementById('trdict');if(el)trAdd(el.textContent.split('\n').map(l=>l.split('\t')).filter(r=>r.length>=3));if(window.__trReset)__trReset()}catch(e){}res()};
+    s.onerror=()=>{TRP90=null;rej(new Error('traductions'))};document.head.appendChild(s)});return TRP90}
+{const _sl90=setLang;setLang=function(l){if(l&&l!=='fr'&&!trLoaded90()){const a=arguments,self=this;try{document.body.classList.add('trload90')}catch(e){}
+    trLoad90().then(()=>{document.body.classList.remove('trload90');_sl90.apply(self,a)}).catch(()=>{document.body.classList.remove('trload90');_sl90.apply(self,a)});return}
+  return _sl90.apply(this,arguments)}}
+
+/* ================= v90 : téléphone, « Mes envies » une question à la fois ================= */
+const ONE90={k:null};
+function one90List(){const b=$('#enviesBox');return b?[...b.children].filter(c=>c.classList.contains('envq')&&!c.hidden):[]}
+function one90Key(c){return c?(c.dataset.q||[...c.classList].find(x=>x.startsWith('q-'))||''):''}
+function one90Idx(L){if(ONE90.k==='end')return L.length;const k=ONE90.k?L.findIndex(c=>one90Key(c)===ONE90.k):-1;return k>=0?k:0}
+function one90Render(scroll){const box=$('#enviesBox');if(!box)return;const on=mob88On();box.classList.toggle('one90',on);let nav=$('#nav90');
+  if(!on){if(nav)nav.remove();box.querySelectorAll('.cur90').forEach(c=>c.classList.remove('cur90'));box.classList.remove('end90');return}
+  const L=one90List(),n=L.length;if(!n)return;let i=one90Idx(L);if(i>n)i=n;ONE90.k=i>=n?'end':one90Key(L[i]);
+  L.forEach((c,j)=>c.classList.toggle('cur90',j===i));box.classList.toggle('end90',i>=n);
+  if(!nav||nav.previousElementSibling!==box){if(nav)nav.remove();box.insertAdjacentHTML('afterend',`<div id="nav90" class="nav90"><button type="button" data-n90="-1">← ${esc(tr80('Précédente'))}</button><span aria-live="polite"></span><button type="button" class="pri" data-n90="1">${esc(tr80('Suivante'))} →</button></div>`);nav=$('#nav90')}
+  nav.querySelector('span').textContent=i>=n?tr80('Résumé'):`${i+1} / ${n}`;
+  nav.querySelector('[data-n90="-1"]').disabled=i===0;nav.querySelector('[data-n90="1"]').hidden=i>=n;
+  if(scroll){const top=Math.max(0,box.getBoundingClientRect().top+scrollY-150);setTimeout(()=>scrollTo({top,behavior:'smooth'}),30)}}
+function one90Go(d){const L=one90List(),n=L.length;let i=one90Idx(L)+d;i=Math.max(0,Math.min(n,i));ONE90.k=i>=n?'end':one90Key(L[i]);one90Render(true)}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;const b=t.closest('[data-n90]');if(b){one90Go(+b.dataset.n90);return}
+  if(!document.body.classList.contains('mob88'))return;
+  if(t.closest('#enviesBox [data-envnq],#enviesBox [data-envnq42],#enviesBox [data-envskip]')){setTimeout(()=>one90Go(1),260);return}
+  const a=t.closest('#enviesBox [data-eq]');if(a){const card=a.closest('.envq');if(card&&!card.querySelector('.envnq')&&one90Key(card)!=='want')setTimeout(()=>{if(ONE90.k===one90Key(card))one90Go(1)},300);else setTimeout(()=>one90Render(false),200)}});
+{const _re90=renderEnvies;renderEnvies=function(){const r=_re90.apply(this,arguments);try{one90Render(false)}catch(e){}return r}}
+{const _ap90=mob88Apply;mob88Apply=function(){_ap90();try{one90Render(false)}catch(e){}}}
+try{MOB88.mq.addEventListener('change',()=>{try{one90Render(false)}catch(e){}})}catch(e){}
+one90Render(false);
+
+/* ================= v90 : « Comment ça marche ? » et questions fréquentes ================= */
+const HOW90={steps:[['Mes envies','Vous choisissez ce que vous voulez : massif fleuri, potager, haie, mare, terrasse… et l’ambiance souhaitée.'],['Mon terrain','Vous placez votre jardin sur la carte et dessinez ce qui existe. Le site lit le climat, le sol et le relief, et calcule le soleil et les ombres.'],['Mes résultats','Plantania choisit les plantes adaptées, compose les massifs, dessine le plan et prévoit l’entretien.'],['Mon projet en main','Budget estimé, primes possibles, professionnels près de chez vous, et rapport PDF, Word ou Excel.']],
+ faq:[['Est-ce gratuit ?','Oui. Concevoir un projet, voir les résultats et télécharger le rapport est gratuit. Les fonctions d’intelligence artificielle (assistant, idées sur photo) demandent un compte gratuit et restent dans une limite d’utilisation mensuelle.'],
+  ['Faut-il créer un compte ?','Non. Votre projet est enregistré automatiquement dans votre navigateur. Un compte gratuit permet en plus d’utiliser l’intelligence artificielle et de sauvegarder vos projets en ligne pour les retrouver sur un autre appareil.'],
+  ['D’où viennent les données ?','De sources publiques : normales climatiques d’Open-Meteo, cartes des sols de Wallonie et de Flandre, plan cadastral du SPF Finances, relief mesuré par LiDAR, observations naturalistes d’iNaturalist. Les fiches des plantes viennent de la base de Plantania.'],
+  ['Les résultats sont-ils fiables ?','Ce sont des estimations faites à partir de données à grande échelle. Vérifiez sur place le sol, l’ombre et les distances, et faites confirmer les prix et les primes par les professionnels et les administrations concernées.'],
+  ['Que deviennent mes données et mes photos ?','Vos projets restent dans votre navigateur. Si vous créez un compte, il est hébergé dans l’Union européenne. Une photo n’est envoyée à un service extérieur (Pl@ntNet, Anthropic ou OpenAI) qu’avec votre accord, et Plantania ne la conserve pas.'],
+  ['Quelles régions sont couvertes ?','Plantania est conçu pour la Belgique : Wallonie, Flandre et Bruxelles. Une partie des données est aussi disponible au Luxembourg, aux Pays-Bas et en France.'],
+  ['Puis-je l’utiliser sur téléphone ?','Oui, dans une version simplifiée. Le dessin du plan, les tableaux et les rapports sont plus confortables sur ordinateur.'],
+  ['Je suis professionnel : qu’est-ce qui change ?','Choisissez « Professionnel » dans le menu : les conseils et le matériel proposés sont adaptés à un usage professionnel. Pour vos clients, le rapport peut recevoir une page de garde à leur nom, et le plan s’exporte en DXF pour les logiciels de dessin.'],
+  ['Comment obtenir mon plan et mon rapport ?','À l’étape « Mon projet en main », section Exporter : rapport PDF ou Word, liste de plantation Excel et rappels d’entretien pour votre agenda.']]};
+function how90Html(){return `<h3 id="how90T">${esc(tr80('Comment ça marche ?'))}</h3><p class="how90i">${esc(tr80('Plantania conçoit un projet de jardin adapté à votre terrain, en quatre étapes.'))}</p>
+  <ol class="how90s">${HOW90.steps.map(([t,d],i)=>`<li><span class="how90n">${i+1}</span><div><b>${esc(tr80(t))}</b><p>${esc(tr80(d))}</p></div></li>`).join('')}</ol>
+  <div class="chips how90b"><button type="button" class="pri cta" data-how90go="1">${esc(tr80('Commencer mon projet'))}</button><button type="button" data-how90demo="1">${esc(tr80('Voir un projet exemple'))}</button><button type="button" data-how90pdf="1">${esc(tr80('Exemple de rapport PDF'))}</button></div>
+  <p class="small how90m">${esc(tr80('Le rapport d’exemple est créé à partir du projet exemple ; vos propres projets restent dans « Mes projets ».'))}</p>
+  <h4>${esc(tr80('Questions fréquentes'))}</h4>
+  <div class="how90f">${HOW90.faq.map(([q,a])=>`<details><summary>${esc(tr80(q))}</summary><p>${esc(tr80(a))}</p></details>`).join('')}</div>
+  <div class="chips"><button type="button" data-how90x="1">${esc(tr80('Fermer'))}</button></div>`}
+function how90Open(){let d=$('#how90Dlg');if(!d){document.body.insertAdjacentHTML('beforeend','<dialog class="dlg how90" id="how90Dlg" aria-labelledby="how90T"></dialog>');d=$('#how90Dlg');
+    d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-how90x]'))d.close()})}
+  d.innerHTML=how90Html();try{$('#menuList').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false')}catch(e){}if(d.showModal)d.showModal();else d.setAttribute('open','')}
+function how90First(){const b=[...document.querySelectorAll('#steps button[data-step]')].find(x=>x.offsetParent!==null);return b?+b.dataset.step:1}
+document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
+  if(t.closest('[data-how90]')||t.id==='mHow90'){e.preventDefault();how90Open();return}
+  const d=$('#how90Dlg');
+  if(t.closest('[data-how90go]')){if(d)d.close();try{if(WZ.on)wizGo(how90First());const h=$('#hero36');if(h&&!h.hidden){const si=$('#stepIntro');if(si)scrollTo({top:si.getBoundingClientRect().top+scrollY-90,behavior:'smooth'})}}catch(err){}return}
+  if(t.closest('[data-how90demo]')){if(d)d.close();try{await demo43()}catch(err){}return}
+  if(t.closest('[data-how90pdf]')){if(d)d.close();try{await demo43();setTimeout(()=>{try{exportPdf()}catch(err){toast(tr80('Exemple de rapport PDF')+' : '+err.message)}},2500)}catch(err){}return}});
+{const ml=$('#menuList');if(ml&&!$('#mHow90')){const w=$('#mWelcome');(w||ml.firstElementChild).insertAdjacentHTML(w?'afterend':'beforebegin',`<button type="button" id="mHow90">${esc(tr80('Comment ça marche ?'))}</button>`)}}
+{const _hh90=hero37Html;hero37Html=function(){const h=_hh90.apply(this,arguments);return h.replace(/(<button type="button" data-demo43="1">[\s\S]*?<\/button>)/,`$1<button type="button" data-how90="1">${esc(tr80('Comment ça marche ?'))}</button>`)}}
+{const h=$('#hero36');if(h){h.remove();try{hero37()}catch(e){}}}
+{const f=document.querySelector('footer.foot > .in');if(f&&!f.querySelector('[data-how90]'))f.insertAdjacentHTML('beforeend',`<p class="how90l"><button type="button" class="lnk90" data-how90="1">${esc(tr80('Comment ça marche ?'))}</button> · <button type="button" class="lnk90" data-how90="1">${esc(tr80('Questions fréquentes'))}</button> · <a href="conseils/">${esc(tr80('Conseils de jardinage'))}</a></p>`)}
+/* v90 : les avis du bouton « Donner mon avis » partent par le relais (e-mail à Plantania) ; à défaut, la messagerie s'ouvre */
+try{if(typeof FEEDBACK==='object'){if(!FEEDBACK.email)FEEDBACK.email='contact@plantania.be';const px=(typeof RELAIS_CLAUDE_DU_SITE==='string'&&RELAIS_CLAUDE_DU_SITE)||(typeof AST==='object'&&AST.proxy)||'';if(!FEEDBACK.endpoint&&/^https:\/\//.test(px))FEEDBACK.endpoint=px.replace(/\/+$/,'')+'/avis'}}catch(e){}
+
+/* ================= v90 : 50 plantes de plus (grimpantes, arbres, arbustes, vivaces) — indigènes ou exotiques non invasives ================= */
+const ADD90=[
+/* grimpantes */
+P("Clématite des haies","Clematis vitalba","arbuste",-29,"sm","df","sla",[6.5,8.5],10,[7,8,9],0,"blanc","vert","erige","nat eco",{climb:1,note:"Indigène et très vigoureuse : pour une grande clôture, un vieux mur ou une haie champêtre. Ses graines plumeuses décorent l’hiver et nourrissent les oiseaux.",tasks:[[2,'Rabattre si elle déborde (clématite du groupe 3)']]}),
+P("Chèvrefeuille des jardins","Lonicera caprifolium","arbuste",-23,"sm","f","sla",[6,8],5,[5,6],0,"blanc jaune rose","vert","erige","ang ros nat",{climb:1,note:"Européen, très parfumé le soir en mai-juin ; baies rouges pour les oiseaux. À préférer au chèvrefeuille du Japon, invasif.",tasks:[[3,'Éclaircir le vieux bois, palisser les jeunes tiges']]}),
+P("Clématite 'Jackmanii'","Clematis × jackmanii","arbuste",-29,"sm","f","sla",[6,8],3,[6,7,8,9],0,"violet","vert","erige","ang ros",{climb:1,note:"Grandes fleurs violettes tout l’été. Pied à l’ombre, tête au soleil.",tasks:[[2,'Rabattre toutes les tiges à 30 cm (clématite du groupe 3)']]}),
+P("Clématite 'Nelly Moser'","Clematis 'Nelly Moser'","arbuste",-29,"smo","f","sla",[6,8],3,[5,6,9],0,"rose","vert","erige","ang ros",{climb:1,note:"Grandes fleurs rose pâle rayées, qui gardent mieux leurs couleurs à mi-ombre ; seconde floraison en septembre.",tasks:[[2,'Taille légère : bois mort et extrémités au-dessus d’une paire de bourgeons (groupe 2)']]}),
+P("Clématite tangoute","Clematis tangutica","arbuste",-29,"s","df","sla",[6,8],4,[7,8,9,10],0,"jaune","vert","erige","ang nat med",{climb:1,note:"Clochettes jaunes de juillet à octobre, puis plumets argentés.",tasks:[[2,'Rabattre à 30–50 cm (clématite du groupe 3)']]}),
+P("Schizophragma","Schizophragma hydrangeoides","arbuste",-23,"mo","f","la",[5.5,7.5],6,[7],0,"blanc","vert","erige","jap ang",{climb:1,note:"Proche de l’hortensia grimpant, il s’accroche seul au mur : pour une façade nord ou est. Lent au départ.",tasks:[[3,'Raccourcir les tiges qui dépassent du support']]}),
+P("Vigne ornementale 'Purpurea'","Vitis vinifera 'Purpurea'","arbuste",-18,"s","df","sla",[6,8],6,[6],0,"vert","pourpre automne","erige","ang med",{climb:1,note:"Feuillage pourpre qui s’embrase en automne ; petits raisins pour les oiseaux. Sur pergola ou treillage solide.",tasks:[[2,'Raccourcir les rameaux de l’année à 2 ou 3 yeux']]}),
+/* arbres */
+P("Tilleul à grandes feuilles","Tilia platyphyllos","arbre",-35,"sm","f","la",[5.5,8],25,[6],0,"jaune","vert","arrondi","nat ang",{note:"Indigène ; floraison de juin très visitée par les abeilles. Grand arbre : au moins 8 m des constructions."}),
+P("Poirier sauvage","Pyrus pyraster","arbre",-29,"s","df","sla",[6,8.5],12,[4],0,"blanc","vert automne","erige","nat eco",{note:"Indigène devenu rare ; fleurs pour les pollinisateurs et petites poires pour la faune."}),
+P("Saule marsault","Salix caprea","arbre",-40,"sm","fh","sla",[5,8],8,[3,4],0,"jaune","vert","arrondi","nat eco",{note:"Indigène : ses chatons de mars sont parmi les premières sources de pollen pour les abeilles."}),
+P("Tremble","Populus tremula","arbre",-40,"s","df","sla",[5,8],15,[3],0,"vert","vert automne","erige","nat eco",{note:"Indigène, feuillage qui frémit au moindre vent ; drageonne fortement : pour un grand terrain."}),
+P("Néflier","Mespilus germanica","arbre",-23,"sm","df","sla",[6,8],4,[5,6],0,"blanc","automne","etale","nat viv fr",{note:"Petit arbre fruitier ancien, grandes fleurs blanches ; fruits à consommer blets en novembre."}),
+P("Bouleau pubescent","Betula pubescens","arbre",-40,"sm","fh","sl",[4,7],15,[4],0,"vert","vert automne","erige","nat",{note:"Indigène des sols humides et acides ; ombre légère."}),
+P("Pommier à fleurs 'Red Sentinel'","Malus 'Red Sentinel'","arbre",-29,"sm","f","sla",[5.5,7.5],5,[4,5],0,"blanc","vert","arrondi","ang nat jap",{note:"Petits fruits rouges qui restent tout l’hiver pour les oiseaux."}),
+P("Cornouiller des pagodes panaché","Cornus controversa 'Variegata'","arbre",-23,"sm","f","la",[5.5,7.5],6,[6],0,"blanc","panache","etale","jap ang",{note:"Branches étagées en plateaux et feuillage bordé de crème : un arbre de structure pour un petit jardin."}),
+P("Érable à peau de serpent","Acer davidii","arbre",-23,"sm","f","la",[5.5,7],8,[5],0,"vert","automne","arrondi","jap ang",{note:"Écorce rayée vert et blanc, belles couleurs d’automne."}),
+P("Cerisier de Sainte-Lucie","Prunus mahaleb","arbre",-29,"s","d","sl",[7,8.5],6,[4,5],0,"blanc","vert","arrondi","nat eco med",{note:"Indigène des sols calcaires secs ; fleurs parfumées et petits fruits noirs pour les oiseaux."}),
+P("Magnolia de Kobé","Magnolia kobus","arbre",-29,"sm","f","la",[5,7],8,[4],0,"blanc","vert","arrondi","jap ang",{note:"Fleurs blanches en avril, avant les feuilles ; plus rustique que la plupart des magnolias."}),
+/* arbustes */
+P("Nerprun purgatif","Rhamnus cathartica","arbuste",-35,"sm","df","sla",[6.5,8.5],4,[5,6],0,"vert","vert","arrondi","nat eco",{note:"Indigène ; plante-hôte du papillon citron, baies pour les oiseaux (toxiques pour l’homme)."}),
+P("Bourdaine","Frangula alnus","arbuste",-35,"smo","fh","sl",[4.5,7],4,[5,6,7],0,"vert","automne","erige","nat eco",{note:"Indigène des sols frais à humides et acides ; plante-hôte du citron, fleurs mellifères."}),
+P("Camérisier à balais","Lonicera xylosteum","arbuste",-35,"smo","df","sla",[6.5,8.5],2.5,[5,6],0,"blanc jaune","vert","arrondi","nat eco",{note:"Chèvrefeuille arbustif indigène, pour une haie champêtre à mi-ombre."}),
+P("Sureau à grappes","Sambucus racemosa","arbuste",-35,"smo","f","sl",[4.5,7],3,[4,5],0,"blanc","vert","arrondi","nat eco",{note:"Indigène ; baies rouges très précoces pour les oiseaux (toxiques crues pour l’homme)."}),
+P("Groseillier à maquereau","Ribes uva-crispa","arbuste",-35,"smo","f","sla",[6,8],1.2,[4],0,"vert","vert","arrondi","viv nat",{note:"Indigène ; fruits en juillet, épineux."}),
+P("Rosier pimprenelle","Rosa spinosissima","arbuste",-35,"s","d","sl",[6,8.5],1,[5,6],0,"blanc","automne","etale","nat eco tal",{note:"Petit rosier indigène des sols secs ; drageonnant, il fixe les talus. Fruits noirs en automne."}),
+P("Genévrier commun","Juniperus communis","arbuste",-40,"s","d","sl",[4.5,8.5],3,[],0,"","gris","colonne","nat med gra",{pers:1,note:"Conifère indigène devenu rare ; très rustique, pour un sol pauvre et ensoleillé."}),
+P("Viorne de Burkwood","Viburnum × burkwoodii","arbuste",-23,"sm","f","sla",[6,8],2.5,[4,5],0,"blanc rose","vert","arrondi","ang jap",{semi:1,note:"Boules de fleurs très parfumées en avril ; semi-persistante."}),
+P("Viorne de Chine 'Mariesii'","Viburnum plicatum 'Mariesii'","arbuste",-29,"sm","f","la",[5.5,7.5],2.5,[5,6],0,"blanc","automne","etale","jap ang",{note:"Branches étagées couvertes de fleurs blanches en mai ; belles couleurs d’automne."}),
+P("Kolkwitzia","Kolkwitzia amabilis","arbuste",-29,"s","df","sla",[6,8],3,[5,6],0,"rose","vert","fontaine","ang",{note:"Port retombant couvert de petites fleurs roses en mai-juin."}),
+P("Fothergilla","Fothergilla major","arbuste",-29,"sm","f","sl",[4.5,6.5],2,[4,5],0,"blanc","automne","arrondi","jap ang",{note:"Fleurs en goupillon parfumées et couleurs d’automne flamboyantes ; sol acide."}),
+P("Hortensia 'Bluebird'","Hydrangea serrata 'Bluebird'","arbuste",-23,"mo","f","la",[5,6.5],1.2,[7,8,9],0,"bleu rose","vert","arrondi","jap ang",{note:"Hortensia compact à fleurs plates, plus rustique que l’hortensia commun ; bleu en sol acide."}),
+P("Callicarpa","Callicarpa bodinieri 'Profusion'","arbuste",-23,"sm","f","sla",[6,7.5],2,[7,8],0,"rose","automne","erige","ang jap",{note:"Baies violettes spectaculaires en automne et en hiver."}),
+P("Corylopsis","Corylopsis pauciflora","arbuste",-23,"mo","f","sl",[5,7],1.5,[3,4],0,"jaune","vert","arrondi","jap ang",{note:"Clochettes jaune pâle parfumées en mars, avant les feuilles ; sol frais plutôt acide."}),
+P("Exochorda 'The Bride'","Exochorda × macrantha 'The Bride'","arbuste",-29,"s","df","sla",[6,8],1.5,[4,5],0,"blanc","vert","fontaine","ang",{note:"Couvert de grandes fleurs blanches en avril-mai, port retombant."}),
+/* vivaces */
+P("Centaurée jacée","Centaurea jacea","vivace",-35,"s","df","sla",[6,8],0.6,[6,7,8,9],7,"rose violet","vert","erige","nat eco",{note:"Indigène des prairies ; très visitée par les papillons et les abeilles."}),
+P("Campanule à feuilles de pêcher","Campanula persicifolia","vivace",-35,"sm","df","sla",[6,8],0.8,[6,7],7,"bleu blanc","vert","erige","nat ang fr",{note:"Indigène ; clochettes élégantes, se ressème doucement."}),
+P("Campanule agglomérée","Campanula glomerata","vivace",-35,"s","df","sl",[6.5,8.5],0.5,[6,7],7,"violet","vert","erige","nat eco",{note:"Indigène des pelouses calcaires ; fleurs groupées en boules violettes."}),
+P("Lotier corniculé","Lotus corniculatus","vivace",-35,"s","d","sla",[6,8.5],0.2,[5,6,7,8],9,"jaune","vert","couvre","nat eco tal",{note:"Indigène ; plante-hôte de l’azuré commun, couvre-sol pour talus secs."}),
+P("Mauve musquée","Malva moschata","vivace",-29,"s","df","sla",[6,8],0.6,[6,7,8,9],5,"rose blanc","vert","touffe","nat eco ang",{note:"Indigène ; longue floraison légère, appréciée des pollinisateurs."}),
+P("Géranium des bois","Geranium sylvaticum","vivace",-35,"smo","f","la",[5.5,7.5],0.5,[5,6],7,"violet","vert","touffe","nat ang",{note:"Indigène des sous-bois clairs et des prairies fraîches."}),
+P("Iris des marais","Iris pseudacorus","vivace",-35,"sm","h","la",[5.5,8],1,[5,6],4,"jaune","vert","erige","nat eco",{note:"Indigène des berges et des sols détrempés : pour le bord de la mare."}),
+P("Populage des marais","Caltha palustris","vivace",-35,"sm","h","la",[5.5,8],0.3,[3,4,5],7,"jaune","vert","touffe","nat eco",{note:"Indigène des sols gorgés d’eau ; fleurs jaune vif au printemps, au bord de la mare."}),
+P("Menthe aquatique","Mentha aquatica","vivace",-35,"sm","h","la",[5.5,8],0.5,[7,8,9],5,"rose violet","vert","couvre","nat eco",{note:"Indigène du bord des mares ; très mellifère, s’étale dans les sols humides."}),
+P("Primevère élevée","Primula elatior","vivace",-35,"mo","f","la",[5.5,8],0.25,[3,4],9,"jaune","vert","touffe","nat ang",{note:"Indigène des sous-bois frais ; fleurs jaune pâle au printemps."}),
+P("Scabieuse colombaire","Scabiosa columbaria","vivace",-29,"s","d","sl",[6.5,8.5],0.5,[6,7,8,9],7,"bleu violet","vert","touffe","nat eco med",{note:"Indigène des pelouses calcaires ; longue floraison très visitée par les papillons."}),
+P("Aster d’Amellus 'King George'","Aster amellus 'King George'","vivace",-29,"s","df","sl",[6.5,8.5],0.6,[8,9,10],5,"violet","vert","touffe","ang nat fr",{note:"Aster européen qui ne s’échappe pas des jardins, à préférer aux asters américains ; fleurs en fin d’été."}),
+P("Géranium 'Johnson's Blue'","Geranium 'Johnson's Blue'","vivace",-29,"sm","f","sla",[6,8],0.45,[6,7],6,"bleu","vert","touffe","ang fr nat",{note:"Grandes fleurs bleu lavande en juin-juillet ; rabattre après la floraison pour une seconde vague."}),
+P("Hosta 'June'","Hosta 'June'","vivace",-35,"mo","f","la",[5.5,7.5],0.4,[7],5,"violet","panache","touffe","jap ang",{note:"Feuillage panaché bleu et crème, lumineux à l’ombre."}),
+P("Astilbe naine","Astilbe chinensis var. pumila","vivace",-35,"mo","fh","la",[5,7],0.3,[8,9],9,"rose violet","vert","couvre","jap ang",{note:"Petite astilbe couvre-sol, plus tolérante à la sécheresse que les autres."}),
+P("Pigamon à feuilles d’ancolie","Thalictrum aquilegifolium","vivace",-35,"sm","f","la",[6,8],0.9,[5,6],5,"rose violet","gris","erige","ang nat jap",{note:"Nuages de fleurs plumeuses en mai-juin au-dessus d’un feuillage bleuté."}),
+P("Sauge glutineuse","Salvia glutinosa","vivace",-29,"mo","df","sla",[6,8],0.9,[7,8,9],5,"jaune","vert","touffe","nat ang",{note:"Sauge des sous-bois à fleurs jaunes, pour un coin à mi-ombre."})];
+ADD90.forEach(p=>{if(!PL.some(x=>x.l===p.l))PL.push(p)});
+/* amélanchier d'Amérique (Amelanchier lamarckii) : sur la liste de surveillance des espèces invasives en Belgique → remplacé par l'amélanchier indigène */
+{const i=PL.findIndex(x=>x.l==='Amelanchier lamarckii');const rep=P("Amélanchier à feuilles ovales","Amelanchier ovalis","arbuste",-29,"s","df","sl",[6.5,8.5],3,[4,5],0,"blanc","automne","arrondi","ang nat jap nw",{note:"Amélanchier indigène des rochers calcaires : fleurs blanches en avril, petits fruits appréciés des oiseaux. Remplace l’amélanchier d’Amérique, qui s’échappe des jardins."});
+  if(i>=0)PL.splice(i,1,rep);else if(!PL.some(x=>x.l==='Amelanchier ovalis'))PL.push(rep)}
+try{if(typeof TREEW==='object'){delete TREEW['Amelanchier lamarckii'];TREEW['Amelanchier ovalis']=3}}catch(e){}
+/* jeunes enfants : baies ou plantes toxiques parmi les ajouts */
+try{if(typeof TOXG==='object')['Rhamnus','Frangula','Caltha'].forEach(g=>{if(!TOXG.includes(g))TOXG.push(g)})}catch(e){}
+
+/* ================= v91 : France, Pays-Bas, Luxembourg — mêmes informations que pour la Belgique (clôtures, piscine, relief, abattage, haies, eau de pluie, aides, TVA) ================= */
+function cc91(){try{const c=ctry74();return c==='fr'||c==='nl'||c==='lu'?c:''}catch(e){return ''}}
+const CTRY91={fr:'France',nl:'Pays-Bas',lu:'Luxembourg'};
+const Q91=s=>'https://www.google.com/search?q='+encodeURIComponent(s);
+/* ---- clôtures ---- */
+{const _fl91=fenceLaw;fenceLaw=function(f){const c=cc91();if(!c)return _fl91.apply(this,arguments);const out=[];let st='ok';const h=f.h,M=FM[f.model]||{};
+  if(c==='fr'){st='mid';out.push('France : une clôture est en principe dispensée de formalité, sauf dans un site patrimonial remarquable, aux abords d’un monument historique, dans un site inscrit ou classé, dans un secteur protégé par le PLU, ou si la commune a décidé de soumettre les clôtures à déclaration préalable (code de l’urbanisme, art. R. 421-12). Beaucoup de communes l’ont fait : demandez au service urbanisme.');
+    if(['beton','gabion'].includes(f.model)&&h>=2){st='ko';out.push('Un mur de clôture de 2 m ou plus demande une déclaration préalable.')}
+    out.push('Le règlement du PLU fixe souvent la hauteur maximale (souvent 1,50 à 2 m) et l’aspect des clôtures sur rue.')}
+  else if(c==='nl'){if(h<=1)out.push('Pays-Bas : une clôture (erfafscheiding) de 1 m maximum est sans permis partout.');
+    else if(h<=2&&f.pos!=='avant')out.push('Pays-Bas : jusqu’à 2 m, sans permis dans le jardin arrière (achtererfgebied), derrière la façade avant, selon les règles du plan de la commune (omgevingsplan).');
+    else{st='ko';out.push(h>2?'Pays-Bas : plus de 2 m de haut : permis (omgevingsvergunning) nécessaire.':'Pays-Bas : plus de 1 m à l’avant de la maison : permis (omgevingsvergunning) en général nécessaire.')}
+    out.push('Vérifiez la commune avec la « vergunningcheck » de l’Omgevingsloket : elle peut imposer d’autres règles.')}
+  else{st='mid';out.push('Luxembourg : la hauteur, les matériaux et l’emplacement des clôtures sont fixés par le plan d’aménagement général (PAG), les plans d’aménagement particuliers (PAP) et le règlement sur les bâtisses de la commune. Une autorisation communale peut être nécessaire : demandez au service technique.');
+    if(h>2)out.push('Au-delà de 2 m, une autorisation est très probablement nécessaire.');
+    out.push('En zone verte, toute construction, clôture comprise, peut demander une autorisation du ministre de l’Environnement.')}
+  if(f.limit==='mitoyenne')out.push('Clôture mitoyenne (sur la limite) : accord écrit du voisin recommandé ; frais de pose et d’entretien partagés.');else out.push('Clôture privative : placez-la entièrement sur votre terrain, quelques centimètres en retrait de la limite.');
+  return{st,out}}}
+{const _ll91=lawLinks;lawLinks=function(){const c=cc91(),cm=PLACE.commune||'';if(!c)return _ll91.apply(this,arguments);
+  if(c==='fr')return[['Service-public : construire une clôture','https://www.service-public.gouv.fr/particuliers/vosdroits/F3131'],['Géoportail de l’urbanisme (PLU de la commune)','https://www.geoportail-urbanisme.gouv.fr/'],[`Délibération clôtures · ${cm}`,Q91(`déclaration préalable clôture délibération ${cm}`)]];
+  if(c==='nl')return[['Omgevingsloket : vergunningcheck','https://omgevingswet.overheid.nl/'],['IPLO : erfafscheiding','https://iplo.nl/thema/bouw/bouwen-vergunning-melding/erfafscheiding/'],[`Omgevingsplan · ${cm}`,'https://omgevingswet.overheid.nl/regels-op-de-kaart']];
+  return[['Guichet.lu : autorisation de construire',Q91('guichet.lu autorisation de construire')],[`Règlement sur les bâtisses · ${cm}`,Q91(`règlement sur les bâtisses clôture ${cm}`)]]}}
+{const _rf91=renderFences;renderFences=function(){const r=_rf91.apply(this,arguments);try{const c=cc91(),box=$('#fenceBox');if(c&&box){const p=[...box.querySelectorAll('.card p.small')].find(x=>/Région :/.test(x.textContent));if(p)p.textContent=c==='fr'?'Pays : France (code de l’urbanisme et PLU de la commune). La commune peut imposer une déclaration préalable et des règles de hauteur et d’aspect : vérifiez-les avant de commander.':c==='nl'?'Pays : Pays-Bas (Besluit bouwwerken leefomgeving et omgevingsplan de la commune). Vérifiez la commune avant de commander.':'Pays : Luxembourg (PAG, PAP et règlement sur les bâtisses de la commune). Vérifiez la commune avant de commander.'}}catch(e){}return r}}
+/* ---- piscine ---- */
+{const _pr91=poolRules;poolRules=function(a,X){const c=cc91();if(!c)return _pr91.apply(this,arguments);const rows=[],ck=(ok,t)=>rows.push([ok===null?'?':ok?'✓':'✗',t]);
+  if(c==='fr'){ck(X.A<=100,`Bassin de 100 m² au plus (ici ${nf(X.A)} m²) : au-delà, permis de construire`);ck(X.A<=10?true:null,X.A<=10?`Bassin de 10 m² au plus : pas de formalité hors secteur protégé (ici ${nf(X.A)} m²)`:`Entre 10 et 100 m² : déclaration préalable en mairie (ici ${nf(X.A)} m²)`);
+    ck(null,'Un abri de plus de 1,80 m de haut demande un permis de construire');ck(null,'Dispositif de sécurité obligatoire pour une piscine enterrée ou semi-enterrée : barrière, alarme, couverture ou abri aux normes (jusqu’à 45 000 € d’amende sinon)');ck(null,'Taxe d’aménagement due sur la surface du bassin ; règles d’implantation du PLU (distance aux limites)')}
+  else if(c==='nl'){ck(null,'Dans le jardin arrière (achtererfgebied) : en général sans permis');ck(null,'Surface et hauteur limitées par certaines communes (par exemple 50 m² au plus et 0,5 m au-dessus du sol à Amstelveen) : vérifiez l’omgevingsplan');ck(null,'Dans le jardin avant ou sur le côté visible : permis en général nécessaire')}
+  else{ck(null,'Autorisation de construire de la commune selon le PAG et le règlement sur les bâtisses');ck(null,'En zone verte : autorisation du ministre de l’Environnement en plus');ck(null,'Évacuation des eaux de vidange et de lavage selon les règles communales')}
+  const ko=rows.some(r=>r[0]==='✗');
+  return{rows,reg:c,summary:ko?'Permis de construire nécessaire':c==='fr'?(X.A<=10?'Pas de formalité d’urbanisme hors secteur protégé (dispositif de sécurité obligatoire)':'Déclaration préalable en mairie (dispositif de sécurité obligatoire)'):c==='nl'?'En général sans permis dans le jardin arrière : à confirmer dans l’omgevingsplan':'Autorisation communale à demander'}}}
+{const _ac91=amenCard;amenCard=function(a,I){let h=_ac91.apply(this,arguments);try{const c=cc91();if(c&&typeof h==='string'){h=h.replace(/Permis : conditions de dispense \((?:Bruxelles|Flandre|Wallonie, CoDT)\)/,`Permis et règles (${CTRY91[c]})`).replace('Conditions régionales relevées en 2026.','Règles nationales relevées en 2026.')}}catch(e){}return h}}
+/* ---- relief ---- */
+{const _mc91=modCheck66;modCheck66=function(m){const o=_mc91.apply(this,arguments),c=cc91();if(!c||!o||!o.msg)return o;
+  o.msg=o.msg.filter(x=>!/^(Wallonie|Flandre|Modification importante du relief)/.test(x));const a=Math.abs(m.dz),V=o.vol||{tot:0};
+  if(c==='fr'){if(a>2){o.msg.push('France : plus de 2 m de remblai ou de déblai sur 100 m² ou plus : déclaration préalable (code de l’urbanisme, art. R. 421-23) ; le PLU peut être plus strict.');if(o.lvl==='ok')o.lvl='warn'}else o.msg.push('France : pas de formalité d’urbanisme en dessous de 2 m, sauf règles du PLU ou secteur protégé.')}
+  else if(c==='nl'){o.msg.push('Pays-Bas : rehausser ou creuser le terrain (ophogen, afgraven) peut demander un permis selon l’omgevingsplan de la commune : faites la vergunningcheck.');if(a>0.5&&o.lvl==='ok')o.lvl='warn'}
+  else{o.msg.push('Luxembourg : modification du relief selon le PAG et le règlement sur les bâtisses (autorisation communale) ; en zone verte, autorisation du ministre de l’Environnement.');if(a>0.5&&o.lvl==='ok')o.lvl='warn'}
+  return o}}
+/* ---- démolition, abattage, haies ---- */
+{const _di91=demoInfo;demoInfo=function(d){const I=_di91.apply(this,arguments),c=cc91();if(!c||!I)return I;const be=/^(Wallonie|Flandre|Bruxelles)/;
+  I.tips=I.tips.filter(x=>!be.test(x));I.warn=I.warn.filter(x=>!be.test(x));const t=d.type;
+  if(t==='arbre'){if(c==='fr'){I.tips.push('France : en général pas d’autorisation dans un jardin, sauf espace boisé classé, élément de paysage protégé par le PLU ou abords d’un monument historique (déclaration préalable). Vérifiez le PLU.');I.tips.push('Période : évitez de mi-mars à mi-août ; détruire un nid occupé d’oiseau protégé est interdit (code de l’environnement).')}
+    else if(c==='nl'){I.warn.push('Pays-Bas : beaucoup de communes exigent un permis d’abattage (omgevingsvergunning vellen) dès une certaine grosseur de tronc, souvent 15 à 20 cm de diamètre à 1,30 m : faites la vergunningcheck de l’Omgevingsloket.');I.tips.push('Période : pas d’abattage pendant la nidification, en général du 15 mars au 15 juillet.')}
+    else{I.warn.push('Luxembourg : un arbre solitaire, un alignement ou un verger peut être un biotope protégé (loi du 18 juillet 2018, art. 17) : l’abattre demande une autorisation du ministre de l’Environnement. Renseignez-vous auprès de l’Administration de la nature et des forêts.');I.tips.push('Période : évitez la nidification (mars à septembre).')}}
+  if(t==='haie'){if(c==='fr')I.tips.push('France : depuis le 1er octobre 2026, détruire une haie demande une déclaration unique préalable (code de l’environnement, art. L. 412-22), sauf pour les haies qui forment la clôture d’un jardin attenant à une habitation. Les dates d’interdiction de taille sont fixées par département.');
+    else if(c==='nl')I.tips.push('Pays-Bas : une haie peut être protégée par l’omgevingsplan ou la règle d’abattage de la commune ; évitez la période de nidification (15 mars – 15 juillet).');
+    else I.warn.push('Luxembourg : une haie vive est un biotope protégé (loi du 18 juillet 2018, art. 17) : la réduire ou l’arracher demande une autorisation du ministre de l’Environnement ; taille interdite du 1er mars au 1er octobre, sauf haies d’agrément des maisons.')}
+  if(t==='abri'){I.tips.push(c==='fr'?'France : démolir un abri est libre en général ; un permis de démolir peut être exigé en secteur protégé ou si la commune l’a décidé.':c==='nl'?'Pays-Bas : démolir un abri de jardin se fait en général sans permis ; une déclaration (sloopmelding) est demandée si l’abri contient de l’amiante ou au-delà de 10 m³ de déchets.':'Luxembourg : renseignez-vous auprès de la commune (autorisation de démolir).')}
+  return I}}
+/* ---- eau de pluie ---- */
+const WATER91={fr:['France : l’eau de pluie peut servir au jardin sans formalité. Pour un usage dans la maison (toilettes, lavage des sols), le réseau doit être séparé de l’eau potable et le raccordement déclaré en mairie. Certaines communes et agences de l’eau aident à l’achat d’une cuve.','https://www.service-public.gouv.fr/particuliers/vosdroits/F31481'],
+ nl:['Pays-Bas : de nombreuses communes et waterschappen subventionnent la déconnexion des eaux de pluie (afkoppelen), les tonneaux et citernes, les toitures végétales et le dé-pavage des jardins. Le montant dépend de la commune.','https://www.operatiesteenbreek.nl/'],
+ lu:['Luxembourg : l’État aide l’installation d’une citerne raccordée à la maison : 25 % de l’investissement, 1 000 € au plus. Conditions : toiture raccordée de 40 m² au moins, réservoir de 3 000 L au moins avec filtre, alimentation d’au moins un WC, réseau séparé de l’eau potable, réception par la Chambre des métiers. Certaines communes ajoutent une aide.','https://guichet.public.lu/fr/citoyens/logement/aides/recuperation-aux-de-pluie/systeme-collecte-eau-pluie.html']};
+{const _rw91=renderWater;renderWater=function(){const r=_rw91.apply(this,arguments);try{const c=cc91(),box=$('#waterBox');if(c&&box){const li=[...box.querySelectorAll('li')].find(x=>/Une citerne est souvent imposée/.test(x.textContent));const W=WATER91[c];
+    if(li)li.innerHTML=`${esc(W[0])} <a href="${esc(W[1])}" target="_blank" rel="noopener">En savoir plus ↗</a>`;else box.insertAdjacentHTML('beforeend',`<p class="note">${esc(W[0])} <a href="${esc(W[1])}" target="_blank" rel="noopener">En savoir plus ↗</a></p>`)}}catch(e){}return r}}
+/* ---- aides ---- */
+{const _su91=subsidies;subsidies=function(){const c=cc91();if(!c)return _su91.apply(this,arguments);const out=[],hed=S.hedges.map(h=>({len:lenLL(h.pts),rows:h.rows||2})),orchN=(()=>{try{return S.orchards.length||S.orch.touched?orchPlan().trees.length:0}catch(e){return 0}})(),fr=S.fruits.length,cm=PLACE.commune||'';
+  if(c==='fr'){out.push({reg:'France',t:'Crédit d’impôt pour les petits travaux de jardinage',amt:'50 % des dépenses, dans la limite de 5 000 € par an et par foyer (2 500 € de crédit au plus)',ok:true,cond:['Entretien courant confié à une entreprise ou une association agréée « services à la personne », ou à un jardinier salarié (Cesu) : tonte, taille des haies, débroussaillage, désherbage.','Les travaux de création (plantation d’un massif, terrasse, piscine) faits par une entreprise du paysage n’y ouvrent pas droit.','Avance immédiate possible : vous ne payez que la moitié au moment de la prestation.'],url:'https://www.service-public.gouv.fr/particuliers/vosdroits/F12'});
+    if(hed.length||orchN||fr)out.push({reg:'France',t:'Aides locales à la plantation de haies et d’arbres',amt:'Selon la commune, l’intercommunalité, le département ou le parc naturel régional',ok:true,cond:['Plants gratuits ou à prix réduit, conseils, parfois une aide à la plantation : dispositifs locaux qui changent d’une année à l’autre.','Choisissez des essences locales (label « Végétal local » si possible).'],url:Q91('aide plantation haie particulier '+cm)})}
+  if(c==='nl'){out.push({reg:'Nederland',t:'Gemeentelijke subsidies voor een groene tuin',amt:'Bedragen verschillen per gemeente en waterschap',ok:true,cond:['Bijvoorbeeld : regenwater afkoppelen, regenton of regenwaterbuffer, groen dak, tegels eruit en groen erin (Operatie Steenbreek).','Vaak eerst aanvragen, dan uitvoeren ; het budget is per jaar beperkt.'],url:Q91('subsidie groene tuin afkoppelen '+cm)});
+    if(hed.length||orchN||fr)out.push({reg:'Nederland',t:'Inheemse hagen en hoogstambomen',amt:'Soms gratis plantgoed of korting via gemeente, provincie of landschapsbeheerorganisatie',ok:true,cond:['Bijvoorbeeld acties met gratis bomen of haagplanten, of korting op inheems plantgoed ; voorwaarden verschillen per regio.'],url:Q91('gratis haagplanten inheems '+cm)})}
+  if(c==='lu'){if(hed.length){const tot=hed.reduce((a,h)=>a+h.len,0),n=Math.round(hed.reduce((a,h)=>a+h.len*h.rows/0.5,0));out.push({reg:'Luxembourg',t:'Aide pour l’amélioration de l’environnement naturel : haies',amt:`≈ ${nf(n*2)} € (≈ ${nf(n)} plants pour ${nf(tot,1)} m, en comptant un plant tous les 50 cm par rang ; 2 € par plant, + 2 € pour des plants certifiés d’origine luxembourgeoise)`,ok:true,cond:['Demande à introduire avant les travaux auprès de l’Administration de la nature et des forêts ; versement après contrôle.','Espèces indigènes de la liste du règlement grand-ducal du 30 septembre 2019 ; demande d’au moins 250 € en général.'],url:'https://guichet.public.lu/fr/entreprises/financement-aides/aides-environnement/aide-amelioration-environnement.html'})}
+    if(orchN||fr){const n=orchN+fr;out.push({reg:'Luxembourg',t:'Aide pour l’amélioration de l’environnement naturel : arbres',amt:`≈ ${nf(n*40)} € (${n} arbre${n>1?'s':''} × 40 €, fruitiers hautes-tiges et essences de la liste)`,ok:true,cond:['Demande avant les travaux ; protections des arbres aidées en plus si nécessaire (35 à 60 € par arbre).','Renseignez-vous aussi auprès des syndicats intercommunaux pour la nature (SICONA, SIAS) : conseils et plantations de vergers.'],url:'https://guichet.public.lu/fr/entreprises/financement-aides/aides-environnement/aide-amelioration-environnement.html'})}
+    out.push({reg:'Luxembourg',t:'Aide pour la collecte des eaux de pluie',amt:'25 % de l’investissement, 1 000 € au plus',ok:true,cond:['Toiture raccordée de 40 m² au moins, réservoir étanche de 3 000 L au moins avec filtre, au moins un WC alimenté, réseau séparé de l’eau potable.','Réception de l’installation par la Chambre des métiers, puis demande à l’Administration de la gestion de l’eau. Certaines communes ajoutent une aide.'],url:'https://guichet.public.lu/fr/citoyens/logement/aides/recuperation-aux-de-pluie/systeme-collecte-eau-pluie.html'})}
+  if(S.ponds.length)out.push({reg:CTRY91[c],t:'Mare naturelle',amt:'Pas d’aide nationale générale pour les particuliers à ce jour',ok:false,cond:['Renseignez-vous auprès de la commune, du parc naturel ou des associations de protection de la nature : certains soutiennent la création de mares.'],url:Q91((c==='nl'?'subsidie poel aanleggen ':'aide création mare ')+cm)});
+  return out}}
+try{AID74.fr='Aides en France : crédit d’impôt pour l’entretien du jardin et aides locales (commune, département, parc naturel). Les aides belges ne s’appliquent pas.';AID74.nl='Aides aux Pays-Bas : surtout communales (gemeente) et des waterschappen. Les aides belges ne s’appliquent pas.';AID74.lu='Aides au Luxembourg : État (environnement naturel, eau de pluie), communes et syndicats pour la nature. Les aides belges ne s’appliquent pas.'}catch(e){}
+/* ---- règles de base : compléments ---- */
+try{RULES74.fr.L.push(['Haies','Depuis le 1er octobre 2026, détruire une haie demande une déclaration unique préalable (code de l’environnement, art. L. 412-22), sauf les haies qui forment la clôture d’un jardin attenant à une habitation.','https://www.vie-publique.fr/questions-reponses/304462-destruction-des-haies-un-nouveau-regime-unique'],['Sécurité de la piscine','Piscine enterrée ou semi-enterrée : barrière, alarme, couverture ou abri aux normes obligatoire.','https://www.service-public.gouv.fr/particuliers/actualites/A16519'],['Eau de pluie','Usage au jardin libre ; usage dans la maison avec réseau séparé, à déclarer en mairie.','https://www.service-public.gouv.fr/particuliers/vosdroits/F31481']);
+  RULES74.nl.L.push(['Période de nidification','Pas d’abattage ni de taille importante pendant la nidification, en général du 15 mars au 15 juillet ; nids occupés protégés par la loi.','https://omgevingswet.overheid.nl/']);
+  RULES74.lu.L.push(['Taille des haies','Taille des haies vives et des broussailles interdite du 1er mars au 1er octobre, sauf haies d’agrément des maisons et des parcs (loi du 18 juillet 2018, art. 17).','https://environnement.public.lu/'],['Eau de pluie','Aide de l’État : 25 % de l’investissement, 1 000 € au plus, pour une citerne raccordée à la maison.','https://guichet.public.lu/fr/citoyens/logement/aides/recuperation-aux-de-pluie/systeme-collecte-eau-pluie.html'])}catch(e){}
+/* ---- texte d’introduction du pays et TVA ---- */
+const VAT91={fr:'TVA en France : 20 % sur les travaux, 10 % sur les plantes vivantes. L’entretien courant confié à un prestataire agréé ouvre droit à un crédit d’impôt de 50 %.',nl:'Btw aux Pays-Bas : 21 % sur les travaux, 9 % sur les plantes (21 % à partir du 1er janvier 2028).',lu:'TVA au Luxembourg : 17 % sur les travaux, 8 % sur les plantes.'};
+{const _rc91=renderCtry74;renderCtry74=function(){const r=_rc91.apply(this,arguments);try{const c=cc91(),box=$('#ctry74');if(c&&box){const p=box.querySelector('p.small');if(p&&/a d’abord été conçu/.test(p.textContent))p.textContent=`Le site utilise ici les données publiques ${c==='fr'?'françaises':c==='nl'?'néerlandaises':'luxembourgeoises'} et les règles du pays : clôtures, piscine, relief, abattage, haies, eau de pluie et aides. Les prix restent des fourchettes relevées en Belgique. ${VAT91[c]}`}}catch(e){}return r}}
+function budNote91(){const c=cc91();if(!c)return'';return `<p class="warn bud91">Prix : fourchettes relevées en Belgique, TVA belge comprise. ${esc(VAT91[c])} Demandez des devis locaux pour un budget précis.</p>`}
+{const _rb91=typeof renderBudget==='function'?renderBudget:null;if(_rb91){renderBudget=function(){const r=_rb91.apply(this,arguments);try{const b=$('#budget .in')||$('#budget');if(b){b.querySelectorAll('.bud91').forEach(x=>x.remove());const h=budNote91();if(h){const sh=b.querySelector('.shead');(sh||b.firstElementChild).insertAdjacentHTML(sh?'afterend':'beforebegin',h)}}}catch(e){}return r}}}
+try{const i=HOW90.faq.findIndex(q=>q[0]==='Quelles régions sont couvertes ?');if(i>=0)HOW90.faq[i][1]='Plantania couvre la Belgique, la France, les Pays-Bas et le Luxembourg : cadastre, relief, sol, climat, règles et aides de chaque pays. Les prix restent des fourchettes relevées en Belgique, à confirmer par des devis locaux.'}catch(e){}
+
+/* v91 : bouton d'avis 🙂 toujours visible en bas à gauche + captures d'écran annotables jointes à l'avis */
+(function(){
+const fo=$('#fbOpen'),form=$('#fbForm'),panel=$('#fbPanel');if(!fo||!form||!panel)return;
+const T=s=>{try{return tr80(s)}catch(e){return s}};
+const SMILE='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/><path d="M8.2 14.2c1 1.5 2.3 2.2 3.8 2.2s2.8-.7 3.8-2.2"/></svg>';
+fo.hidden=false;fo.classList.add('fb91');fo.innerHTML=SMILE+'<span class="fb91l">'+esc(T('Votre avis'))+'</span>';
+fo.setAttribute('aria-label',T('Donner mon avis ou signaler un problème'));fo.title=T('Donner mon avis ou signaler un problème');
+const sm=panel.querySelector('.aihead small');if(sm)sm.textContent=T('Un bug, une idée ? Joignez une capture d’écran.');
+const canCap=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!/iPhone|iPad|Android/i.test(navigator.userAgent);
+const SH91={imgs:[],max:3};window.SH91=SH91;
+const fs=document.createElement('fieldset');fs.className='sh91';
+fs.innerHTML=`<legend>${esc(T('Capture d’écran (facultatif)'))}</legend><div class="chips">${canCap?`<button type="button" id="sh91Cap">${esc(T('Capturer l’écran'))}</button>`:''}<button type="button" id="sh91Add">${esc(T('Joindre une image'))}</button></div><input type="file" id="sh91File" accept="image/*" multiple hidden><div id="sh91List" class="sh91list"></div><p class="note" id="sh91Hint">${esc(T(canCap?'Après la capture, dessinez sur l’image pour entourer le problème.':'Faites une capture avec votre appareil, puis « Joindre une image ». Vous pourrez entourer le problème.'))}</p>`;
+const ctxL=$('#fbCtx')&&$('#fbCtx').closest('label');(ctxL||form.querySelector('.chips')).before(fs);
+const hint=$('#sh91Hint');
+function addCanvas(img){
+  if(SH91.imgs.length>=SH91.max){hint.textContent=T('3 images au maximum.');return}
+  const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);
+  const it={c};SH91.imgs.push(it);
+  const w=document.createElement('div');w.className='sh91it';w.append(c);
+  const rm=document.createElement('button');rm.type='button';rm.className='sh91rm';rm.textContent='×';rm.setAttribute('aria-label',T('Retirer cette image'));
+  rm.onclick=()=>{SH91.imgs=SH91.imgs.filter(x=>x!==it);w.remove()};w.append(rm);
+  let dr=false,lp=null;const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  c.addEventListener('pointerdown',e=>{dr=true;lp=pos(e);try{c.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  c.addEventListener('pointermove',e=>{if(!dr)return;const p=pos(e);g.strokeStyle='#E5322D';g.lineWidth=Math.max(4,c.width/220);g.lineCap='round';g.beginPath();g.moveTo(lp[0],lp[1]);g.lineTo(p[0],p[1]);g.stroke();lp=p;e.preventDefault()});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>c.addEventListener(t,()=>{dr=false}));
+  $('#sh91List').append(w);hint.textContent=T('Dessinez sur l’image pour entourer le problème.');
+}
+SH91.add=addCanvas;
+$('#sh91Add').onclick=()=>$('#sh91File').click();
+$('#sh91File').onchange=e=>{[...e.target.files].slice(0,SH91.max).forEach(f=>{if(!/^image\//.test(f.type))return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{addCanvas(im);URL.revokeObjectURL(u)};im.src=u});e.target.value=''};
+const cb=$('#sh91Cap');if(cb)cb.onclick=async()=>{
+  panel.hidden=true;fo.style.visibility='hidden';let st;
+  try{st=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'});
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=st;await v.play();await new Promise(r=>setTimeout(r,400));
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);addCanvas(c);
+  }catch(e){hint.textContent=T('Capture annulée. Vous pouvez aussi joindre une image.')}
+  finally{if(st)st.getTracks().forEach(t=>t.stop());panel.hidden=false;fo.style.visibility=''}
+};
+function shots(){let tot=0;return SH91.imgs.map((it,i)=>{let q=.82,d=it.c.toDataURL('image/jpeg',q);while(d.length>1.9e6&&q>.4){q-=.15;d=it.c.toDataURL('image/jpeg',q)}tot+=d.length;return tot<5.6e6?{name:`capture-${i+1}.jpg`,data:d}:null}).filter(Boolean)}
+SH91.shots=shots;
+document.addEventListener('submit',async e=>{if(e.target!==form)return;e.preventDefault();e.stopImmediatePropagation();
+  const msg=$('#fbMsg'),t=fbText(),imgs=shots(),btn=form.querySelector('button[type=submit]');
+  if(typeof FEEDBACK==='object'&&FEEDBACK.endpoint){if(btn)btn.disabled=true;msg.textContent=T('Envoi en cours…');
+    try{const r=await fetch(FEEDBACK.endpoint,{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({note:fbNote,plu:$('#fbGood').value,probleme:$('#fbBad').value,idees:$('#fbIdea').value,email:$('#fbMail').value,message:t,images:imgs})});
+      if(btn)btn.disabled=false;
+      if(r.ok){msg.textContent=T('Merci ! Votre avis a bien été envoyé.')+(imgs.length?' ('+imgs.length+' '+T('capture(s) jointe(s)')+')':'');form.reset();fbNote=0;document.querySelectorAll('#fbStars button').forEach(x=>x.setAttribute('aria-pressed','false'));SH91.imgs=[];$('#sh91List').innerHTML='';return}
+      if(r.status===429){msg.textContent=T('Trop d’envois depuis cette connexion : réessayez dans une heure.');return}
+    }catch(err){if(btn)btn.disabled=false}}
+  if(typeof FEEDBACK==='object'&&FEEDBACK.email){location.href=`mailto:${FEEDBACK.email}?subject=${encodeURIComponent('Avis sur Plantania')}&body=${encodeURIComponent(t.slice(0,1800))}`;
+    msg.textContent=T('Votre messagerie s’ouvre avec votre avis : il ne reste qu’à l’envoyer. Merci !')+(imgs.length?' '+T('Ajoutez-y vos captures en pièce jointe.'):'');return}
+  msg.textContent=T('Envoi impossible pour le moment : utilisez « Copier » et envoyez-nous le texte.');
+},true);
+const mp=$('#mProb');if(mp)mp.addEventListener('click',()=>setTimeout(()=>{const b=$('#fbBad');if(b)b.focus()},60));
+})();
+
 /* ---------- Démarrage ---------- */
 if(window.__noMap){
   $('#map').innerHTML='<div class="nomap"><p><b>La carte n’a pas pu se charger.</b></p><p>Ce fichier doit être ouvert dans un navigateur (Chrome, Edge, Firefox ou Safari sur ordinateur) avec une connexion internet. Un aperçu de fichier, une application de messagerie ou le mode hors ligne bloquent la carte et les données en ligne.</p><p>Vous pouvez quand même saisir des coordonnées au-dessus de la carte.</p></div>';
