@@ -266,6 +266,14 @@ async function feedback(req, env, json) {
   const html = `<div style="font-family:Arial,sans-serif;max-width:600px;color:#222"><p><b>Note :</b> ${note ? '★'.repeat(note) + '☆'.repeat(5 - note) + ' (' + note + '/5)' : 'non donnée'}</p>${row('Ce qui a plu', f.plu)}${row('Problèmes rencontrés', f.probleme)}${row('Idées', f.idees)}<p style="margin-top:16px"><b>E-mail laissé :</b> ${okMail ? esc(mail) : 'aucun'}</p><p style="font-size:12px;color:#777">Origine : ${esc(req.headers.get('Origin') || '')}</p><hr><pre style="white-space:pre-wrap;font-size:12px;color:#555">${esc(f.message)}</pre></div>`;
   const msg = { sender: { name: env.MAIL_NAME || 'Plantania', email: env.MAIL_FROM || to }, to: [{ email: to }], subject: 'Avis sur Plantania' + (note ? ' (' + note + '/5)' : ''), htmlContent: html };
   if (okMail) msg.replyTo = { email: mail };
+  // Captures d'écran jointes (3 au plus, JPEG ou PNG, 2 Mo chacune environ)
+  const att = []; let tot = 0;
+  for (const im of (Array.isArray(b.images) ? b.images : []).slice(0, 3)) {
+    const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(im && im.data || ''));
+    if (!m || m[2].length > 2000000 || (tot += m[2].length) > 5800000) continue;
+    att.push({ name: 'capture-' + (att.length + 1) + (m[1] === 'png' ? '.png' : '.jpg'), content: m[2] });
+  }
+  if (att.length) { msg.attachment = att; msg.htmlContent = msg.htmlContent.replace('<hr>', `<p><b>Captures d’écran jointes :</b> ${att.length}</p><hr>`); }
   const s = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(msg) });
   if (!s.ok) return json({ ok: false, raison: 'envoi', statut: s.status }, 502);
   return json({ ok: true });
