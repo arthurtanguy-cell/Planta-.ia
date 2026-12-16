@@ -2223,7 +2223,7 @@ function hero37Html(){const np=(typeof PL!=='undefined'&&PL.length)?PL.length:0;
   </div></div>
   <div class="h36-feats"><div class="in"><h2 class="h36-ft">Tout ce qu’il faut pour bien planter.</h2><div class="h36-grid">${F.map(([k,n,u,d])=>`<article class="h36-f"><span class="h36-fi">${typeof ico==='function'?ico(k,30):''}</span><b>${esc(n)}</b><span class="h36-fu">${esc(u)}</span><p>${esc(d)}</p></article>`).join('')}</div>
    <div class="h36-cta"><h2>Prêt à commencer ?</h2><p>Quatre étapes, quelques minutes, un projet complet.</p><div class="chips"><button type="button" class="pri cta" data-h36="go">Commencer mon projet</button><button type="button" data-wexp="1">${typeof ico==='function'?ico('bolt',18):''} Projet express en 2 minutes</button></div></div></div></div>`}
-function hero37(){let h=$('#hero36');const fl=[...document.querySelectorAll('#steps li')].find(l=>!l.hidden&&getComputedStyle(l).display!=='none'),first=fl?+fl.querySelector('button').dataset.step:1;const show=WZ.on&&AUD!=='pro'&&WZ.step===first&&!projStarted()&&!SS37.skip;
+function hero37(){let h=$('#hero36');const fl=[...document.querySelectorAll('#steps li')].find(l=>!l.hidden&&getComputedStyle(l).display!=='none'),first=fl?+fl.querySelector('button').dataset.step:1;const show=WZ.on&&WZ.step===first&&!SS37.skip;
   if(!show){if(h)h.hidden=true;document.body.classList.remove('heroon38');return}
   if(!h){const si=$('#stepIntro');si.insertAdjacentHTML('beforebegin','<section id="hero36" class="hero36" aria-label="Présentation"></section>');h=$('#hero36');h.innerHTML=hero37Html();if(LANG!=='fr')try{setLang(LANG)}catch(e){}
     h.addEventListener('click',e=>{if(e.target.closest('[data-h36="go"]')){const t=$('#stepIntro');window.scrollTo({top:t.getBoundingClientRect().top+scrollY-stk37()-8,behavior:RM37.matches?'auto':'smooth'})}})}
@@ -7070,8 +7070,8 @@ let N84=0;const q84=()=>{clearTimeout(N84);N84=setTimeout(()=>{try{num84()}catch
 {const _ic84=itemsChanged;itemsChanged=function(){const r=_ic84.apply(this,arguments);q84();return r}}
 setTimeout(q84,500);
 
-/* ================= v85 : nouveau style : sombre par défaut (Nuit de serre), police Geist, lignes précises ================= */
-{const _au85=applyUI;applyUI=function(){const r=_au85.apply(this,arguments);try{const d=document.documentElement;if(!UI.theme)d.dataset.theme='dark';const dark=d.dataset.theme==='dark';const b=$('#mTheme');if(b)b.textContent=tr80(dark?'Mode clair':'Mode sombre')}catch(e){}return r}}
+/* ================= v85 : nouveau style : clair par défaut, sombre au choix (Nuit de serre), police Geist, lignes précises ================= */
+{const _au85=applyUI;applyUI=function(){const r=_au85.apply(this,arguments);try{const d=document.documentElement;if(!UI.theme)d.dataset.theme='light';const dark=d.dataset.theme==='dark';const b=$('#mTheme');if(b)b.textContent=tr80(dark?'Mode clair':'Mode sombre')}catch(e){}return r}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mTheme');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
   UI.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';applyUI();try{if(S.lastCompo)drawElev(S.lastCompo,S.lastLayout)}catch(err){}},true);
 applyUI();

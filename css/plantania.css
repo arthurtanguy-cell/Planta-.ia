@@ -1321,13 +1321,12 @@ section.band .in table td,section.band .in table th{font-variant-numeric:tabular
 section.band .in table .num84{text-align:right}@media(min-width:900px){section.band .in table td.num84{white-space:nowrap}}
 .kpis{align-items:stretch}.kpis>*{display:flex;flex-direction:column;justify-content:center}
 /* v85 : palette « Nuit de serre » (sombre) et précision (lignes fines, chiffres à chasse fixe) */
-:root{--bg:light-dark(#F4F5F1,#0D1411);--card:light-dark(#FFFFFF,#141D19);--panel:light-dark(#EEF0EA,#111915);--line:light-dark(#DCDFD6,#26332D);--ink:light-dark(#111613,#E8EFEA);--mute:light-dark(#555D57,#9AAAA1);--leaf:light-dark(#1F5F3F,#7CE0B0);--sun:light-dark(#CDEB5E,#7CE0B0);--onleaf:light-dark(#FFFFFF,#08130D);--hdr:light-dark(#1F3D2B,#1C3B2D)}
+:root{--bg:light-dark(#F4F5F1,#0D1411);--card:light-dark(#FFFFFF,#141D19);--panel:light-dark(#EEF0EA,#111915);--line:light-dark(#DCDFD6,#26332D);--ink:light-dark(#111613,#E8EFEA);--mute:light-dark(#555D57,#9AAAA1);--leaf:light-dark(#1F5F3F,#E8B85A);--sun:light-dark(#E3A73A,#E8B85A);--onleaf:light-dark(#FFFFFF,#2A1A02);--hdr:light-dark(#1F3D2B,#1C3B2D)}
 body{font-feature-settings:"ss01","tnum";letter-spacing:-0.005em}
 h1,h2,h3,h4{letter-spacing:-0.02em}
 .num84,.tb84t,.sh41k,kbd,code{font-family:'Geist Mono',ui-monospace,Menlo,monospace}
 .sh41i{display:none!important}.sh41in{grid-template-columns:minmax(0,1fr)!important}
-/* v85 : Mes envies sans l'introduction illustrée */
-#hero36{display:none!important}
+/* v85 : surtitres */
 .sh41k,.pr41,.r42k{color:var(--leaf)!important}
 /* v85 : encarts restés clairs en mode sombre */
 :root[data-theme=dark] .seed71,:root[data-theme=dark] .bt71{background:var(--panel)!important;border-color:var(--line)!important;color:var(--ink)}
