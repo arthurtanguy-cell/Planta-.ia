@@ -1,8 +1,8 @@
-/* Plantania : service worker (site utilisable hors connexion). Version 92. */
-const V='plantania-v92',CORE=["./", "./index.html", "./css/plantania.css?v=92", "./js/app-1-base.js?v=92", "./js/app-2-modules.js?v=92", "./js/app-3-parcours.js?v=92", "./js/app-4-amenagements.js?v=92", "./js/coeur.js?v=92", "./js/images.js?v=92", "./js/traductions.js?v=92", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
-const EXT=['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE).then(()=>Promise.all(EXT.map(u=>fetch(u,{mode:'cors'}).then(r=>r.ok&&c.put(u,r)).catch(()=>0))))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('plantania-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(EXT.includes(r.url)){e.respondWith(caches.match(r.url).then(h=>h||fetch(r)));return}if(u.origin!==location.origin)return;
-  if(r.mode==='navigate'&&!/\/conseils\//.test(u.pathname)){e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put('./index.html',c));return res}).catch(()=>caches.match('./index.html',{ignoreSearch:true})));return}
-  e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res})))});
+/* Maintenance : vide les caches hors ligne et se désinstalle, pour que chacun voie la page de maintenance.
+   Les projets enregistrés (stockage local du navigateur) ne sont pas touchés. */
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const k of await caches.keys())await caches.delete(k);
+  await self.registration.unregister();
+  for(const c of await self.clients.matchAll({type:'window'}))try{c.navigate(c.url)}catch(err){}
+})()));
